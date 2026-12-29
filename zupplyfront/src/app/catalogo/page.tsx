@@ -19,6 +19,8 @@ type Product = {
   wholesaleSalePercentage: number;
   specialSalePercentage: number;
   iva: number;
+  ibuaPercentage: number;
+  icuiPercentage: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -34,6 +36,8 @@ const emptyForm = {
   wholesaleSalePercentage: "",
   specialSalePercentage: "",
   iva: "",
+  ibuaPercentage: "",
+  icuiPercentage: "",
 };
 
 
@@ -132,6 +136,8 @@ export default function CatalogoPage() {
       wholesaleSalePercentage: safeNumber(form.wholesaleSalePercentage),
       specialSalePercentage: safeNumber(form.specialSalePercentage),
       iva: safeNumber(form.iva),
+      ibuaPercentage: safeNumber(form.ibuaPercentage),
+      icuiPercentage: safeNumber(form.icuiPercentage),
     };
 
     try {
@@ -177,6 +183,8 @@ export default function CatalogoPage() {
       wholesaleSalePercentage: String(product.wholesaleSalePercentage),
       specialSalePercentage: String(product.specialSalePercentage),
       iva: String(product.iva),
+      ibuaPercentage: String(product.ibuaPercentage ?? 0),
+      icuiPercentage: String(product.icuiPercentage ?? 0),
     });
   };
 
@@ -310,6 +318,34 @@ export default function CatalogoPage() {
                 setForm((prev) => ({ ...prev, iva: event.target.value }))
               }
               required
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">% IBUA (34)</label>
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+              type="number"
+              min={0}
+              max={100}
+              value={form.ibuaPercentage}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, ibuaPercentage: event.target.value }))
+              }
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">% ICUI (35)</label>
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+              type="number"
+              min={0}
+              max={100}
+              value={form.icuiPercentage}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, icuiPercentage: event.target.value }))
+              }
             />
           </div>
 
@@ -459,6 +495,8 @@ export default function CatalogoPage() {
                           wholesaleSalePercentage: String(product.wholesaleSalePercentage),
                           specialSalePercentage: String(product.specialSalePercentage),
                           iva: String(product.iva),
+                          ibuaPercentage: String(product.ibuaPercentage ?? 0),
+                          icuiPercentage: String(product.icuiPercentage ?? 0),
                           supplierProductCode: String(product.supplierProductCode),
                           internalProductCode: String(product.internalProductCode),
                         });
@@ -488,6 +526,8 @@ export default function CatalogoPage() {
                         wholesaleSalePercentage: String(product.wholesaleSalePercentage),
                         specialSalePercentage: String(product.specialSalePercentage),
                         iva: String(product.iva),
+                        ibuaPercentage: String(product.ibuaPercentage ?? 0),
+                        icuiPercentage: String(product.icuiPercentage ?? 0),
                         supplierProductCode: String(product.supplierProductCode),
                         internalProductCode: String(product.internalProductCode),
                       });

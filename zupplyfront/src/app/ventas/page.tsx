@@ -19,6 +19,16 @@ type Product = {
   iva: number;
   internalProductCode: number;
   consumptionTaxPercentage?: number;
+  ibuaPercentage?: number;
+  icuiPercentage?: number;
+};
+
+type Customer = {
+  id: string;
+  name: string;
+  email: string;
+  identificationType: "CC" | "NIT";
+  identificationNumber: string;
 };
 
 type SaleItem = {
@@ -26,14 +36,56 @@ type SaleItem = {
   productName: string;
   quantity: number;
   unitValue: number;
+  discount: number;
   total: number;
 };
 
 type Sale = {
   id: string;
   createdAt: string;
+  grandTotal: number;
+  requestedDocumentType: string;
   items: SaleItem[];
 };
+
+type ElectronicDocument = {
+  id: string;
+  numeroDocumento: string;
+  tipoDocumento: number;
+  estado: number;
+  saleId?: string;
+  requestedDocumentType?: string;
+};
+
+const INCB_RATE = 73;
+
+function roundMoney(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
+function resolveMargin(product: Product, saleType: "detal" | "mayor" | "especial") {
+  if (saleType === "especial" && product.specialSalePercentage > 0) {
+    return product.specialSalePercentage;
+  }
+  if (saleType === "mayor" && product.wholesaleSalePercentage > 0) {
+    return product.wholesaleSalePercentage;
+  }
+  return product.salePercentage || 0;
+}
+
+function calculateLine(product: Product, quantity: number, saleType: "detal" | "mayor" | "especial", discount: number) {
+  const unitPrice = roundMoney(product.price * (1 + resolveMargin(product, saleType) / 100));
+  const subtotal = roundMoney(unitPrice * quantity - discount);
+  const iva = roundMoney(subtotal * ((product.iva ?? 19) / 100));
+  const inc = roundMoney(subtotal * ((product.consumptionTaxPercentage ?? 0) / 100));
+  const ibua = roundMoney(subtotal * ((product.ibuaPercentage ?? 0) / 100));
+  const icui = roundMoney(subtotal * ((product.icuiPercentage ?? 0) / 100));
+  return {
+    unitPrice,
+    subtotal,
+    total: roundMoney(subtotal + iva + inc + ibua + icui),
+  };
+}
 
 export default function VentasPage() {
   const { user } = useAuth();
@@ -45,9 +97,19 @@ export default function VentasPage() {
   const [unitValue, setUnitValue] = useState(0);
   const [total, setTotal] = useState(0);
   const [saleType, setSaleType] = useState<'detal' | 'mayor' | 'especial'>('detal');
-  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'credito' | 'datafono'>('efectivo');
+  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'credito' | 'datafono' | 'tarjeta_credito' | 'transferencia' | 'nequi' | 'daviplata'>('efectivo');
+  const [documentType, setDocumentType] = useState<'POS' | 'FEV'>('POS');
+  const [plasticBagCount, setPlasticBagCount] = useState("0");
   const [identificationType, setIdentificationType] = useState<'CC' | 'NIT'>('CC');
   const [identificationNumber, setIdentificationNumber] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [electronicDocument, setElectronicDocument] = useState<ElectronicDocument | null>(null);
+  const [lastSaleId, setLastSaleId] = useState<string | null>(null);
   const [amountTendered, setAmountTendered] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
@@ -118,25 +180,9 @@ export default function VentasPage() {
       return;
     }
 
-    // Determine margin based on saleType selector
-    let margin = selectedProduct.salePercentage || 0;
-    if (saleType === 'especial' && selectedProduct.specialSalePercentage > 0) {
-      margin = selectedProduct.specialSalePercentage;
-    } else if (saleType === 'mayor' && selectedProduct.wholesaleSalePercentage > 0) {
-      margin = selectedProduct.wholesaleSalePercentage;
-    }
-
-    // Calculate Price: Cost * (1 + ConsumptionTax) * (1 + IVA) * (1 + Margin)
-    const basePrice = selectedProduct.price;
-
-    const consumptionTax = (selectedProduct.consumptionTaxPercentage ?? 0) / 100;
-    const iva = (selectedProduct.iva ?? 19) / 100;
-    const saleMargin = margin / 100;
-
-    const priceWithTaxesAndMargin = basePrice * (1 + consumptionTax) * (1 + iva) * (1 + saleMargin);
-
-    setUnitValue(priceWithTaxesAndMargin);
-    setTotal(priceWithTaxesAndMargin * qty);
+    const calculation = calculateLine(selectedProduct, qty, saleType, 0);
+    setUnitValue(calculation.unitPrice);
+    setTotal(calculation.total);
 
 
   }, [quantity, selectedProduct, saleType]);
@@ -158,7 +204,9 @@ export default function VentasPage() {
     setTimeout(() => quantityInputRef.current?.focus(), 0);
   };
 
-  const grandTotal = items.reduce((sum, item) => sum + item.total, 0);
+  const bagCount = Math.max(0, Number(plasticBagCount) || 0);
+  const bagTax = roundMoney(bagCount * INCB_RATE);
+  const grandTotal = items.reduce((sum, item) => sum + item.total, 0) + bagTax;
 
   // Rounding Helper (Updated to Ceiling)
   const roundToNearest50 = (value: number) => {
@@ -189,6 +237,7 @@ export default function VentasPage() {
         productName: selectedProduct.name,
         quantity: Number(quantity),
         unitValue: unitValue,
+        discount: 0,
         total: total,
       },
     ]);
@@ -217,6 +266,11 @@ export default function VentasPage() {
     if (items.length === 0) return;
     setError("");
 
+    if (documentType === "FEV" && !identificationNumber.trim()) {
+      setError("La Factura Electrónica de Venta requiere un cliente identificado.");
+      return;
+    }
+
     if (paymentMethod === 'credito') {
       if (!identificationNumber.trim()) {
         setError("Debes ingresar la identificación (CC/NIT) para venta a crédito.");
@@ -236,24 +290,39 @@ export default function VentasPage() {
     }
     setError("");
     try {
-      await apiRequest<Sale>(
+      const sale = await apiRequest<Sale>(
         "/api/sales",
         {
           method: "POST",
           body: JSON.stringify({
-            items: items.map(i => ({ productId: i.productId, quantity: i.quantity })),
+            items: items.map(i => ({ productId: i.productId, quantity: i.quantity, discount: i.discount })),
             paymentMethod,
+            paymentMeans: paymentMethod === "datafono" ? "tarjeta_debito" : paymentMethod,
+            paymentForm: paymentMethod === "credito" ? "2" : "1",
             totalAmount: grandTotal,
-            customerIdentificationType: paymentMethod === 'credito' ? identificationType : null,
-            customerIdentification: paymentMethod === 'credito' ? identificationNumber : null
+            requestedDocumentType: documentType,
+            saleType,
+            plasticBagCount: bagCount,
+            clienteId: selectedCustomer?.id ?? null,
+            customerIdentificationType: identificationNumber.trim() ? identificationType : "CC",
+            customerIdentification: identificationNumber.trim() || "222222222222",
+            customerName: customerName.trim() || (identificationNumber.trim() ? identificationNumber.trim() : "CONSUMIDOR FINAL"),
+            customerEmail: customerEmail.trim() || "consumidorfinal@example.com"
           }),
         },
         user.token
       );
+      setLastSaleId(sale.id);
+      setElectronicDocument(null);
+      await pollElectronicDocument(sale.id);
       setItems([]);
       setIsPaymentModalOpen(false);
       setAmountTendered("");
       setIdentificationNumber("");
+      setCustomerName("");
+      setCustomerEmail("");
+      setSelectedCustomer(null);
+      setPlasticBagCount("0");
 
       // Optional: Show success message or toast
       // await loadSales(); // Removed per previous step but usually re-fetching is good practice or just rely on local state if avoiding history table
@@ -261,6 +330,32 @@ export default function VentasPage() {
       setError(err instanceof Error ? err.message : "Error creando venta");
       setIsPaymentModalOpen(false);
     }
+  };
+
+  const pollElectronicDocument = async (saleId: string) => {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      try {
+        const document = await apiRequest<ElectronicDocument>(
+          `/api/documentoselectronicos/by-sale/${saleId}`,
+          undefined,
+          user.token
+        );
+        setElectronicDocument(document);
+        return;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 750));
+      }
+    }
+  };
+
+  const searchCustomers = async (term: string) => {
+    const query = term ? `?search=${encodeURIComponent(term)}` : "";
+    const data = await apiRequest<Customer[]>(
+      `/api/customers${query}`,
+      undefined,
+      user.token
+    );
+    setCustomers(data);
   };
 
   return (
@@ -282,8 +377,8 @@ export default function VentasPage() {
           <div className="mt-4 flex flex-col gap-4">
             {/* Row 1: Type of Sale & Payment Method (Global) & Total */}
             <div className="flex w-full items-end justify-between gap-4">
-              <div className="flex w-full md:w-1/2 gap-4">
-                <div className="w-1/2">
+              <div className="grid w-full gap-4 md:grid-cols-4">
+                <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-500">
                     Tipo Venta
                   </label>
@@ -297,19 +392,48 @@ export default function VentasPage() {
                     <option value="especial">Especial</option>
                   </select>
                 </div>
-                <div className="w-1/2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                    Documento
+                  </label>
+                  <select
+                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                    value={documentType}
+                    onChange={(e) => setDocumentType(e.target.value as 'POS' | 'FEV')}
+                  >
+                    <option value="POS">Tiquete POS Electrónico</option>
+                    <option value="FEV">Factura Electrónica de Venta (FEV)</option>
+                  </select>
+                </div>
+                <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-500">
                     Método Pago
                   </label>
                   <select
                     className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as 'efectivo' | 'credito' | 'datafono')}
+                    onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
                   >
                     <option value="efectivo">Efectivo</option>
                     <option value="credito">Crédito</option>
-                    <option value="datafono">Datáfono</option>
+                    <option value="datafono">Tarjeta débito / Datáfono</option>
+                    <option value="tarjeta_credito">Tarjeta crédito</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="nequi">Nequi</option>
+                    <option value="daviplata">Daviplata</option>
                   </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                    Bolsas plásticas
+                  </label>
+                  <input
+                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                    type="number"
+                    min="0"
+                    value={plasticBagCount}
+                    onChange={(e) => setPlasticBagCount(e.target.value)}
+                  />
                 </div>
               </div>
 
@@ -322,34 +446,55 @@ export default function VentasPage() {
               </div>
             </div>
 
-            {paymentMethod === 'credito' && (
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
-                    Tipo identificación
-                  </label>
-                  <select
-                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-                    value={identificationType}
-                    onChange={(e) => setIdentificationType(e.target.value as 'CC' | 'NIT')}
-                  >
-                    <option value="CC">CC</option>
-                    <option value="NIT">NIT</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
-                    Identificación
-                  </label>
-                  <input
-                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-                    placeholder="Número de identificación"
-                    value={identificationNumber}
-                    onChange={(e) => setIdentificationNumber(e.target.value)}
-                  />
-                </div>
+            <div className="grid gap-3 md:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  Tipo identificación
+                </label>
+                <select
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                  value={identificationType}
+                  onChange={(e) => setIdentificationType(e.target.value as 'CC' | 'NIT')}
+                >
+                  <option value="CC">CC</option>
+                  <option value="NIT">NIT</option>
+                </select>
               </div>
-            )}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  Identificación
+                </label>
+                <input
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                  placeholder={documentType === "POS" ? "Consumidor Final 222222222222" : "Número de identificación"}
+                  value={identificationNumber}
+                  onChange={(e) => setIdentificationNumber(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  Cliente
+                </label>
+                <input
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                  placeholder="Nombre o Consumidor Final"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  className="btn-secondary w-full"
+                  onClick={() => {
+                    setIsCustomerModalOpen(true);
+                    void searchCustomers(customerSearch);
+                  }}
+                >
+                  Buscar cliente
+                </button>
+              </div>
+            </div>
 
 
             {/* Row 2: Item Inputs */}
@@ -457,6 +602,18 @@ export default function VentasPage() {
             Registrar venta
           </button>
           {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
+          {lastSaleId && (
+            <div className="mt-4 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-800">
+              <p className="font-medium text-zinc-900">Venta registrada: {lastSaleId}</p>
+              {electronicDocument ? (
+                <p>
+                  Documento {electronicDocument.requestedDocumentType || documentType}: {electronicDocument.numeroDocumento} · Estado {electronicDocument.estado}
+                </p>
+              ) : (
+                <p>Generando documento electrónico...</p>
+              )}
+            </div>
+          )}
         </div>
 
 
@@ -528,6 +685,48 @@ export default function VentasPage() {
           </div>
         )}
 
+        {isCustomerModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-4 pt-[10vh] backdrop-blur-sm">
+            <div className="w-full max-w-lg rounded-xl bg-white p-4 shadow-xl ring-1 ring-zinc-900/5">
+              <div className="mb-3 flex gap-2">
+                <input
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+                  placeholder="Buscar cliente..."
+                  value={customerSearch}
+                  onChange={(e) => {
+                    setCustomerSearch(e.target.value);
+                    void searchCustomers(e.target.value);
+                  }}
+                />
+                <button className="btn-secondary" onClick={() => setIsCustomerModalOpen(false)}>
+                  Cerrar
+                </button>
+              </div>
+              <ul className="max-h-[300px] divide-y divide-zinc-100 overflow-y-auto">
+                {customers.map((customer) => (
+                  <li
+                    key={customer.id}
+                    className="cursor-pointer px-3 py-2 hover:bg-zinc-50"
+                    onClick={() => {
+                      setSelectedCustomer(customer);
+                      setCustomerName(customer.name);
+                      setCustomerEmail(customer.email);
+                      setIdentificationType(customer.identificationType);
+                      setIdentificationNumber(customer.identificationNumber);
+                      setIsCustomerModalOpen(false);
+                    }}
+                  >
+                    <div className="font-medium text-zinc-900">{customer.name}</div>
+                    <div className="text-xs text-zinc-500">
+                      {customer.identificationType} {customer.identificationNumber}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
         {/* Payment Confirmation Modal */}
         {isPaymentModalOpen && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
@@ -581,7 +780,9 @@ export default function VentasPage() {
                   Cancelar
                 </button>
                 <button
-                  onClick={confirmSale}
+                  onClick={() => {
+                    void confirmSale();
+                  }}
                   disabled={Number(amountTendered) < roundedTotal}
                   className={`w-full rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-zinc-900/20 ${Number(amountTendered) < roundedTotal ? 'bg-zinc-400 cursor-not-allowed' : 'bg-zinc-900 hover:bg-zinc-800'}`}
                 >

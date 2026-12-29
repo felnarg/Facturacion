@@ -5,4 +5,12 @@ public sealed record CreateSaleRequest(
     string? PaymentMethod,
     decimal? TotalAmount,
     string? CustomerIdentificationType,
-    string? CustomerIdentification);
+    string? CustomerIdentification,
+    Guid? ClienteId = null,
+    string? CustomerName = null,
+    string? CustomerEmail = null,
+    string? RequestedDocumentType = "POS",
+    string? PaymentForm = null,
+    string? PaymentMeans = null,
+    string? SaleType = "detal",
+    int PlasticBagCount = 0);

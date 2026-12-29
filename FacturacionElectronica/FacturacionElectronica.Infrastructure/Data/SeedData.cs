@@ -19,7 +19,8 @@ namespace FacturacionElectronica.Infrastructure.Data
 
                 if (tieneEmisores)
                 {
-                    LogMessage(logger, "Seed: Ya existen datos. Saltando seed.");
+                    LogMessage(logger, "Seed: Ya existen datos. Verificando numeración POS.");
+                    await EnsurePosNumeracionAsync(context, logger);
                     return;
                 }
 
@@ -190,6 +191,16 @@ namespace FacturacionElectronica.Infrastructure.Data
                         tipoDocumento: TipoDocumento.NotaDebito,
                         resolucionAutorizacion: "RES-2026-001234-ND",
                         emisorId: emisorGuardado.Codigo
+                    ),
+                    new NumeracionDocumento(
+                        prefijo: "POS",
+                        numeroInicial: 1,
+                        numeroFinal: 200000,
+                        fechaAutorizacion: fechaInicio,
+                        fechaVencimiento: fechaFin,
+                        tipoDocumento: TipoDocumento.DocumentoEquivalentePos,
+                        resolucionAutorizacion: "RES-2026-001234-POS",
+                        emisorId: emisorGuardado.Codigo
                     )
                 );
 
@@ -203,6 +214,35 @@ namespace FacturacionElectronica.Infrastructure.Data
                     LogError(logger, $"Inner: {ex.InnerException.Message}");
                 throw;
             }
+        }
+
+        private static async Task EnsurePosNumeracionAsync(ApplicationDbContext context, ILogger? logger)
+        {
+            var emisor = await context.Emisores.OrderBy(e => e.Codigo).FirstOrDefaultAsync();
+            if (emisor is not { Codigo: { Length: > 0 } })
+            {
+                return;
+            }
+
+            var existePos = await context.NumeracionesDocumentos.AnyAsync(n =>
+                n.EmisorId == emisor.Codigo && n.TipoDocumento == TipoDocumento.DocumentoEquivalentePos);
+            if (existePos)
+            {
+                return;
+            }
+
+            var fechaInicio = DateTime.UtcNow.Date;
+            await context.NumeracionesDocumentos.AddAsync(new NumeracionDocumento(
+                prefijo: "POS",
+                numeroInicial: 1,
+                numeroFinal: 200000,
+                fechaAutorizacion: fechaInicio,
+                fechaVencimiento: fechaInicio.AddYears(1),
+                tipoDocumento: TipoDocumento.DocumentoEquivalentePos,
+                resolucionAutorizacion: "RES-2026-001234-POS",
+                emisorId: emisor.Codigo));
+            await context.SaveChangesAsync();
+            LogMessage(logger, "Seed: Numeración POS creada.");
         }
 
         private static void LogMessage(ILogger? logger, string message)

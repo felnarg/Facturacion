@@ -16,6 +16,8 @@ public class Product : ITenantEntity
     public decimal WholesaleSalePercentage { get; private set; }
     public decimal SpecialSalePercentage { get; private set; }
     public decimal Iva { get; private set; }
+    public decimal IbuaPercentage { get; private set; }
+    public decimal IcuiPercentage { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -33,7 +35,9 @@ public class Product : ITenantEntity
         decimal consumptionTaxPercentage,
         decimal wholesaleSalePercentage,
         decimal specialSalePercentage,
-        decimal iva)
+        decimal iva,
+        decimal ibuaPercentage = 0m,
+        decimal icuiPercentage = 0m)
     {
         Id = Guid.NewGuid();
         SetCoreFields(
@@ -46,7 +50,9 @@ public class Product : ITenantEntity
             consumptionTaxPercentage,
             wholesaleSalePercentage,
             specialSalePercentage,
-            iva);
+            iva,
+            ibuaPercentage,
+            icuiPercentage);
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
     }
@@ -66,7 +72,9 @@ public class Product : ITenantEntity
         decimal consumptionTaxPercentage,
         decimal wholesaleSalePercentage,
         decimal specialSalePercentage,
-        decimal iva)
+        decimal iva,
+        decimal ibuaPercentage = 0m,
+        decimal icuiPercentage = 0m)
     {
         SetCoreFields(
             name,
@@ -78,7 +86,9 @@ public class Product : ITenantEntity
             consumptionTaxPercentage,
             wholesaleSalePercentage,
             specialSalePercentage,
-            iva);
+            iva,
+            ibuaPercentage,
+            icuiPercentage);
         UpdatedAt = DateTime.UtcNow;
     }
 
@@ -99,7 +109,9 @@ public class Product : ITenantEntity
         decimal consumptionTaxPercentage,
         decimal wholesaleSalePercentage,
         decimal specialSalePercentage,
-        decimal iva)
+        decimal iva,
+        decimal ibuaPercentage,
+        decimal icuiPercentage)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -126,6 +138,8 @@ public class Product : ITenantEntity
         ValidatePercentage(wholesaleSalePercentage, nameof(wholesaleSalePercentage));
         ValidatePercentage(specialSalePercentage, nameof(specialSalePercentage));
         ValidatePercentage(iva, nameof(iva));
+        ValidatePercentage(ibuaPercentage, nameof(ibuaPercentage));
+        ValidatePercentage(icuiPercentage, nameof(icuiPercentage));
 
         Name = name.Trim();
         Description = description?.Trim() ?? string.Empty;
@@ -137,6 +151,8 @@ public class Product : ITenantEntity
         WholesaleSalePercentage = wholesaleSalePercentage;
         SpecialSalePercentage = specialSalePercentage;
         Iva = iva;
+        IbuaPercentage = ibuaPercentage;
+        IcuiPercentage = icuiPercentage;
     }
 
     private static void ValidatePercentage(decimal value, string paramName)

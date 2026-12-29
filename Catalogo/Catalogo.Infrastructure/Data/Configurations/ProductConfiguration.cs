@@ -57,6 +57,16 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasDefaultValue(19m)
             .IsRequired();
 
+        builder.Property(product => product.IbuaPercentage)
+            .HasColumnType("decimal(5,2)")
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Property(product => product.IcuiPercentage)
+            .HasColumnType("decimal(5,2)")
+            .HasDefaultValue(0m)
+            .IsRequired();
+
         builder.Property(product => product.Price)
             .HasColumnType("decimal(18,2)")
             .IsRequired();
@@ -83,6 +93,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 WholesaleSalePercentage = 25m,
                 SpecialSalePercentage = 20m,
                 Iva = 19m,
+                IbuaPercentage = 0m,
+                IcuiPercentage = 0m,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             },
@@ -100,6 +112,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 WholesaleSalePercentage = 25m,
                 SpecialSalePercentage = 20m,
                 Iva = 19m,
+                IbuaPercentage = 0m,
+                IcuiPercentage = 0m,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             });

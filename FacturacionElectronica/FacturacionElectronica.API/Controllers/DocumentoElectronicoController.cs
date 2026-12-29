@@ -290,9 +290,24 @@ public class DocumentoElectronicoController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
+        if (_tenantContext is not { HasTenant: true })
+            return Unauthorized("El token no contiene tenant_id.");
+
         var documentos = await _documentoRepository.GetAllAsync();
         var list = documentos.Select(MapToDto).ToList();
         return Ok(new { total = list.Count, page, pageSize, data = list.Skip((page - 1) * pageSize).Take(pageSize) });
+    }
+
+    // ── GET /api/documentoselectronicos/by-sale/{saleId} ──────────────────────────
+    [HttpGet("by-sale/{saleId:guid}")]
+    public async Task<IActionResult> GetBySaleId(Guid saleId)
+    {
+        if (_tenantContext is not { HasTenant: true })
+            return Unauthorized("El token no contiene tenant_id.");
+
+        var documento = await _documentoRepository.GetBySaleIdAsync(saleId);
+        if (documento == null) return NotFound();
+        return Ok(MapToDto(documento));
     }
 
     [HttpGet("emisor/{emisorId}")]
@@ -317,6 +332,8 @@ public class DocumentoElectronicoController : ControllerBase
         FechaEntrega = d.FechaEntrega, Observaciones = d.Observaciones, Cufe = d.Cufe,
         QrCode = d.QrCode, RespuestaDian = d.RespuestaDian, FechaTransmision = d.FechaTransmision,
         FechaRespuesta = d.FechaRespuesta, EmisorId = d.EmisorId, ClienteId = d.ClienteId,
+        SaleId = d.SaleId, RequestedDocumentType = d.RequestedDocumentType,
+        PaymentForm = d.PaymentForm, PaymentMeansCode = d.PaymentMeansCode,
         Subtotal          = new ValorMonetarioDTO { Valor = d.Subtotal.Valor,           Moneda = d.Subtotal.Moneda },
         TotalDescuentos   = new ValorMonetarioDTO { Valor = d.TotalDescuentos.Valor,    Moneda = d.TotalDescuentos.Moneda },
         TotalImpuestos    = new ValorMonetarioDTO { Valor = d.TotalImpuestos.Valor,     Moneda = d.TotalImpuestos.Moneda },

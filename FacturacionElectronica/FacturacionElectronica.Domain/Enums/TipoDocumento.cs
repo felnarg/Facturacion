@@ -7,7 +7,8 @@ namespace FacturacionElectronica.Domain.Enums
         FacturaElectronicaContingencia = 3,
         NotaCredito = 4,
         NotaDebito = 5,
-        DocumentoEquivalente = 6
+        DocumentoEquivalente = 6,
+        DocumentoEquivalentePos = 7
     }
 
     public enum TipoPersona
@@ -33,9 +34,12 @@ namespace FacturacionElectronica.Domain.Enums
         INPP = 3,
         IBUA = 4,
         ICIU = 5,
+        ICUI = 5,
         ICL = 6,
         RetencionIVA = 7,
-        RetencionFuente = 8
+        RetencionFuente = 8,
+        INC = 9,
+        INCB = 10
     }
 
     public enum EstadoDocumento
@@ -47,7 +51,8 @@ namespace FacturacionElectronica.Domain.Enums
         Transmitido = 5,
         Aceptado = 6,
         Rechazado = 7,
-        Contingencia = 8
+        Contingencia = 8,
+        Borrador = 9
     }
 
     public enum UnidadMedida

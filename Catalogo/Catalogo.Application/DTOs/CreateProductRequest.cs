@@ -12,4 +12,6 @@ public sealed class CreateProductRequest
     public decimal WholesaleSalePercentage { get; set; } = 25m;
     public decimal SpecialSalePercentage { get; set; } = 20m;
     public decimal Iva { get; set; } = 19m;
+    public decimal IbuaPercentage { get; set; }
+    public decimal IcuiPercentage { get; set; }
 }

@@ -6,6 +6,7 @@ namespace FacturacionElectronica.Domain.Interfaces
     public interface IDocumentoElectronicoRepository : IRepository<DocumentoElectronico>
     {
         Task<DocumentoElectronico> GetByNumeroAsync(string numeroDocumento);
+        Task<DocumentoElectronico?> GetBySaleIdAsync(Guid saleId);
         Task<IEnumerable<DocumentoElectronico>> GetByEmisorAsync(string emisorId, DateTime? fechaInicio = null, DateTime? fechaFin = null);
         Task<IEnumerable<DocumentoElectronico>> GetByClienteAsync(string clienteId, DateTime? fechaInicio = null, DateTime? fechaFin = null);
         Task<IEnumerable<DocumentoElectronico>> GetByEstadoAsync(EstadoDocumento estado, DateTime? fechaInicio = null, DateTime? fechaFin = null);

@@ -15,6 +15,7 @@ namespace FacturacionElectronica.Domain.Entities
         // Foreign Key
         public Guid DocumentoId { get; private set; }
         public DocumentoElectronico Documento { get; private set; }
+        public Guid? ItemDocumentoId { get; private set; }
 
         private ImpuestoDocumento() { }
 
@@ -41,6 +42,36 @@ namespace FacturacionElectronica.Domain.Entities
             DocumentoId = documentoId;
             
             CalcularValor();
+        }
+
+        public static ImpuestoDocumento CrearConValor(
+            TipoImpuesto tipoImpuesto,
+            decimal porcentaje,
+            ValorMonetario baseGravable,
+            ValorMonetario valor,
+            string codigoTributo,
+            string nombreTributo,
+            Guid documentoId,
+            Guid? itemDocumentoId = null)
+        {
+            var impuesto = new ImpuestoDocumento(
+                tipoImpuesto,
+                porcentaje > 100 ? 0 : porcentaje,
+                baseGravable,
+                codigoTributo,
+                nombreTributo,
+                documentoId)
+            {
+                Valor = valor,
+                ItemDocumentoId = itemDocumentoId
+            };
+
+            return impuesto;
+        }
+
+        public void VincularItem(Guid itemDocumentoId)
+        {
+            ItemDocumentoId = itemDocumentoId;
         }
 
         private void CalcularValor()

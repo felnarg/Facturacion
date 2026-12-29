@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FacturacionElectronica.Domain\FacturacionElectronica.Domain.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

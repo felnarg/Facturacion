@@ -1,6 +1,7 @@
 using Facturacion.Shared.Crypto;
 using Facturacion.Shared.Security;
 using Facturacion.Shared.Tenant;
+using FacturacionElectronica.Application.Services;
 using FacturacionElectronica.Domain.Interfaces;
 using FacturacionElectronica.Infrastructure.Data;
 using FacturacionElectronica.Infrastructure.EventBus;
@@ -31,6 +32,8 @@ builder.Services.AddScoped<IEmisorRepository, EmisorRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<INumeracionDocumentoRepository, NumeracionDocumentoRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<ISaleCompletedDocumentService, SaleCompletedDocumentService>();
+builder.Services.AddHostedService<SaleCompletedConsumer>();
 
 builder.Services.AddScoped<IXmlGeneratorService, XmlGeneratorService>();
 builder.Services.AddScoped<IFirmaDigitalService, FirmaDigitalService>();

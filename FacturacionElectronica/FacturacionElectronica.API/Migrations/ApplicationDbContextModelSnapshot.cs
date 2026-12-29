@@ -153,13 +153,31 @@ namespace FacturacionElectronica.API.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("PaymentForm")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("PaymentMeansCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("QrCode")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RequestedDocumentType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("RespuestaDian")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("SaleId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("TenantId")
                         .IsRequired()
@@ -189,6 +207,10 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.HasIndex("TenantId", "NumeroDocumento")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "SaleId")
+                        .IsUnique()
+                        .HasFilter("[SaleId] IS NOT NULL");
 
                     b.ToTable("DocumentosElectronicos");
                 });
@@ -345,6 +367,9 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ItemDocumentoId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("NombreTributo")
                         .IsRequired()
@@ -518,6 +543,16 @@ namespace FacturacionElectronica.API.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PaymentForm")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("PaymentMeansCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Referencia")
                         .IsRequired()
