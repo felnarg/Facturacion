@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Ventas.Application.Abstractions;
 using Ventas.Application.DTOs;
@@ -37,7 +38,18 @@ public sealed class SalesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SaleDto>> Create(CreateSaleRequest request, CancellationToken cancellationToken)
     {
-        var sale = await _saleService.CreateAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = sale.Id }, sale);
+        try
+        {
+            var sale = await _saleService.CreateAsync(request, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { id = sale.Id }, sale);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = "La venta no es válida.", details = ex.Errors.Select(error => error.ErrorMessage) });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 }

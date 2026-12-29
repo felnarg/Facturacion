@@ -130,7 +130,13 @@ namespace FacturacionElectronica.Infrastructure.Data
                 
                 entity.Property(e => e.NumeroDocumento).IsRequired().HasMaxLength(50);
                 entity.HasIndex(e => new { e.TenantId, e.NumeroDocumento }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.SaleId })
+                    .IsUnique()
+                    .HasFilter("[SaleId] IS NOT NULL");
                 entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.Property(e => e.RequestedDocumentType).HasMaxLength(10);
+                entity.Property(e => e.PaymentForm).HasMaxLength(10);
+                entity.Property(e => e.PaymentMeansCode).HasMaxLength(10);
                 entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.Observaciones).HasMaxLength(500);
@@ -266,6 +272,7 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.Porcentaje).HasColumnType("decimal(5,2)");
                 entity.Property(e => e.CodigoTributo).IsRequired().HasMaxLength(10);
                 entity.Property(e => e.NombreTributo).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.ItemDocumentoId);
                 
                 entity.OwnsOne(e => e.BaseGravable, v =>
                 {
@@ -288,6 +295,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.MetodoPago).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.PaymentMeansCode).HasMaxLength(10);
+                entity.Property(e => e.PaymentForm).HasMaxLength(10);
                 entity.Property(e => e.Referencia).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Observaciones).HasMaxLength(500);
                 

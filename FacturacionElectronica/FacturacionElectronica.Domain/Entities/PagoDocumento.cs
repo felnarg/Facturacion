@@ -5,6 +5,8 @@ namespace FacturacionElectronica.Domain.Entities
     public class PagoDocumento : BaseEntity
     {
         public string MetodoPago { get; private set; }
+        public string PaymentMeansCode { get; private set; } = "10";
+        public string PaymentForm { get; private set; } = "1";
         public ValorMonetario Valor { get; private set; }
         public DateTime FechaPago { get; private set; }
         public string Referencia { get; private set; }
@@ -35,6 +37,13 @@ namespace FacturacionElectronica.Domain.Entities
             FechaPago = fechaPago;
             Referencia = referencia;
             DocumentoId = documentoId;
+        }
+
+        public void AsignarMedioDian(string paymentForm, string paymentMeansCode)
+        {
+            PaymentForm = string.IsNullOrWhiteSpace(paymentForm) ? "1" : paymentForm;
+            PaymentMeansCode = string.IsNullOrWhiteSpace(paymentMeansCode) ? "10" : paymentMeansCode;
+            ActualizarFechaModificacion();
         }
 
         public void ActualizarObservaciones(string observaciones)

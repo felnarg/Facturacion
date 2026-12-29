@@ -375,18 +375,22 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
         TipoDocumento.FacturaElectronica            => "01",
         TipoDocumento.FacturaElectronicaExportacion => "02",
         TipoDocumento.FacturaElectronicaContingencia=> "03",
+        TipoDocumento.DocumentoEquivalentePos       => "20",
+        TipoDocumento.DocumentoEquivalente          => "20",
         _                                           => "01"
     };
 
     private static (string Id, string Nombre) ObtenerCodigoImpuesto(TipoImpuesto tipo) => tipo switch
     {
         TipoImpuesto.IVA            => ("01", "IVA"),
-        TipoImpuesto.ICA            => ("04", "ICA"),
-        TipoImpuesto.INPP           => ("05", "INPP"),
-        TipoImpuesto.IBUA           => ("10", "IBUA"),
-        TipoImpuesto.ICIU           => ("20", "ICIU"),
-        TipoImpuesto.ICL            => ("21", "ICL"),
-        TipoImpuesto.RetencionIVA   => ("07", "ReteIVA"),
+        TipoImpuesto.ICA            => ("03", "ICA"),
+        TipoImpuesto.INC            => ("04", "INC"),
+        TipoImpuesto.INPP           => ("33", "INPP"),
+        TipoImpuesto.IBUA           => ("34", "IBUA"),
+        TipoImpuesto.ICIU           => ("35", "ICUI"),
+        TipoImpuesto.INCB           => ("22", "INCB"),
+        TipoImpuesto.ICL            => ("32", "ICL"),
+        TipoImpuesto.RetencionIVA   => ("05", "ReteIVA"),
         TipoImpuesto.RetencionFuente=> ("06", "ReteFuente"),
         _                           => ("01", "IVA")
     };

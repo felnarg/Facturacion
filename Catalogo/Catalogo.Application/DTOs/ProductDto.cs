@@ -12,5 +12,7 @@ public sealed record ProductDto(
     decimal WholesaleSalePercentage,
     decimal SpecialSalePercentage,
     decimal Iva,
+    decimal IbuaPercentage,
+    decimal IcuiPercentage,
     DateTime CreatedAt,
     DateTime UpdatedAt);

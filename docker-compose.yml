@@ -111,6 +111,8 @@ services:
       - Jwt__Key=${JWT_KEY}
       - Jwt__Issuer=${JWT_ISSUER}
       - Jwt__Audience=${JWT_AUDIENCE}
+      - Catalogo__BaseUrl=http://catalogo-api
+      - Impuestos__IncbTarifaPorBolsa=${INCB_TARIFA_POR_BOLSA:-73}
     ports:
       - "8083:80"
     depends_on:

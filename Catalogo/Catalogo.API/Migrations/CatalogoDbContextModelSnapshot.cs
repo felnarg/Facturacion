@@ -41,6 +41,16 @@ namespace Catalogo.API.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<decimal>("IbuaPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("IcuiPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<int>("InternalProductCode")
                         .HasColumnType("int");
 
@@ -97,6 +107,8 @@ namespace Catalogo.API.Migrations
                             ConsumptionTaxPercentage = 0m,
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Producto de ejemplo para el catalogo",
+                            IbuaPercentage = 0m,
+                            IcuiPercentage = 0m,
                             InternalProductCode = 50001,
                             Iva = 19m,
                             Name = "Producto base",
@@ -114,6 +126,8 @@ namespace Catalogo.API.Migrations
                             ConsumptionTaxPercentage = 0m,
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Producto premium de ejemplo",
+                            IbuaPercentage = 0m,
+                            IcuiPercentage = 0m,
                             InternalProductCode = 50002,
                             Iva = 19m,
                             Name = "Producto premium",

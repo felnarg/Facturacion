@@ -27,6 +27,10 @@ namespace FacturacionElectronica.Application.DTOs
         
         public string EmisorId { get; set; }
         public string ClienteId { get; set; }
+        public Guid? SaleId { get; set; }
+        public string RequestedDocumentType { get; set; }
+        public string PaymentForm { get; set; }
+        public string PaymentMeansCode { get; set; }
         
         public List<ItemDocumentoDTO> Items { get; set; } = new();
         public List<ImpuestoDocumentoDTO> Impuestos { get; set; } = new();

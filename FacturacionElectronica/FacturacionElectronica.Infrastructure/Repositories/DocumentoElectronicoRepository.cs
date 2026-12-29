@@ -18,6 +18,17 @@ namespace FacturacionElectronica.Infrastructure.Repositories
                 .FirstOrDefaultAsync(d => d.NumeroDocumento == numeroDocumento);
         }
 
+        public async Task<DocumentoElectronico?> GetBySaleIdAsync(Guid saleId)
+        {
+            return await _dbSet
+                .Include(d => d.Items)
+                .Include(d => d.Impuestos)
+                .Include(d => d.Pagos)
+                .Include(d => d.Eventos)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(d => d.SaleId == saleId);
+        }
+
         public async Task<IEnumerable<DocumentoElectronico>> GetByEmisorAsync(string emisorId, DateTime? fechaInicio = null, DateTime? fechaFin = null)
         {
             var query = _dbSet.Where(d => d.EmisorId == emisorId);

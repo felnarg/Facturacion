@@ -9,13 +9,45 @@ public class SaleItem : ISucursalEntity
     public string SucursalId { get; private set; } = string.Empty;
     public Guid SaleId { get; private set; }
     public Guid ProductId { get; private set; }
+    public string ProductCode { get; private set; } = string.Empty;
+    public string ProductName { get; private set; } = string.Empty;
     public int Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
+    public decimal Discount { get; private set; }
+    public decimal Subtotal { get; private set; }
+    public decimal IvaRate { get; private set; }
+    public decimal IvaAmount { get; private set; }
+    public decimal IncRate { get; private set; }
+    public decimal IncAmount { get; private set; }
+    public decimal IbuaRate { get; private set; }
+    public decimal IbuaAmount { get; private set; }
+    public decimal IcuiRate { get; private set; }
+    public decimal IcuiAmount { get; private set; }
+    public decimal TotalTaxes { get; private set; }
+    public decimal LineTotal { get; private set; }
 
     private SaleItem()
     {
     }
 
-    public SaleItem(Guid productId, int quantity)
+    public SaleItem(
+        Guid productId,
+        string productCode,
+        string productName,
+        int quantity,
+        decimal unitPrice,
+        decimal discount,
+        decimal subtotal,
+        decimal ivaRate,
+        decimal ivaAmount,
+        decimal incRate,
+        decimal incAmount,
+        decimal ibuaRate,
+        decimal ibuaAmount,
+        decimal icuiRate,
+        decimal icuiAmount,
+        decimal totalTaxes,
+        decimal lineTotal)
     {
         if (quantity <= 0)
         {
@@ -24,7 +56,22 @@ public class SaleItem : ISucursalEntity
 
         Id = Guid.NewGuid();
         ProductId = productId;
+        ProductCode = productCode;
+        ProductName = productName;
         Quantity = quantity;
+        UnitPrice = unitPrice;
+        Discount = discount;
+        Subtotal = subtotal;
+        IvaRate = ivaRate;
+        IvaAmount = ivaAmount;
+        IncRate = incRate;
+        IncAmount = incAmount;
+        IbuaRate = ibuaRate;
+        IbuaAmount = ibuaAmount;
+        IcuiRate = icuiRate;
+        IcuiAmount = icuiAmount;
+        TotalTaxes = totalTaxes;
+        LineTotal = lineTotal;
     }
 
     public void AssignTenant(string tenantId)

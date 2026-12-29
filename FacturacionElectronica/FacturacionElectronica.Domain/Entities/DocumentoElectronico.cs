@@ -34,6 +34,11 @@ namespace FacturacionElectronica.Domain.Entities
         
         public string ClienteId { get; private set; }
         public Cliente Cliente { get; private set; }
+
+        public Guid? SaleId { get; private set; }
+        public string RequestedDocumentType { get; private set; } = string.Empty;
+        public string PaymentForm { get; private set; } = "1";
+        public string PaymentMeansCode { get; private set; } = "10";
         
         // Navegación
         private readonly List<ItemDocumento> _items = new();
@@ -70,6 +75,7 @@ namespace FacturacionElectronica.Domain.Entities
             NumeroDocumento = numeroDocumento;
             TipoDocumento = tipoDocumento;
             Estado = EstadoDocumento.Pendiente;
+            RequestedDocumentType = tipoDocumento == Enums.TipoDocumento.DocumentoEquivalentePos ? "POS" : "FEV";
             FechaEmision = fechaEmision;
             FechaVencimiento = fechaVencimiento;
             EmisorId = emisorId;
@@ -82,6 +88,23 @@ namespace FacturacionElectronica.Domain.Entities
             Total = new ValorMonetario(0);
             TotalPagado = new ValorMonetario(0);
             SaldoPendiente = new ValorMonetario(0);
+        }
+
+        public void VincularVenta(
+            Guid saleId,
+            string requestedDocumentType,
+            string paymentForm,
+            string paymentMeansCode)
+        {
+            if (saleId == Guid.Empty)
+                throw new ArgumentException("El SaleId es requerido");
+
+            SaleId = saleId;
+            RequestedDocumentType = string.IsNullOrWhiteSpace(requestedDocumentType) ? "POS" : requestedDocumentType.Trim().ToUpperInvariant();
+            PaymentForm = string.IsNullOrWhiteSpace(paymentForm) ? "1" : paymentForm;
+            PaymentMeansCode = string.IsNullOrWhiteSpace(paymentMeansCode) ? "10" : paymentMeansCode;
+            Estado = EstadoDocumento.Borrador;
+            AgregarEvento("Venta vinculada", $"Documento creado desde la venta {saleId}");
         }
 
         public void AgregarItem(ItemDocumento item)
@@ -107,14 +130,14 @@ namespace FacturacionElectronica.Domain.Entities
 
         private void RecalcularTotales()
         {
-            var subtotal = _items.Sum(i => i.ValorTotal.Valor);
             var descuentos = _items.Sum(i => i.Descuento?.Valor ?? 0);
+            var subtotalNeto = _items.Sum(i => i.ValorTotal.Valor);
             var impuestos = _impuestos.Sum(i => i.Valor.Valor);
 
-            Subtotal = new ValorMonetario(subtotal);
+            Subtotal = new ValorMonetario(subtotalNeto + descuentos);
             TotalDescuentos = new ValorMonetario(descuentos);
             TotalImpuestos = new ValorMonetario(impuestos);
-            Total = new ValorMonetario(subtotal - descuentos + impuestos);
+            Total = new ValorMonetario(subtotalNeto + impuestos);
             SaldoPendiente = new ValorMonetario(Total.Valor - TotalPagado.Valor);
 
             ActualizarFechaModificacion();
@@ -136,8 +159,8 @@ namespace FacturacionElectronica.Domain.Entities
 
         public void MarcarComoGenerado(string xmlContent)
         {
-            if (Estado != EstadoDocumento.Pendiente)
-                throw new InvalidOperationException("Solo documentos pendientes pueden ser generados");
+            if (Estado != EstadoDocumento.Pendiente && Estado != EstadoDocumento.Borrador)
+                throw new InvalidOperationException("Solo documentos pendientes o en borrador pueden ser generados");
 
             XmlContent = xmlContent;
             Estado = EstadoDocumento.Generado;

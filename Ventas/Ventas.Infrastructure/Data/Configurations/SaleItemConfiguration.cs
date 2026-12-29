@@ -23,7 +23,29 @@ public sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.Property(item => item.ProductId)
             .IsRequired();
 
+        builder.Property(item => item.ProductCode)
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(item => item.ProductName)
+            .HasMaxLength(200)
+            .IsRequired();
+
         builder.Property(item => item.Quantity)
             .IsRequired();
+
+        builder.Property(item => item.UnitPrice).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.Discount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.Subtotal).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.IvaRate).HasColumnType("decimal(5,2)");
+        builder.Property(item => item.IvaAmount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.IncRate).HasColumnType("decimal(5,2)");
+        builder.Property(item => item.IncAmount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.IbuaRate).HasColumnType("decimal(5,2)");
+        builder.Property(item => item.IbuaAmount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.IcuiRate).HasColumnType("decimal(5,2)");
+        builder.Property(item => item.IcuiAmount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.TotalTaxes).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.LineTotal).HasColumnType("decimal(18,2)");
     }
 }

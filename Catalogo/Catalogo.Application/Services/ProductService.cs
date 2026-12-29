@@ -49,7 +49,9 @@ public sealed class ProductService : IProductService
             request.ConsumptionTaxPercentage,
             request.WholesaleSalePercentage,
             request.SpecialSalePercentage,
-            request.Iva);
+            request.Iva,
+            request.IbuaPercentage,
+            request.IcuiPercentage);
         await _repository.AddAsync(product, cancellationToken);
 
         var createdEvent = new ProductCreated(
@@ -80,7 +82,9 @@ public sealed class ProductService : IProductService
             request.ConsumptionTaxPercentage,
             request.WholesaleSalePercentage,
             request.SpecialSalePercentage,
-            request.Iva);
+            request.Iva,
+            request.IbuaPercentage,
+            request.IcuiPercentage);
         await _repository.UpdateAsync(product, cancellationToken);
 
         var updatedEvent = new ProductUpdated(
@@ -123,6 +127,8 @@ public sealed class ProductService : IProductService
             product.WholesaleSalePercentage,
             product.SpecialSalePercentage,
             product.Iva,
+            product.IbuaPercentage,
+            product.IcuiPercentage,
             product.CreatedAt,
             product.UpdatedAt);
     }
