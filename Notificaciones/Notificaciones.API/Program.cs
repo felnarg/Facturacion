@@ -1,3 +1,4 @@
+using Facturacion.Shared.Security;
 using Microsoft.EntityFrameworkCore;
 using Notificaciones.API.Workers;
 using Notificaciones.Application.EventHandlers;
@@ -8,7 +9,8 @@ using Notificaciones.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Controllers y Swagger ────────────────────────────────────────────────────
+RequiredSecrets.ValidateApi(builder.Configuration, builder.Environment);
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -16,38 +18,35 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "Notificaciones API", Version = "v1" });
 });
 
-// ── Base de datos ────────────────────────────────────────────────────────────
+builder.Services.AddFacturacionTenantContext();
+builder.Services.AddFacturacionJwtAuthentication(builder.Configuration);
+
 builder.Services.AddDbContext<NotificacionesDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         sql => sql.MigrationsAssembly(typeof(Program).Assembly.FullName)));
 
-// ── Repositorios ────────────────────────────────────────────────────────────
 builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
-
-// ── Email ────────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
-
-// ── Handlers de aplicación (Scoped para que el Worker los resuelva por scope)
 builder.Services.AddScoped<FacturaTransmitidaDianHandler>();
-
-// ── Worker de mensajería (Singleton: se inicia con la app) ──────────────────
 builder.Services.AddHostedService<EventConsumerWorker>();
 
-// ── CORS ─────────────────────────────────────────────────────────────────────
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:3000", "http://127.0.0.1:3000"];
+
 builder.Services.AddCors(opts =>
-    opts.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+    opts.AddPolicy("frontend", p => p.WithOrigins(allowedOrigins).AllowAnyMethod().AllowAnyHeader()));
 
 var app = builder.Build();
 
-// ── Middleware ───────────────────────────────────────────────────────────────
 app.UseSwagger();
 app.UseSwaggerUI();
-app.UseCors("AllowAll");
+app.UseCors("frontend");
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseFacturacionTenantContext();
 app.MapControllers();
 
-// ── Migración automática al iniciar ─────────────────────────────────────────
 try
 {
     using var scope = app.Services.CreateScope();
@@ -66,3 +65,5 @@ catch (Exception ex)
 }
 
 app.Run();
+
+public partial class Program;

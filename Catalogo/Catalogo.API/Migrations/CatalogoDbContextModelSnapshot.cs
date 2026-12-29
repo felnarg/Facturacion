@@ -70,6 +70,11 @@ namespace Catalogo.API.Migrations
                     b.Property<int>("SupplierProductCode")
                         .HasColumnType("int");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -79,6 +84,9 @@ namespace Catalogo.API.Migrations
                         .HasDefaultValue(25m);
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "InternalProductCode")
+                        .IsUnique();
 
                     b.ToTable("Products", (string)null);
 
@@ -96,6 +104,7 @@ namespace Catalogo.API.Migrations
                             SalePercentage = 30m,
                             SpecialSalePercentage = 20m,
                             SupplierProductCode = 11001,
+                            TenantId = "9001234567",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             WholesaleSalePercentage = 25m
                         },
@@ -112,6 +121,7 @@ namespace Catalogo.API.Migrations
                             SalePercentage = 25m,
                             SpecialSalePercentage = 20m,
                             SupplierProductCode = 11002,
+                            TenantId = "9001234567",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             WholesaleSalePercentage = 25m
                         });

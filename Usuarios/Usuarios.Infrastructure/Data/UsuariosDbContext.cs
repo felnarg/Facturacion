@@ -1,3 +1,4 @@
+using Facturacion.Shared.Tenant;
 using Microsoft.EntityFrameworkCore;
 using Usuarios.Domain.Entities;
 
@@ -5,10 +6,20 @@ namespace Usuarios.Infrastructure.Data;
 
 public sealed class UsuariosDbContext : DbContext
 {
+    private readonly ITenantContext _tenantContext;
+
     public UsuariosDbContext(DbContextOptions<UsuariosDbContext> options)
-        : base(options)
+        : this(options, DefaultTenantContext.Instance)
     {
     }
+
+    public UsuariosDbContext(DbContextOptions<UsuariosDbContext> options, ITenantContext tenantContext)
+        : base(options)
+    {
+        _tenantContext = tenantContext;
+    }
+
+    public string CurrentTenantId => TenantPersistence.ResolveTenantId(_tenantContext);
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -19,7 +30,26 @@ public sealed class UsuariosDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(UsuariosDbContext).Assembly);
+        modelBuilder.Entity<User>().HasQueryFilter(user => user.TenantId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
-}
 
+    public override int SaveChanges()
+    {
+        StampTenant();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        StampTenant();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void StampTenant()
+    {
+        TenantPersistence.StampAddedEntities(
+            ChangeTracker.Entries().Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity),
+            _tenantContext);
+    }
+}

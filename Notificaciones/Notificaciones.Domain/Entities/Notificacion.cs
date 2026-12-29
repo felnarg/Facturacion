@@ -1,3 +1,4 @@
+using Facturacion.Shared.Tenant;
 using Notificaciones.Domain.Enums;
 
 namespace Notificaciones.Domain.Entities;
@@ -6,9 +7,10 @@ namespace Notificaciones.Domain.Entities;
 /// Entidad de auditoría que registra cada intento de notificación.
 /// Cumple con SRP: solo responsabilidad de llevar el historial de envíos.
 /// </summary>
-public class Notificacion
+public class Notificacion : ITenantEntity
 {
     public Guid   Id                  { get; private set; }
+    public string TenantId            { get; private set; } = string.Empty;
     public Guid   DocumentoId         { get; private set; }
     public string NumeroDocumento     { get; private set; } = string.Empty;
     public string Destinatario        { get; private set; } = string.Empty;
@@ -44,6 +46,11 @@ public class Notificacion
         Asunto             = asunto;
         FechaIntento       = DateTime.UtcNow;
         Intentos           = 0;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
     }
 
     public void MarcarComoEnviada()

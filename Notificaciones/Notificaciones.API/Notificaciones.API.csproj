@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Notificaciones.Application\Notificaciones.Application.csproj" />
     <ProjectReference Include="..\Notificaciones.Domain\Notificaciones.Domain.csproj" />
     <ProjectReference Include="..\Notificaciones.Infrastructure\Notificaciones.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

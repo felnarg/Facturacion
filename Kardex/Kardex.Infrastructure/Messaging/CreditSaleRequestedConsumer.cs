@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Kardex.Application.Abstractions;
 using Kardex.Application.DTOs;
 using Kardex.Domain.Enums;
@@ -56,10 +57,12 @@ public sealed class CreditSaleRequestedConsumer : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var creditSaleService = scope.ServiceProvider.GetRequiredService<ICreditSaleService>();
+                var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
 
                 var message = JsonSerializer.Deserialize<CreditSaleRequested>(args.Body.ToArray());
                 if (message is not null)
                 {
+                    message.ApplyTo(tenantContext);
                     var request = new CreateCreditSaleRequest(
                         Enum.Parse<IdentificationType>(message.IdentificationType, true),
                         message.IdentificationNumber,

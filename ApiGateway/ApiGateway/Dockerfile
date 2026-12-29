@@ -4,12 +4,11 @@ EXPOSE 80
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY ["ApiGateway.csproj", "./"]
-RUN dotnet restore "ApiGateway.csproj"
+COPY ["ApiGateway/ApiGateway/ApiGateway.csproj", "ApiGateway/ApiGateway/"]
+COPY ["Shared/Facturacion.Shared/Facturacion.Shared.csproj", "Shared/Facturacion.Shared/"]
+RUN dotnet restore "ApiGateway/ApiGateway/ApiGateway.csproj"
 COPY . .
-RUN dotnet build "ApiGateway.csproj" -c Release -o /app/build
-
-FROM build AS publish
+WORKDIR /src/ApiGateway/ApiGateway
 RUN dotnet publish "ApiGateway.csproj" -c Release -o /app/publish
 
 FROM base AS final

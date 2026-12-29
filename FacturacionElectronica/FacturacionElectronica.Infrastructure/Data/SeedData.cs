@@ -1,3 +1,5 @@
+using Facturacion.Shared.Crypto;
+using Facturacion.Shared.Tenant;
 using FacturacionElectronica.Domain.Entities;
 using FacturacionElectronica.Domain.Enums;
 using FacturacionElectronica.Domain.ValueObjects;
@@ -8,7 +10,7 @@ namespace FacturacionElectronica.Infrastructure.Data
 {
     public static class SeedData
     {
-        public static async Task Initialize(ApplicationDbContext context, ILogger? logger = null)
+        public static async Task Initialize(ApplicationDbContext context, ISecretProtector protector, ILogger? logger = null)
         {
             try
             {
@@ -58,8 +60,10 @@ namespace FacturacionElectronica.Infrastructure.Data
                     registroMercantil: "123456-1"
                 );
 
-                // CertificadoDigital y ClaveCertificado son NOT NULL en BD
-                emisor.ActualizarCertificado("CERTIFICADO_PENDIENTE", "CLAVE_PENDIENTE");
+                emisor.AssignTenant(TenantDefaults.DefaultTenantId);
+                emisor.ActualizarCertificado(
+                    protector.Protect("CERTIFICADO_PENDIENTE"),
+                    protector.Protect("CLAVE_PENDIENTE"));
 
                 await context.Emisores.AddAsync(emisor);
                 LogMessage(logger, "Seed: Emisor preparado.");
@@ -142,6 +146,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                     codigoPais: "CO"
                 );
 
+                clienteEmpresa.AssignTenant(TenantDefaults.DefaultTenantId);
+                clienteConsumidorFinal.AssignTenant(TenantDefaults.DefaultTenantId);
                 await context.Clientes.AddRangeAsync(clienteEmpresa, clienteConsumidorFinal);
                 LogMessage(logger, "Seed: Clientes preparados.");
 

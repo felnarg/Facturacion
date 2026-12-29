@@ -12,6 +12,13 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.HasKey(product => product.Id);
 
+        builder.Property(product => product.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(product => new { product.TenantId, product.InternalProductCode })
+            .IsUnique();
+
         builder.Property(product => product.Name)
             .HasMaxLength(200)
             .IsRequired();
@@ -65,6 +72,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             new
             {
                 Id = Guid.Parse("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
+                TenantId = "9001234567",
                 Name = "Producto base",
                 Description = "Producto de ejemplo para el catalogo",
                 Price = 19.99m,
@@ -81,6 +89,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             new
             {
                 Id = Guid.Parse("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
+                TenantId = "9001234567",
                 Name = "Producto premium",
                 Description = "Producto premium de ejemplo",
                 Price = 79.99m,

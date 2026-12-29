@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clientes.Application.Abstractions;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -54,10 +55,12 @@ public sealed class SaleCompletedConsumer : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var saleHistoryService = scope.ServiceProvider.GetRequiredService<ISaleHistoryService>();
+                var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
 
                 var message = JsonSerializer.Deserialize<SaleCompleted>(args.Body.ToArray());
                 if (message is not null)
                 {
+                    message.ApplyTo(tenantContext);
                     var itemsCount = message.Items.Sum(item => item.Quantity);
                     await saleHistoryService.AddAsync(message.SaleId, itemsCount, message.OccurredOn, stoppingToken);
                 }

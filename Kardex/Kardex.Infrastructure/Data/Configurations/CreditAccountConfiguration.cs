@@ -14,6 +14,14 @@ public sealed class CreditAccountConfiguration : IEntityTypeConfiguration<Credit
 
         builder.HasKey(account => account.Id);
 
+        builder.Property(account => account.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(account => account.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
         builder.Property(account => account.CustomerName)
             .HasMaxLength(200)
             .IsRequired();
@@ -27,7 +35,7 @@ public sealed class CreditAccountConfiguration : IEntityTypeConfiguration<Credit
             .HasMaxLength(30)
             .IsRequired();
 
-        builder.HasIndex(account => new { account.IdentificationType, account.IdentificationNumber })
+        builder.HasIndex(account => new { account.TenantId, account.IdentificationType, account.IdentificationNumber })
             .IsUnique();
 
         builder.Property(account => account.CreditLimit)

@@ -12,6 +12,12 @@ public sealed class SaleHistoryConfiguration : IEntityTypeConfiguration<SaleHist
 
         builder.HasKey(history => history.Id);
 
+        builder.Property(history => history.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(history => history.TenantId);
+
         builder.Property(history => history.SaleId)
             .IsRequired();
 

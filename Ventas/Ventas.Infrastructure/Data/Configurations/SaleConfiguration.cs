@@ -12,6 +12,16 @@ public sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
 
         builder.HasKey(sale => sale.Id);
 
+        builder.Property(sale => sale.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(sale => sale.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(sale => new { sale.TenantId, sale.SucursalId });
+
         builder.Property(sale => sale.CreatedAt)
             .IsRequired();
 

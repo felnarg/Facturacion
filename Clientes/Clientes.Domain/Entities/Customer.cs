@@ -1,3 +1,5 @@
+using Facturacion.Shared.Tenant;
+
 namespace Clientes.Domain.Entities;
 
 public enum CustomerType
@@ -12,9 +14,10 @@ public enum IdentificationType
     NIT = 2
 }
 
-public class Customer
+public class Customer : ITenantEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
     public string City { get; private set; } = string.Empty;
@@ -67,6 +70,11 @@ public class Customer
         Points = 0;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
     }
 
     public void UpdateDetails(

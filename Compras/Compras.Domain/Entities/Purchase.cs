@@ -1,8 +1,12 @@
+using Facturacion.Shared.Tenant;
+
 namespace Compras.Domain.Entities;
 
-public class Purchase
+public class Purchase : ISucursalEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public Guid ProductId { get; private set; }
     public int InternalProductCode { get; private set; }
     public string ProductName { get; private set; } = string.Empty;
@@ -61,6 +65,16 @@ public class Purchase
         SupplierName = supplierName.Trim();
         SupplierInvoiceNumber = supplierInvoiceNumber.Trim();
         CreatedAt = DateTime.UtcNow;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 
     public void MarkReceived()

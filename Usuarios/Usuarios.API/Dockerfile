@@ -8,6 +8,7 @@ COPY ["Usuarios/Usuarios.API/Usuarios.API.csproj", "Usuarios/Usuarios.API/"]
 COPY ["Usuarios/Usuarios.Application/Usuarios.Application.csproj", "Usuarios/Usuarios.Application/"]
 COPY ["Usuarios/Usuarios.Domain/Usuarios.Domain.csproj", "Usuarios/Usuarios.Domain/"]
 COPY ["Usuarios/Usuarios.Infrastructure/Usuarios.Infrastructure.csproj", "Usuarios/Usuarios.Infrastructure/"]
+COPY ["Shared/Facturacion.Shared/Facturacion.Shared.csproj", "Shared/Facturacion.Shared/"]
 RUN dotnet restore "Usuarios/Usuarios.API/Usuarios.API.csproj"
 COPY . .
 WORKDIR /src/Usuarios/Usuarios.API

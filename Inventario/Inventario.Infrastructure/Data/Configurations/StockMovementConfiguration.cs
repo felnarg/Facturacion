@@ -12,6 +12,14 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
 
         builder.HasKey(stockMovement => stockMovement.Id);
 
+        builder.Property(stockMovement => stockMovement.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(stockMovement => stockMovement.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
         builder.Property(stockMovement => stockMovement.Type)
             .IsRequired()
             .HasConversion<string>();

@@ -1,8 +1,11 @@
+using Facturacion.Shared.Tenant;
+
 namespace Compras.Domain.Entities;
 
-public class Supplier
+public class Supplier : ITenantEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string ContactName { get; private set; } = string.Empty;
     public string Phone { get; private set; } = string.Empty;
@@ -28,5 +31,10 @@ public class Supplier
         Email = email?.Trim() ?? string.Empty;
         Address = address?.Trim() ?? string.Empty;
         CreatedAt = DateTime.UtcNow;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
     }
 }

@@ -1,8 +1,12 @@
+using Facturacion.Shared.Tenant;
+
 namespace Inventario.Domain.Entities;
 
-public class Stock
+public class Stock : ISucursalEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public Guid ProductId { get; private set; }
     public int Quantity { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -19,6 +23,16 @@ public class Stock
         Quantity = 0;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 
     public void Increase(int amount)

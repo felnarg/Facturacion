@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Kardex.Application\Kardex.Application.csproj" />
     <ProjectReference Include="..\Kardex.Infrastructure\Kardex.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,3 +1,4 @@
+using Facturacion.Shared.Crypto;
 using FacturacionElectronica.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +10,13 @@ namespace FacturacionElectronica.API.Controllers
     public class SeedController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly ISecretProtector _protector;
         private readonly ILogger<SeedController> _logger;
 
-        public SeedController(ApplicationDbContext context, ILogger<SeedController> logger)
+        public SeedController(ApplicationDbContext context, ISecretProtector protector, ILogger<SeedController> logger)
         {
             _context = context;
+            _protector = protector;
             _logger = logger;
         }
 
@@ -62,7 +65,7 @@ namespace FacturacionElectronica.API.Controllers
                 }
 
                 // Ejecutar seed
-                await SeedData.Initialize(_context, _logger);
+                await SeedData.Initialize(_context, _protector, _logger);
 
                 var emisoresCount = await _context.Emisores.CountAsync();
                 var clientesCount = await _context.Clientes.CountAsync();

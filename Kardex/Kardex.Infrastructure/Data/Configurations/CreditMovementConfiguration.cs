@@ -13,6 +13,14 @@ public sealed class CreditMovementConfiguration : IEntityTypeConfiguration<Credi
 
         builder.HasKey(movement => movement.Id);
 
+        builder.Property(movement => movement.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(movement => movement.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
         builder.Property(movement => movement.Amount)
             .HasColumnType("decimal(18,2)")
             .IsRequired();

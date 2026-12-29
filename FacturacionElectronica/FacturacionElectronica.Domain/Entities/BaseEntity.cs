@@ -1,8 +1,11 @@
+using Facturacion.Shared.Tenant;
+
 namespace FacturacionElectronica.Domain.Entities
 {
-    public abstract class BaseEntity
+    public abstract class BaseEntity : ITenantEntity
     {
         public Guid Id { get; protected set; }
+        public string TenantId { get; protected set; } = string.Empty;
         public DateTime FechaCreacion { get; protected set; }
         public DateTime? FechaModificacion { get; protected set; }
         public bool Activo { get; protected set; }
@@ -12,6 +15,11 @@ namespace FacturacionElectronica.Domain.Entities
             Id = Guid.NewGuid();
             FechaCreacion = DateTime.UtcNow;
             Activo = true;
+        }
+
+        public void AssignTenant(string tenantId)
+        {
+            TenantId = tenantId;
         }
 
         public void Desactivar()

@@ -1,3 +1,5 @@
+using Facturacion.Shared.Tenant;
+
 namespace Inventario.Domain.Entities;
 
 public enum StockMovementType
@@ -9,9 +11,11 @@ public enum StockMovementType
     Creation
 }
 
-public class StockMovement
+public class StockMovement : ISucursalEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public Guid ProductId { get; private set; }
     public StockMovementType Type { get; private set; }
     public int Quantity { get; private set; }
@@ -28,5 +32,15 @@ public class StockMovement
         Quantity = quantity;
         ReferenceId = referenceId;
         CreatedAt = DateTime.UtcNow;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 }

@@ -12,6 +12,16 @@ public sealed class PurchaseConfiguration : IEntityTypeConfiguration<Purchase>
 
         builder.HasKey(purchase => purchase.Id);
 
+        builder.Property(purchase => purchase.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(purchase => purchase.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(purchase => new { purchase.TenantId, purchase.SucursalId });
+
         builder.Property(purchase => purchase.ProductId)
             .IsRequired();
 

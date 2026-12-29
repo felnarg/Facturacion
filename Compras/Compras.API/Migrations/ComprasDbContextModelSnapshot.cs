@@ -53,6 +53,11 @@ namespace Compras.API.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SucursalId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uniqueidentifier");
 
@@ -66,7 +71,14 @@ namespace Compras.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "SucursalId");
 
                     b.ToTable("Purchases", (string)null);
                 });
@@ -105,7 +117,14 @@ namespace Compras.API.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Suppliers", (string)null);
 
@@ -118,7 +137,8 @@ namespace Compras.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "maria@distribuidoracentral.com",
                             Name = "Distribuidora Central",
-                            Phone = "+57 300 111 2233"
+                            Phone = "+57 300 111 2233",
+                            TenantId = "9001234567"
                         },
                         new
                         {
@@ -128,7 +148,8 @@ namespace Compras.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "juan@proveedoresnorte.com",
                             Name = "Proveedores del Norte",
-                            Phone = "+57 300 222 3344"
+                            Phone = "+57 300 222 3344",
+                            TenantId = "9001234567"
                         },
                         new
                         {
@@ -138,7 +159,8 @@ namespace Compras.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "luisa@alimentos-premium.com",
                             Name = "Alimentos Premium",
-                            Phone = "+57 300 333 4455"
+                            Phone = "+57 300 333 4455",
+                            TenantId = "9001234567"
                         });
                 });
 #pragma warning restore 612, 618

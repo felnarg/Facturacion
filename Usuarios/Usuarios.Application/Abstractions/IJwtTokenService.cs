@@ -14,5 +14,17 @@ public interface IJwtTokenService
     /// Genera un token JWT completo con roles y permisos
     /// </summary>
     string GenerateToken(Guid userId, string email, string userName, IEnumerable<string> roles, IEnumerable<string> permissions);
+
+    /// <summary>
+    /// Genera un token JWT con tenant, sucursal, roles y permisos.
+    /// </summary>
+    string GenerateToken(
+        Guid userId,
+        string email,
+        string userName,
+        IEnumerable<string> roles,
+        IEnumerable<string> permissions,
+        string tenantId,
+        string sucursalId);
 }
 

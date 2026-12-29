@@ -40,13 +40,14 @@ public sealed class UserRepository : IUserRepository
     public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
-        return await _dbContext.Users.FirstOrDefaultAsync(user => user.Email == normalizedEmail, cancellationToken);
+        return await _dbContext.Users.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(user => user.Email == normalizedEmail, cancellationToken);
     }
 
     public async Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
-        return await _dbContext.Users
+        return await _dbContext.Users.IgnoreQueryFilters()
             .Include(user => user.UserRoles)
                 .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(user => user.Email == normalizedEmail, cancellationToken);
@@ -55,7 +56,7 @@ public sealed class UserRepository : IUserRepository
     public async Task<User?> GetByEmailWithRolesAndPermissionsAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
-        return await _dbContext.Users
+        return await _dbContext.Users.IgnoreQueryFilters()
             .Include(user => user.UserRoles)
                 .ThenInclude(ur => ur.Role)
                     .ThenInclude(role => role.RolePermissions)
@@ -161,7 +162,8 @@ public sealed class UserRepository : IUserRepository
     public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
-        return await _dbContext.Users.AnyAsync(user => user.Email == normalizedEmail, cancellationToken);
+        return await _dbContext.Users.IgnoreQueryFilters()
+            .AnyAsync(user => user.Email == normalizedEmail, cancellationToken);
     }
 }
 

@@ -1,12 +1,15 @@
+using Facturacion.Shared.Tenant;
 using Kardex.Domain.Enums;
 
 namespace Kardex.Domain.Entities;
 
-public class CreditAccount
+public class CreditAccount : ISucursalEntity
 {
     private readonly List<CreditMovement> _movements = new();
 
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public string CustomerName { get; private set; } = string.Empty;
     public IdentificationType IdentificationType { get; private set; }
     public string IdentificationNumber { get; private set; } = string.Empty;
@@ -58,6 +61,16 @@ public class CreditAccount
         CurrentBalance = 0;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 
     public decimal AvailableCredit => CreditLimit - CurrentBalance;
