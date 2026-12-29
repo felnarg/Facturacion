@@ -13,6 +13,8 @@ public static class SeedCreditAccounts
             new
             {
                 Id = Guid.Parse("b10efb7e-1d4a-4b55-9f45-1f3f9b42a111"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 CustomerName = "Comercializadora La 45",
                 IdentificationType = IdentificationType.NIT,
                 IdentificationNumber = "900123456-7",
@@ -25,6 +27,8 @@ public static class SeedCreditAccounts
             new
             {
                 Id = Guid.Parse("a2ff7e2b-c7f2-4a1b-b0b7-7771e3a2b222"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 CustomerName = "Carlos Medina",
                 IdentificationType = IdentificationType.CC,
                 IdentificationNumber = "1030123456",

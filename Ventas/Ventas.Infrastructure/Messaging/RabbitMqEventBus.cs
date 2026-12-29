@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Ventas.Application.Abstractions;
@@ -8,12 +10,14 @@ namespace Ventas.Infrastructure.Messaging;
 public sealed class RabbitMqEventBus : IEventBus, IDisposable
 {
     private readonly RabbitMqOptions _options;
+    private readonly ITenantContext _tenantContext;
     private readonly Lazy<IConnection> _connection;
     private bool _disposed;
 
-    public RabbitMqEventBus(IOptions<RabbitMqOptions> options)
+    public RabbitMqEventBus(IOptions<RabbitMqOptions> options, ITenantContext tenantContext)
     {
         _options = options.Value;
+        _tenantContext = tenantContext;
         _connection = new Lazy<IConnection>(CreateConnection);
     }
 
@@ -27,7 +31,8 @@ public sealed class RabbitMqEventBus : IEventBus, IDisposable
         using var channel = _connection.Value.CreateModel();
         channel.ExchangeDeclare(_options.Exchange, ExchangeType.Topic, durable: true);
 
-        var body = JsonSerializer.SerializeToUtf8Bytes(@event);
+        var payload = EventTenantEnricher.Enrich(@event!, _tenantContext);
+        var body = JsonSerializer.SerializeToUtf8Bytes(payload, payload.GetType());
         var properties = channel.CreateBasicProperties();
         properties.ContentType = "application/json";
         properties.DeliveryMode = 2;

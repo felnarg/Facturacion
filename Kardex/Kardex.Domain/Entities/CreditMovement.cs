@@ -1,10 +1,13 @@
+using Facturacion.Shared.Tenant;
 using Kardex.Domain.Enums;
 
 namespace Kardex.Domain.Entities;
 
-public class CreditMovement
+public class CreditMovement : ISucursalEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public Guid CreditAccountId { get; private set; }
     public Guid? SaleId { get; private set; }
     public decimal Amount { get; private set; }
@@ -35,6 +38,16 @@ public class CreditMovement
         DueDate = dueDate;
         Status = CreditMovementStatus.Pending;
         CreatedAt = DateTime.UtcNow;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 
     public void MarkPaid()

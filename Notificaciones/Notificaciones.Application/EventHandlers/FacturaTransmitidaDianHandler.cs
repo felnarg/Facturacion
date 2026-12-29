@@ -1,4 +1,5 @@
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.Logging;
 using Notificaciones.Application.Templates;
 using Notificaciones.Domain.Entities;
@@ -17,15 +18,18 @@ public sealed class FacturaTransmitidaDianHandler
     private readonly IEmailSender _emailSender;
     private readonly INotificacionRepository _repository;
     private readonly ILogger<FacturaTransmitidaDianHandler> _logger;
+    private readonly ITenantContext _tenantContext;
 
     public FacturaTransmitidaDianHandler(
         IEmailSender emailSender,
         INotificacionRepository repository,
-        ILogger<FacturaTransmitidaDianHandler> logger)
+        ILogger<FacturaTransmitidaDianHandler> logger,
+        ITenantContext tenantContext)
     {
         _emailSender = emailSender;
         _repository  = repository;
         _logger      = logger;
+        _tenantContext = tenantContext;
     }
 
     /// <summary>
@@ -36,6 +40,8 @@ public sealed class FacturaTransmitidaDianHandler
         _logger.LogInformation(
             "[Notificaciones] Procesando FacturaTransmitidaDian: {Numero} | Aceptado={Aceptado} | Cliente={Cliente}",
             evento.NumeroDocumento, evento.Aceptado, evento.ClienteEmail);
+
+        evento.ApplyTo(_tenantContext);
 
         // Sólo notificar si el cliente tiene email registrado
         if (string.IsNullOrWhiteSpace(evento.ClienteEmail))

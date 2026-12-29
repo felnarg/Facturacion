@@ -1,3 +1,5 @@
+using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
@@ -19,11 +21,19 @@ namespace FacturacionElectronica.Infrastructure.EventBus
         private readonly string _exchangeName;
         private readonly string _queueName;
         private readonly Dictionary<string, List<Action<string>>> _handlers = new();
+        private readonly ITenantContext? _tenantContext;
 
-        public RabbitMQEventBus(string hostName, string userName, string password, string exchangeName, string queueName)
+        public RabbitMQEventBus(
+            string hostName,
+            string userName,
+            string password,
+            string exchangeName,
+            string queueName,
+            ITenantContext? tenantContext = null)
         {
             _exchangeName = exchangeName;
             _queueName = queueName;
+            _tenantContext = tenantContext;
 
             var factory = new ConnectionFactory
             {
@@ -80,7 +90,8 @@ namespace FacturacionElectronica.Infrastructure.EventBus
 
         public void Publish(string eventName, object eventData)
         {
-            var message = JsonSerializer.Serialize(eventData);
+            var payload = _tenantContext is null ? eventData : EventTenantEnricher.Enrich(eventData, _tenantContext);
+            var message = JsonSerializer.Serialize(payload, payload.GetType());
             var body = Encoding.UTF8.GetBytes(message);
 
             _channel.BasicPublish(

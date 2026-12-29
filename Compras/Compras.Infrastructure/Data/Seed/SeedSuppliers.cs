@@ -13,6 +13,7 @@ public static class SeedSuppliers
             new
             {
                 Id = Guid.Parse("7b91c222-62cb-4e1b-8c1b-0f3cf01a1a11"),
+                TenantId = "9001234567",
                 Name = "Distribuidora Central",
                 ContactName = "Maria Lopez",
                 Phone = "+57 300 111 2233",
@@ -23,6 +24,7 @@ public static class SeedSuppliers
             new
             {
                 Id = Guid.Parse("e12f64b9-0b0b-4f7f-9b2b-9e9d4d2a2a22"),
+                TenantId = "9001234567",
                 Name = "Proveedores del Norte",
                 ContactName = "Juan Perez",
                 Phone = "+57 300 222 3344",
@@ -33,6 +35,7 @@ public static class SeedSuppliers
             new
             {
                 Id = Guid.Parse("3b99c56f-9a9a-4f2f-8c4c-8f31b3c3c333"),
+                TenantId = "9001234567",
                 Name = "Alimentos Premium",
                 ContactName = "Luisa Gomez",
                 Phone = "+57 300 333 4455",

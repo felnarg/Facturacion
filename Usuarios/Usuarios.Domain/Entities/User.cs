@@ -1,8 +1,12 @@
+using Facturacion.Shared.Tenant;
+
 namespace Usuarios.Domain.Entities;
 
-public class User
+public class User : ISucursalEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
+    public string SucursalId { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string PasswordHash { get; private set; } = string.Empty;
@@ -71,6 +75,16 @@ public class User
         FailedLoginAttempts = 0;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
+    }
+
+    public void AssignSucursal(string sucursalId)
+    {
+        SucursalId = sucursalId;
     }
 
     public void Update(string? name, string? phoneNumber, string? profilePictureUrl)

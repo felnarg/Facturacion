@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Inventario.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -74,6 +75,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
     {
         using var scope = _scopeFactory.CreateScope();
         var stockService = scope.ServiceProvider.GetRequiredService<IStockService>();
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
 
         switch (routingKey)
         {
@@ -82,6 +84,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
                 var message = JsonSerializer.Deserialize<ProductCreated>(body);
                 if (message is not null)
                 {
+                    message.ApplyTo(tenantContext);
                     await stockService.CreateForProductAsync(message.ProductId, cancellationToken);
                 }
 
@@ -98,6 +101,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
                 var message = JsonSerializer.Deserialize<StockReceived>(body);
                 if (message is not null)
                 {
+                    message.ApplyTo(tenantContext);
                     await stockService.IncreaseAsync(message.ProductId, message.Quantity, message.PurchaseId, cancellationToken);
                 }
 
@@ -108,6 +112,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
                 var message = JsonSerializer.Deserialize<SaleCompleted>(body);
                 if (message is not null)
                 {
+                    message.ApplyTo(tenantContext);
                     foreach (var item in message.Items)
                     {
                         await stockService.DecreaseAsync(item.ProductId, item.Quantity, message.SaleId, cancellationToken);

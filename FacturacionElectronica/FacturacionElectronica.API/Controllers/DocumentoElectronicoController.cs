@@ -1,3 +1,4 @@
+using Facturacion.Shared.Tenant;
 using FacturacionElectronica.Application.DTOs;
 using FacturacionElectronica.Domain.Entities;
 using FacturacionElectronica.Domain.Enums;
@@ -27,6 +28,7 @@ public class DocumentoElectronicoController : ControllerBase
     private readonly IConfiguration _configuration;
     private readonly IEventBus _eventBus;
     private readonly ILogger<DocumentoElectronicoController> _logger;
+    private readonly ITenantContext _tenantContext;
 
     public DocumentoElectronicoController(
         IDocumentoElectronicoRepository documentoRepository,
@@ -39,7 +41,8 @@ public class DocumentoElectronicoController : ControllerBase
         IDianSoapService dianSoap,
         IConfiguration configuration,
         IEventBus eventBus,
-        ILogger<DocumentoElectronicoController> logger)
+        ILogger<DocumentoElectronicoController> logger,
+        ITenantContext tenantContext)
     {
         _documentoRepository = documentoRepository;
         _emisorRepository    = emisorRepository;
@@ -52,10 +55,12 @@ public class DocumentoElectronicoController : ControllerBase
         _configuration       = configuration;
         _eventBus            = eventBus;
         _logger              = logger;
+        _tenantContext       = tenantContext;
     }
 
     // ── GET /api/documentoselectronicos/health ────────────────────────────────────
     [HttpGet("health")]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public IActionResult Health() => Ok(new { status = "ok", timestamp = DateTime.UtcNow });
 
     // ── POST /api/documentoselectronicos ──────────────────────────────────────────
@@ -69,9 +74,12 @@ public class DocumentoElectronicoController : ControllerBase
         try
         {
             // ── 1. Obtener entidades ──────────────────────────────────────────────
-            var emisor = await _emisorRepository.GetByNitAsync("9001234567");
+            if (_tenantContext is not { HasTenant: true })
+                return Unauthorized("El token no contiene tenant_id.");
+
+            var emisor = await _emisorRepository.GetByNitAsync(_tenantContext.TenantId);
             if (emisor == null)
-                return NotFound("No se encontró el emisor. Asegúrate de que el seed se haya ejecutado.");
+                return NotFound("No se encontró el emisor del tenant autenticado.");
 
             var cliente = await _clienteRepository.GetByIdentificacionAsync(dto.ClienteId);
             if (cliente == null)
@@ -219,7 +227,10 @@ public class DocumentoElectronicoController : ControllerBase
             if (string.IsNullOrEmpty(documento.XmlFirmado))
                 return BadRequest("El documento no tiene XML firmado. Use el endpoint de creación.");
 
-            var emisor  = await _emisorRepository.GetByNitAsync("9001234567");
+            if (_tenantContext is not { HasTenant: true })
+                return Unauthorized("El token no contiene tenant_id.");
+
+            var emisor  = await _emisorRepository.GetByNitAsync(_tenantContext.TenantId);
             var cliente = await _clienteRepository.GetByIdentificacionAsync(documento.ClienteId);
             if (emisor == null || cliente == null) return NotFound("Emisor o cliente no encontrado.");
 

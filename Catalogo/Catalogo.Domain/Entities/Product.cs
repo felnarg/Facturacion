@@ -1,8 +1,11 @@
+using Facturacion.Shared.Tenant;
+
 namespace Catalogo.Domain.Entities;
 
-public class Product
+public class Product : ITenantEntity
 {
     public Guid Id { get; private set; }
+    public string TenantId { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public decimal Price { get; private set; }
@@ -46,6 +49,11 @@ public class Product
             iva);
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AssignTenant(string tenantId)
+    {
+        TenantId = tenantId;
     }
 
     public void Update(

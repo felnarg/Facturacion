@@ -81,12 +81,17 @@ namespace FacturacionElectronica.API.Migrations
                     b.Property<int>("ResponsabilidadFiscal")
                         .HasColumnType("int");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("TipoPersona")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Codigo")
+                    b.HasIndex("TenantId", "Codigo")
                         .IsUnique();
 
                     b.ToTable("Clientes");
@@ -156,6 +161,11 @@ namespace FacturacionElectronica.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("TipoDocumento")
                         .HasColumnType("int");
 
@@ -173,12 +183,12 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.HasIndex("FechaEmision");
 
-                    b.HasIndex("NumeroDocumento")
-                        .IsUnique();
-
                     b.HasIndex("ClienteId", "FechaEmision");
 
                     b.HasIndex("EmisorId", "FechaEmision");
+
+                    b.HasIndex("TenantId", "NumeroDocumento")
+                        .IsUnique();
 
                     b.ToTable("DocumentosElectronicos");
                 });
@@ -198,8 +208,7 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.Property<string>("ClaveCertificado")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
@@ -249,12 +258,17 @@ namespace FacturacionElectronica.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("TipoPersona")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Codigo")
+                    b.HasIndex("TenantId", "Codigo")
                         .IsUnique();
 
                     b.ToTable("Emisores");
@@ -286,6 +300,11 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TipoEvento")
                         .IsRequired()
@@ -334,6 +353,11 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.Property<decimal>("Porcentaje")
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("TipoImpuesto")
                         .HasColumnType("int");
@@ -389,6 +413,11 @@ namespace FacturacionElectronica.API.Migrations
                     b.Property<int>("Orden")
                         .HasColumnType("int");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("UnidadMedida")
                         .HasColumnType("int");
 
@@ -443,6 +472,11 @@ namespace FacturacionElectronica.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("TipoDocumento")
                         .HasColumnType("int");
 
@@ -489,6 +523,11 @@ namespace FacturacionElectronica.API.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 

@@ -77,10 +77,17 @@ public sealed class EventConsumerWorker : BackgroundService
         var logger = _scopeFactory.CreateScope().ServiceProvider
             .GetRequiredService<ILogger<RabbitMQConsumer>>();
 
+        var userName = _configuration["RabbitMQ:UserName"];
+        var password = _configuration["RabbitMQ:Password"];
+        if (userName is not { Length: > 0 } || password is not { Length: > 0 })
+        {
+            throw new InvalidOperationException("RabbitMQ:UserName y RabbitMQ:Password son obligatorios.");
+        }
+
         return new RabbitMQConsumer(
             hostName:     _configuration["RabbitMQ:HostName"]  ?? "rabbitmq",
-            userName:     _configuration["RabbitMQ:UserName"]  ?? "admin",
-            password:     _configuration["RabbitMQ:Password"]  ?? "p@ssword123",
+            userName:     userName,
+            password:     password,
             exchangeName: _configuration["RabbitMQ:Exchange"]  ?? "facturacion.events",
             queueName:    _configuration["RabbitMQ:Queue"]     ?? "notificaciones.events",
             logger:       logger);

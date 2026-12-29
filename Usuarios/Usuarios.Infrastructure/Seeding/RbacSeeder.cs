@@ -47,6 +47,7 @@ public sealed class RbacSeeder
         }
 
         var existingSuperAdmin = await _dbContext.UserRoles
+            .IgnoreQueryFilters()
             .Include(ur => ur.User)
             .Where(ur => ur.RoleId == superAdminRole.Id && (ur.ExpiresAt == null || ur.ExpiresAt > DateTime.UtcNow))
             .FirstOrDefaultAsync(cancellationToken);
@@ -62,7 +63,7 @@ public sealed class RbacSeeder
         const string defaultPassword = "Admin123!";
         
         // Verificar si ya existe el email
-        var existingUser = await _dbContext.Users
+        var existingUser = await _dbContext.Users.IgnoreQueryFilters()
             .FirstOrDefaultAsync(u => u.Email == defaultEmail, cancellationToken);
 
         if (existingUser is not null)
@@ -78,6 +79,8 @@ public sealed class RbacSeeder
         // Crear nuevo usuario
         var passwordHash = ComputeHash(defaultPassword);
         var adminUser = new User("Administrador", defaultEmail, passwordHash);
+        adminUser.AssignTenant(Facturacion.Shared.Tenant.TenantDefaults.DefaultTenantId);
+        adminUser.AssignSucursal(Facturacion.Shared.Tenant.TenantDefaults.DefaultSucursalId);
         
         // Agregar rol superadmin
         var adminUserRole = new UserRole(adminUser.Id, superAdminRole.Id);

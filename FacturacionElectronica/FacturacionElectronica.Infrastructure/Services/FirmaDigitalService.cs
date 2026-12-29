@@ -1,3 +1,4 @@
+using Facturacion.Shared.Crypto;
 using FacturacionElectronica.Domain.Entities;
 using FacturacionElectronica.Domain.Interfaces;
 using System.Security.Cryptography;
@@ -20,6 +21,13 @@ public sealed class FirmaDigitalService : IFirmaDigitalService
     /// </summary>
     private const string UrlPoliticaFirma =
         "http://www.dian.gov.co/contratos/facturaelectronica/v1/PolticaFirmaFacturaElectrnica.pdf";
+
+    private readonly ISecretProtector _secretProtector;
+
+    public FirmaDigitalService(ISecretProtector secretProtector)
+    {
+        _secretProtector = secretProtector;
+    }
 
     public Task<ResultadoFirma> FirmarDocumentoAsync(
         string xmlContent,
@@ -45,8 +53,10 @@ public sealed class FirmaDigitalService : IFirmaDigitalService
         X509Certificate2 certificado;
         try
         {
-            var certBytes = Convert.FromBase64String(emisor.CertificadoDigital);
-            certificado = new X509Certificate2(certBytes, emisor.ClaveCertificado,
+            var certificadoDigital = _secretProtector.Unprotect(emisor.CertificadoDigital);
+            var claveCertificado = _secretProtector.Unprotect(emisor.ClaveCertificado);
+            var certBytes = Convert.FromBase64String(certificadoDigital);
+            certificado = new X509Certificate2(certBytes, claveCertificado,
                 X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet);
         }
         catch

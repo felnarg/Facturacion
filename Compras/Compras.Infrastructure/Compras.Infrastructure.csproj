@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Compras.Domain\Compras.Domain.csproj" />
     <ProjectReference Include="..\Compras.Application\Compras.Application.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

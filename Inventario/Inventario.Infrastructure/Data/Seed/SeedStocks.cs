@@ -19,6 +19,8 @@ public static class SeedStocks
             new 
             {
                 Id = Guid.Parse("d34e9a8b-1111-4444-8888-c75b5b9e0f01"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 ProductId = Product1Id,
                 Quantity = 100,
                 CreatedAt = createdAt,
@@ -27,6 +29,8 @@ public static class SeedStocks
             new 
             {
                 Id = Guid.Parse("e56f8b9c-2222-4444-8888-1f8b6f3e4e02"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 ProductId = Product2Id,
                 Quantity = 50,
                 CreatedAt = createdAt,
@@ -44,6 +48,8 @@ public static class SeedStocks
             new 
             {
                 Id = Guid.Parse("f67a8b9c-3333-4444-8888-c75b5b9e0f01"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 ProductId = Product1Id,
                 Type = StockMovementType.Creation,
                 Quantity = 100,
@@ -53,6 +59,8 @@ public static class SeedStocks
             new 
             {
                 Id = Guid.Parse("a89b7c6d-4444-4444-8888-1f8b6f3e4e02"),
+                TenantId = "9001234567",
+                SucursalId = "001",
                 ProductId = Product2Id,
                 Type = StockMovementType.Creation,
                 Quantity = 50,

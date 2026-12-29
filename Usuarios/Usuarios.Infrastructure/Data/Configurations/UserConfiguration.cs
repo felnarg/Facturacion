@@ -12,6 +12,16 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasKey(user => user.Id);
 
+        builder.Property(user => user.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(user => user.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(user => user.TenantId);
+
         builder.Property(user => user.Name)
             .HasMaxLength(200)
             .IsRequired();

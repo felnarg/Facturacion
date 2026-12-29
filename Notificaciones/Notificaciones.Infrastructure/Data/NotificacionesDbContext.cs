@@ -1,3 +1,4 @@
+using Facturacion.Shared.Tenant;
 using Microsoft.EntityFrameworkCore;
 using Notificaciones.Domain.Entities;
 
@@ -5,10 +6,22 @@ namespace Notificaciones.Infrastructure.Data;
 
 public class NotificacionesDbContext : DbContext
 {
+    private readonly ITenantContext _tenantContext;
+
     public DbSet<Notificacion> Notificaciones { get; set; } = null!;
 
     public NotificacionesDbContext(DbContextOptions<NotificacionesDbContext> options)
-        : base(options) { }
+        : this(options, DefaultTenantContext.Instance)
+    {
+    }
+
+    public NotificacionesDbContext(DbContextOptions<NotificacionesDbContext> options, ITenantContext tenantContext)
+        : base(options)
+    {
+        _tenantContext = tenantContext;
+    }
+
+    public string CurrentTenantId => TenantPersistence.ResolveTenantId(_tenantContext);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -16,6 +29,8 @@ public class NotificacionesDbContext : DbContext
         {
             entity.ToTable("Notificaciones");
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+            entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
             entity.Property(e => e.DocumentoId).IsRequired();
             entity.Property(e => e.NumeroDocumento).HasMaxLength(30).IsRequired();
             entity.Property(e => e.Destinatario).HasMaxLength(256).IsRequired();
@@ -32,8 +47,28 @@ public class NotificacionesDbContext : DbContext
             entity.HasIndex(e => e.DocumentoId);
             entity.HasIndex(e => e.Destinatario);
             entity.HasIndex(e => e.Estado);
+            entity.HasIndex(e => e.TenantId);
         });
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    public override int SaveChanges()
+    {
+        StampTenant();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        StampTenant();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void StampTenant()
+    {
+        TenantPersistence.StampAddedEntities(
+            ChangeTracker.Entries().Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity),
+            _tenantContext);
     }
 }

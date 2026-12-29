@@ -6,8 +6,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      - RABBITMQ_DEFAULT_USER=admin
-      - RABBITMQ_DEFAULT_PASS=p@ssword123
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
     networks:
       - supermercado-network
 
@@ -18,7 +18,7 @@ services:
       - "14331:1433"
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=Passw0rd!
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
     networks:
       - supermercado-network
 
@@ -29,12 +29,15 @@ services:
       dockerfile: Catalogo/Catalogo.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Catalogo;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Catalogo;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8080:80"
     depends_on:
@@ -50,13 +53,16 @@ services:
       dockerfile: Inventario/Inventario.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Inventario;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Inventario;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
       - RabbitMQ__Queue=inventario.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8081:80"
     depends_on:
@@ -72,12 +78,15 @@ services:
       dockerfile: Compras/Compras.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Compras;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Compras;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8082:80"
     depends_on:
@@ -93,12 +102,15 @@ services:
       dockerfile: Ventas/Ventas.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Ventas;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Ventas;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8083:80"
     depends_on:
@@ -114,13 +126,16 @@ services:
       dockerfile: Clientes/Clientes.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Clientes;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Clientes;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
       - RabbitMQ__Queue=clientes.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8084:80"
     depends_on:
@@ -136,13 +151,16 @@ services:
       dockerfile: Kardex/Kardex.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Kardex;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Kardex;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
       - RabbitMQ__Queue=kardex.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "8086:80"
     depends_on:
@@ -158,12 +176,12 @@ services:
       dockerfile: Usuarios/Usuarios.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Usuarios;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
-      - Jwt__Key=super-secret-key-change-me-please-32bytes-min
-      - Jwt__Issuer=Facturacion.IAM
-      - Jwt__Audience=Facturacion.Clients
-      - Jwt__ExpirationMinutes=120
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Usuarios;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Jwt__ExpirationMinutes=${JWT_EXPIRATION_MINUTES:-120}
     ports:
       - "8085:80"
     depends_on:
@@ -178,13 +196,18 @@ services:
       dockerfile: FacturacionElectronica/FacturacionElectronica.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=FacturacionElectronica;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=FacturacionElectronica;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
       - RabbitMQ__Queue=facturacion.electronica.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Encryption__CertificateKey=${CERTIFICATE_ENCRYPTION_KEY}
+      - Encryption__CertificateKeyId=${CERTIFICATE_ENCRYPTION_KEY_ID:-k1}
     ports:
       - "8087:80"
     depends_on:
@@ -196,10 +219,14 @@ services:
   gateway:
     image: apigateway-img
     build:
-      context: ./ApiGateway/ApiGateway
+      context: .
+      dockerfile: ApiGateway/ApiGateway/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
     ports:
       - "5000:80"
     depends_on:
@@ -215,17 +242,15 @@ services:
     networks:
       - supermercado-network
 
-  # ── MailHog: Servidor SMTP de desarrollo para ver emails sin enviarlos ──────
   mailhog:
     image: mailhog/mailhog
     container_name: supermercado-mailhog
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # UI web para ver los emails
+      - "1025:1025"
+      - "8025:8025"
     networks:
       - supermercado-network
 
-  # ── Notificaciones Microservice ──────────────────────────────────────────────
   notificaciones-api:
     image: notificaciones-api-img
     container_name: supermercado-notificaciones-api
@@ -234,13 +259,16 @@ services:
       dockerfile: Notificaciones/Notificaciones.API/Dockerfile
     environment:
       - ASPNETCORE_URLS=http://+:80
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Notificaciones;User ID=sa;Password=Passw0rd!;Encrypt=True;TrustServerCertificate=True
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Data Source=sqlserver,1433;Initial Catalog=Notificaciones;User ID=${MSSQL_USER};Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
       - RabbitMQ__HostName=rabbitmq
-      - RabbitMQ__UserName=admin
-      - RabbitMQ__Password=p@ssword123
+      - RabbitMQ__UserName=${RABBITMQ_DEFAULT_USER}
+      - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
       - RabbitMQ__Exchange=facturacion.events
       - RabbitMQ__Queue=notificaciones.events
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
       - Email__SmtpHost=mailhog
       - Email__SmtpPort=1025
       - Email__UseSsl=false

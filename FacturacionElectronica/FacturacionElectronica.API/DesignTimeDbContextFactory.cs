@@ -18,7 +18,12 @@ namespace FacturacionElectronica.API
                 .Build();
 
             var builder = new DbContextOptionsBuilder<ApplicationDbContext>();
-            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+                ?? configuration.GetConnectionString("DefaultConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                connectionString = "Data Source=localhost,14331;Initial Catalog=FacturacionElectronica;Encrypt=True;TrustServerCertificate=True";
+            }
 
             builder.UseSqlServer(connectionString, options =>
             {

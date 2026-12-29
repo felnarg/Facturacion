@@ -12,6 +12,12 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasKey(customer => customer.Id);
 
+        builder.Property(customer => customer.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(customer => customer.TenantId);
+
         builder.Property(customer => customer.Name)
             .HasMaxLength(200)
             .IsRequired();
@@ -20,7 +26,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .HasMaxLength(200)
             .IsRequired();
 
-        builder.HasIndex(customer => customer.Email)
+        builder.HasIndex(customer => new { customer.TenantId, customer.Email })
             .IsUnique();
 
         builder.Property(customer => customer.City)
@@ -62,7 +68,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .IsRequired()
             .HasDefaultValue(0);
 
-        builder.HasIndex(customer => customer.IdentificationNumber)
+        builder.HasIndex(customer => new { customer.TenantId, customer.IdentificationNumber })
             .IsUnique();
 
         builder.Property(customer => customer.Points)

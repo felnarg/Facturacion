@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Catalogo.Domain.Repositories;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -70,12 +71,15 @@ public sealed class SalePercentageEventsConsumer : BackgroundService
     {
         using var scope = _scopeFactory.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IProductRepository>();
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
 
         var message = JsonSerializer.Deserialize<PurchaseSalePercentagesUpdated>(body);
         if (message is null || message.Items.Count == 0)
         {
             return;
         }
+
+        message.ApplyTo(tenantContext);
 
         foreach (var item in message.Items)
         {

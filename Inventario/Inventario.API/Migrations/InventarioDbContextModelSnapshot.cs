@@ -37,12 +37,22 @@ namespace Inventario.API.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<string>("SucursalId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId")
+                    b.HasIndex("TenantId", "SucursalId", "ProductId")
                         .IsUnique();
 
                     b.ToTable("Stocks", (string)null);
@@ -54,6 +64,8 @@ namespace Inventario.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ProductId = new Guid("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
                             Quantity = 100,
+                            SucursalId = "001",
+                            TenantId = "9001234567",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -62,6 +74,8 @@ namespace Inventario.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ProductId = new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
                             Quantity = 50,
+                            SucursalId = "001",
+                            TenantId = "9001234567",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -84,6 +98,16 @@ namespace Inventario.API.Migrations
                     b.Property<Guid?>("ReferenceId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SucursalId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -103,6 +127,8 @@ namespace Inventario.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ProductId = new Guid("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
                             Quantity = 100,
+                            SucursalId = "001",
+                            TenantId = "9001234567",
                             Type = "Creation"
                         },
                         new
@@ -111,6 +137,8 @@ namespace Inventario.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             ProductId = new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
                             Quantity = 50,
+                            SucursalId = "001",
+                            TenantId = "9001234567",
                             Type = "Creation"
                         });
                 });

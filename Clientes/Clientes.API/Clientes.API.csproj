@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Clientes.Application\Clientes.Application.csproj" />
     <ProjectReference Include="..\Clientes.Infrastructure\Clientes.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,3 +1,4 @@
+using Facturacion.Shared.Tenant;
 using FacturacionElectronica.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -7,10 +8,20 @@ namespace FacturacionElectronica.Infrastructure.Data
 {
     public class ApplicationDbContext : DbContext
     {
+        private readonly ITenantContext _tenantContext;
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-            : base(options)
+            : this(options, DefaultTenantContext.Instance)
         {
         }
+
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ITenantContext tenantContext)
+            : base(options)
+        {
+            _tenantContext = tenantContext;
+        }
+
+        public string CurrentTenantId => TenantPersistence.ResolveTenantId(_tenantContext);
 
         public DbSet<Emisor> Emisores { get; set; }
         public DbSet<Cliente> Clientes { get; set; }
@@ -30,7 +41,9 @@ namespace FacturacionElectronica.Infrastructure.Data
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Codigo).HasColumnName("Nit").HasMaxLength(20);
-                entity.HasIndex(e => e.Codigo).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.Codigo }).IsUnique();
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.RazonSocial).IsRequired().HasMaxLength(200);
                 entity.Property(e => e.NombreComercial).HasMaxLength(200);
@@ -39,7 +52,7 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.SoftwareId).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.PinSoftware).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.CertificadoDigital).HasColumnType("nvarchar(max)");
-                entity.Property(e => e.ClaveCertificado).HasMaxLength(500);
+                entity.Property(e => e.ClaveCertificado).HasColumnType("nvarchar(max)");
 
                 // Value Objects como propiedades embebidas
                 entity.OwnsOne(e => e.Direccion, d =>
@@ -72,7 +85,9 @@ namespace FacturacionElectronica.Infrastructure.Data
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Codigo).HasColumnName("Identificacion").HasMaxLength(20);
-                entity.HasIndex(e => e.Codigo).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.Codigo }).IsUnique();
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.RazonSocial).IsRequired().HasMaxLength(200);
                 entity.Property(e => e.NombreComercial).HasMaxLength(200);
@@ -114,7 +129,9 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.HasKey(e => e.Id);
                 
                 entity.Property(e => e.NumeroDocumento).IsRequired().HasMaxLength(50);
-                entity.HasIndex(e => e.NumeroDocumento).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.NumeroDocumento }).IsUnique();
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.Observaciones).HasMaxLength(500);
                 entity.Property(e => e.Cufe).HasMaxLength(100);
@@ -201,6 +218,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.Prefijo).IsRequired().HasMaxLength(10);
                 entity.Property(e => e.ResolucionAutorizacion).IsRequired().HasMaxLength(100);
                 
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 entity.HasIndex(e => new { e.EmisorId, e.TipoDocumento, e.Activo })
                       .HasFilter("[Activo] = 1");
             });
@@ -209,6 +228,8 @@ namespace FacturacionElectronica.Infrastructure.Data
             modelBuilder.Entity<ItemDocumento>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.Codigo).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Descripcion).IsRequired().HasMaxLength(200);
@@ -239,6 +260,8 @@ namespace FacturacionElectronica.Infrastructure.Data
             modelBuilder.Entity<ImpuestoDocumento>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.Porcentaje).HasColumnType("decimal(5,2)");
                 entity.Property(e => e.CodigoTributo).IsRequired().HasMaxLength(10);
@@ -261,6 +284,8 @@ namespace FacturacionElectronica.Infrastructure.Data
             modelBuilder.Entity<PagoDocumento>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.MetodoPago).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Referencia).IsRequired().HasMaxLength(100);
@@ -277,6 +302,8 @@ namespace FacturacionElectronica.Infrastructure.Data
             modelBuilder.Entity<EventoDocumento>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+                entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.TipoEvento).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Descripcion).IsRequired().HasMaxLength(200);
@@ -298,8 +325,15 @@ namespace FacturacionElectronica.Infrastructure.Data
                 .HasIndex(e => e.FechaEmision);
         }
 
+        public override int SaveChanges()
+        {
+            StampTenant();
+            return base.SaveChanges();
+        }
+
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
+            StampTenant();
             // Actualizar fechas de modificación
             var entries = ChangeTracker.Entries<BaseEntity>()
                 .Where(e => e.State == EntityState.Modified);
@@ -315,6 +349,13 @@ namespace FacturacionElectronica.Infrastructure.Data
             }
 
             return await base.SaveChangesAsync(cancellationToken);
+        }
+
+        private void StampTenant()
+        {
+            TenantPersistence.StampAddedEntities(
+                ChangeTracker.Entries().Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity),
+                _tenantContext);
         }
     }
 }

@@ -12,6 +12,12 @@ public sealed class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
 
         builder.HasKey(supplier => supplier.Id);
 
+        builder.Property(supplier => supplier.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(supplier => supplier.TenantId);
+
         builder.Property(supplier => supplier.Name)
             .HasMaxLength(200)
             .IsRequired();

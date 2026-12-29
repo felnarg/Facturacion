@@ -4,6 +4,7 @@ using Usuarios.Application.Abstractions;
 using Usuarios.Application.DTOs;
 using Usuarios.Domain.Constants;
 using Usuarios.Domain.Entities;
+using Facturacion.Shared.Tenant;
 using Usuarios.Domain.Repositories;
 
 namespace Usuarios.Application.Services;
@@ -48,7 +49,14 @@ public sealed class AuthService : IAuthService
         // Generar token con roles y permisos
         var roles = user.GetActiveRoleCodes().ToList();
         var permissions = user.GetPermissionCodes().ToList();
-        var token = _tokenService.GenerateToken(user.Id, user.Email, user.Name, roles, permissions);
+        var token = _tokenService.GenerateToken(
+            user.Id,
+            user.Email,
+            user.Name,
+            roles,
+            permissions,
+            user.TenantId is { Length: > 0 } ? user.TenantId : TenantDefaults.DefaultTenantId,
+            user.SucursalId is { Length: > 0 } ? user.SucursalId : TenantDefaults.DefaultSucursalId);
         
         return new AuthResponse(user.Id, user.Email, user.Name, token, roles, permissions);
     }
@@ -89,7 +97,14 @@ public sealed class AuthService : IAuthService
         // Generar token con roles y permisos
         var roles = user.GetActiveRoleCodes().ToList();
         var permissions = user.GetPermissionCodes().ToList();
-        var token = _tokenService.GenerateToken(user.Id, user.Email, user.Name, roles, permissions);
+        var token = _tokenService.GenerateToken(
+            user.Id,
+            user.Email,
+            user.Name,
+            roles,
+            permissions,
+            user.TenantId is { Length: > 0 } ? user.TenantId : TenantDefaults.DefaultTenantId,
+            user.SucursalId is { Length: > 0 } ? user.SucursalId : TenantDefaults.DefaultSucursalId);
         
         return new AuthResponse(user.Id, user.Email, user.Name, token, roles, permissions);
     }

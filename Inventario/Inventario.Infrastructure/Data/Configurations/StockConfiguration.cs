@@ -12,10 +12,18 @@ public sealed class StockConfiguration : IEntityTypeConfiguration<Stock>
 
         builder.HasKey(stock => stock.Id);
 
+        builder.Property(stock => stock.TenantId)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(stock => stock.SucursalId)
+            .HasMaxLength(20)
+            .IsRequired();
+
         builder.Property(stock => stock.ProductId)
             .IsRequired();
 
-        builder.HasIndex(stock => stock.ProductId)
+        builder.HasIndex(stock => new { stock.TenantId, stock.SucursalId, stock.ProductId })
             .IsUnique();
 
         builder.Property(stock => stock.Quantity)

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Usuarios.Application.Abstractions;
 using Usuarios.Application.DTOs;
@@ -10,6 +11,7 @@ namespace Usuarios.API.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
+[AllowAnonymous]
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
