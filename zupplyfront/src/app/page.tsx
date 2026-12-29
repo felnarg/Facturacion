@@ -34,6 +34,12 @@ export default function Home() {
       href: "/ventas",
     },
     {
+      key: "ventas",
+      title: "Documentos electrónicos",
+      description: "Consultar, retransmitir y emitir notas DIAN.",
+      href: "/documentos",
+    },
+    {
       key: "kardex",
       title: "Kardex",
       description: "Gestionar cupos y créditos por cliente.",

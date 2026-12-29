@@ -2,19 +2,23 @@ using FacturacionElectronica.Domain.Entities;
 
 namespace FacturacionElectronica.Domain.Interfaces;
 
-/// <summary>
-/// Genera el XML UBL 2.1 según el estándar técnico colombiano exigido por la DIAN.
-/// Más información: Anexo técnico DIAN, sección 6.1 (Invoice).
-/// </summary>
+public sealed class XmlGenerationRequest
+{
+    public required DocumentoElectronico Documento { get; init; }
+    public required Emisor Emisor { get; init; }
+    public required Cliente Cliente { get; init; }
+    public required NumeracionDocumento Numeracion { get; init; }
+    public bool AmbientePruebas { get; init; } = true;
+    public DocumentoElectronico? DocumentoReferencia { get; init; }
+}
+
 public interface IXmlGeneratorService
 {
-    /// <summary>
-    /// Construye el XML UBL 2.1 del documento electrónico.
-    /// El XML generado aún no está firmado; debe pasar por IFirmaDigitalService.
-    /// </summary>
     Task<string> GenerarXmlUbl21Async(
         DocumentoElectronico documento,
         Emisor emisor,
         Cliente cliente,
         NumeracionDocumento numeracion);
+
+    Task<string> GenerarXmlUbl21Async(XmlGenerationRequest request);
 }

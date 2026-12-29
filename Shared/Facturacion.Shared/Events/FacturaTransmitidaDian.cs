@@ -22,4 +22,10 @@ public record FacturaTransmitidaDian(
     bool Aceptado,
     string RespuestaDian,
     string? TrackId
-) : IntegrationEvent(Guid.NewGuid(), DateTime.UtcNow);
+) : IntegrationEvent(Guid.NewGuid(), DateTime.UtcNow)
+{
+    public string PdfBase64 { get; init; } = string.Empty;
+    public string XmlFirmado { get; init; } = string.Empty;
+    public string AttachedDocumentXml { get; init; } = string.Empty;
+    public string ApplicationResponseXml { get; init; } = string.Empty;
+}

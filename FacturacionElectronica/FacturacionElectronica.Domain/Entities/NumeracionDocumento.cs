@@ -12,6 +12,7 @@ namespace FacturacionElectronica.Domain.Entities
         public DateTime FechaVencimiento { get; private set; }
         public TipoDocumento TipoDocumento { get; private set; }
         public string ResolucionAutorizacion { get; private set; }
+        public string ClaveTecnica { get; private set; } = string.Empty;
         
         // Foreign Key
         public string EmisorId { get; private set; }
@@ -27,7 +28,8 @@ namespace FacturacionElectronica.Domain.Entities
             DateTime fechaVencimiento,
             TipoDocumento tipoDocumento,
             string resolucionAutorizacion,
-            string emisorId)
+            string emisorId,
+            string claveTecnica = "")
         {
             if (string.IsNullOrWhiteSpace(prefijo))
                 throw new ArgumentException("El prefijo es requerido");
@@ -51,6 +53,13 @@ namespace FacturacionElectronica.Domain.Entities
             TipoDocumento = tipoDocumento;
             ResolucionAutorizacion = resolucionAutorizacion;
             EmisorId = emisorId;
+            ClaveTecnica = claveTecnica ?? string.Empty;
+        }
+
+        public void ActualizarClaveTecnica(string claveTecnica)
+        {
+            ClaveTecnica = claveTecnica ?? string.Empty;
+            ActualizarFechaModificacion();
         }
 
         public string ObtenerSiguienteNumero()
@@ -62,7 +71,7 @@ namespace FacturacionElectronica.Domain.Entities
             NumeroActual++;
             ActualizarFechaModificacion();
 
-            return $"{Prefijo}{siguienteNumero:D19}";
+            return $"{Prefijo}{siguienteNumero}";
         }
 
         public bool EstaVencida()

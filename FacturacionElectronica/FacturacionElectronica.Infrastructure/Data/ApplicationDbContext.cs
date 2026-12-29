@@ -51,6 +51,12 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.ResolucionHabilitacion).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.SoftwareId).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.PinSoftware).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.SoftwareNombre).HasMaxLength(100);
+                entity.Property(e => e.SoftwareFabricanteNombre).HasMaxLength(200);
+                entity.Property(e => e.SoftwareFabricanteNit).HasMaxLength(20);
+                entity.Property(e => e.CajaCodigo).HasMaxLength(50);
+                entity.Property(e => e.CajeroNombre).HasMaxLength(100);
+                entity.Property(e => e.PuntoVentaNombre).HasMaxLength(100);
                 entity.Property(e => e.CertificadoDigital).HasColumnType("nvarchar(max)");
                 entity.Property(e => e.ClaveCertificado).HasColumnType("nvarchar(max)");
 
@@ -137,6 +143,18 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.RequestedDocumentType).HasMaxLength(10);
                 entity.Property(e => e.PaymentForm).HasMaxLength(10);
                 entity.Property(e => e.PaymentMeansCode).HasMaxLength(10);
+                entity.Property(e => e.InvoiceTypeCode).HasMaxLength(10);
+                entity.Property(e => e.TipoAmbiente).HasMaxLength(2);
+                entity.Property(e => e.TrackId).HasMaxLength(100);
+                entity.Property(e => e.ZipKey).HasMaxLength(100);
+                entity.Property(e => e.CodigoEstadoDian).HasMaxLength(20);
+                entity.Property(e => e.NumeroDocumentoReferencia).HasMaxLength(50);
+                entity.Property(e => e.UuidDocumentoReferencia).HasMaxLength(100);
+                entity.Property(e => e.CodigoDiscrepancia).HasMaxLength(10);
+                entity.Property(e => e.DescripcionDiscrepancia).HasMaxLength(500);
+                entity.Property(e => e.CajaCodigo).HasMaxLength(50);
+                entity.Property(e => e.CajeroNombre).HasMaxLength(100);
+                entity.Property(e => e.PuntoVentaNombre).HasMaxLength(100);
                 entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
                 
                 entity.Property(e => e.Observaciones).HasMaxLength(500);
@@ -145,6 +163,9 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.XmlContent).HasColumnType("nvarchar(max)");
                 entity.Property(e => e.XmlFirmado).HasColumnType("nvarchar(max)");
                 entity.Property(e => e.RespuestaDian).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.ApplicationResponseXml).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.AttachedDocumentXml).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.PdfBase64).HasColumnType("nvarchar(max)");
                 
                 // Value Objects como propiedades embebidas
                 entity.OwnsOne(e => e.Subtotal, v =>
@@ -223,6 +244,7 @@ namespace FacturacionElectronica.Infrastructure.Data
                 
                 entity.Property(e => e.Prefijo).IsRequired().HasMaxLength(10);
                 entity.Property(e => e.ResolucionAutorizacion).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.ClaveTecnica).HasMaxLength(200);
                 
                 entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
                 entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);

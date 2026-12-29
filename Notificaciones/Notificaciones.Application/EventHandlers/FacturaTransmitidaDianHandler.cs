@@ -80,11 +80,26 @@ public sealed class FacturaTransmitidaDianHandler
                 respuestaDian:   evento.RespuestaDian,
                 emisorNombre:    evento.EmisorNombre);
 
+            var adjuntos = new List<EmailAttachment>();
+            if (evento.PdfBase64 is { Length: > 0 })
+            {
+                adjuntos.Add(new EmailAttachment($"{evento.NumeroDocumento}.pdf", "application/pdf", Convert.FromBase64String(evento.PdfBase64)));
+            }
+            if (evento.XmlFirmado is { Length: > 0 })
+            {
+                adjuntos.Add(new EmailAttachment($"{evento.NumeroDocumento}.xml", "application/xml", System.Text.Encoding.UTF8.GetBytes(evento.XmlFirmado)));
+            }
+            if (evento.AttachedDocumentXml is { Length: > 0 })
+            {
+                adjuntos.Add(new EmailAttachment($"{evento.NumeroDocumento}-attached.xml", "application/xml", System.Text.Encoding.UTF8.GetBytes(evento.AttachedDocumentXml)));
+            }
+
             var enviado = await _emailSender.EnviarAsync(
                 evento.ClienteEmail,
                 evento.ClienteNombre,
                 asunto,
-                html);
+                html,
+                adjuntos);
 
             if (enviado)
             {

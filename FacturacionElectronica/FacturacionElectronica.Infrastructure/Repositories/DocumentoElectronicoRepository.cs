@@ -161,5 +161,21 @@ namespace FacturacionElectronica.Infrastructure.Repositories
                 .OrderBy(d => d.FechaVencimiento)
                 .ToListAsync();
         }
+
+        public async Task<IReadOnlyList<DocumentoElectronico>> GetContingenciaPendienteAsync()
+        {
+            return await _context.DocumentosElectronicos
+                .IgnoreQueryFilters()
+                .Include(d => d.Items)
+                .Include(d => d.Impuestos)
+                .Include(d => d.Pagos)
+                .Include(d => d.Eventos)
+                .AsSplitQuery()
+                .Where(d => d.Estado == EstadoDocumento.PendienteContingencia
+                    || d.Estado == EstadoDocumento.ContingenciaDian
+                    || d.Estado == EstadoDocumento.Contingencia)
+                .OrderBy(d => d.FechaEmision)
+                .ToListAsync();
+        }
     }
 }

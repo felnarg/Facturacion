@@ -8,7 +8,8 @@ namespace FacturacionElectronica.Domain.Enums
         NotaCredito = 4,
         NotaDebito = 5,
         DocumentoEquivalente = 6,
-        DocumentoEquivalentePos = 7
+        DocumentoEquivalentePos = 7,
+        NotaAjustePos = 8
     }
 
     public enum TipoPersona
@@ -52,7 +53,10 @@ namespace FacturacionElectronica.Domain.Enums
         Aceptado = 6,
         Rechazado = 7,
         Contingencia = 8,
-        Borrador = 9
+        Borrador = 9,
+        PendienteContingencia = 10,
+        ContingenciaDian = 11,
+        ContingenciaVencida = 12
     }
 
     public enum UnidadMedida

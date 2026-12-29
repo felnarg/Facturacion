@@ -1,32 +1,18 @@
-using Facturacion.Shared.Crypto;
 using FacturacionElectronica.Domain.Entities;
+using FacturacionElectronica.Domain.Enums;
+using FacturacionElectronica.Domain.Exceptions;
 using FacturacionElectronica.Domain.Interfaces;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-using System.Security.Cryptography.Xml;
-using System.Text;
-using System.Xml;
+using FacturacionElectronica.Domain.Services;
 
 namespace FacturacionElectronica.Infrastructure.Services;
 
-/// <summary>
-/// Firma digitalmente un documento XML UBL 2.1 usando XAdES-EPES con RSA-SHA256.
-/// Calcula el CUFE según el Suplemento B del Anexo Técnico DIAN (SHA-384 hex, 96 chars).
-/// Referencia: Skills/08-Suplemento-A-Firma-Digital.md y Skills/09-Suplemento-B-CUFE-CUDE.md
-/// </summary>
 public sealed class FirmaDigitalService : IFirmaDigitalService
 {
-    /// <summary>
-    /// Política de firma DIAN requerida en QualifyingProperties.
-    /// </summary>
-    private const string UrlPoliticaFirma =
-        "http://www.dian.gov.co/contratos/facturaelectronica/v1/PolticaFirmaFacturaElectrnica.pdf";
+    private readonly ICertificateMaterializer _certificateMaterializer;
 
-    private readonly ISecretProtector _secretProtector;
-
-    public FirmaDigitalService(ISecretProtector secretProtector)
+    public FirmaDigitalService(ICertificateMaterializer certificateMaterializer)
     {
-        _secretProtector = secretProtector;
+        _certificateMaterializer = certificateMaterializer;
     }
 
     public Task<ResultadoFirma> FirmarDocumentoAsync(
@@ -34,161 +20,96 @@ public sealed class FirmaDigitalService : IFirmaDigitalService
         Emisor emisor,
         DocumentoElectronico documento,
         Cliente cliente,
-        bool esAmbientePruebas)
+        bool esAmbientePruebas,
+        NumeracionDocumento? numeracion = null)
     {
-        // 1. Calcular CUFE antes de firmar (el CUFE va en el UUID del XML)
-        var cufe = CalcularCufe(documento, emisor, cliente, esAmbientePruebas);
-
-        // 2. Reemplazar placeholders en el XML (ProfileExecutionID y UUID/CUFE)
-        var profileId = esAmbientePruebas ? "1" : "2";
-        var xmlConCufe = xmlContent
-            .Replace("<cbc:ProfileExecutionID>1</cbc:ProfileExecutionID>",
-                     $"<cbc:ProfileExecutionID>{profileId}</cbc:ProfileExecutionID>")
-            .Replace("<cbc:UUID schemeID=\"1\" schemeName=\"CUFE-SHA384\">CUFE_PLACEHOLDER</cbc:UUID>",
-                     $"<cbc:UUID schemeID=\"{profileId}\" schemeName=\"CUFE-SHA384\">{cufe}</cbc:UUID>")
-            .Replace("QR_PLACEHOLDER",
-                     $"https://catalogo-vpfe{(esAmbientePruebas ? "-hab" : "")}.dian.gov.co/document/searchqr?documentkey={cufe}");
-
-        // 3. Cargar certificado del emisor (Base64 PKCS#12)
-        X509Certificate2 certificado;
-        try
+        if (xmlContent is not { Length: > 0 })
         {
-            var certificadoDigital = _secretProtector.Unprotect(emisor.CertificadoDigital);
-            var claveCertificado = _secretProtector.Unprotect(emisor.ClaveCertificado);
-            var certBytes = Convert.FromBase64String(certificadoDigital);
-            certificado = new X509Certificate2(certBytes, claveCertificado,
-                X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet);
-        }
-        catch
-        {
-            // En ambiente de pruebas sin certificado real, devolvemos el XML sin firma
-            // pero con el CUFE calculado (útil para desarrollo)
-            var xmlSinFirma = xmlConCufe.Replace(
-                "<ds:Signature Id=\"xmldsig-SIGNATURE_ID\"/>",
-                "<!-- Firma pendiente: certificado no configurado -->");
-            return Task.FromResult(new ResultadoFirma(xmlSinFirma, cufe));
+            throw new InvalidOperationException("No hay XML para firmar.");
         }
 
-        // 4. Firma XAdES-EPES
-        var xmlDoc = new XmlDocument { PreserveWhitespace = false };
-        xmlDoc.LoadXml(xmlConCufe);
+        var tipoAmbiente = DianDocumentCatalog.TipoAmbiente(esAmbientePruebas);
+        var uuid = ComputeUuid(documento, emisor, cliente, numeracion, tipoAmbiente);
+        var qr = DianDocumentCatalog.ResolveQrUrl(uuid, esAmbientePruebas);
+        var scheme = DianDocumentCatalog.ResolveUuidScheme(documento.TipoDocumento);
 
-        var firmado = AplicarFirmaXades(xmlDoc, certificado, cufe);
-        certificado.Dispose();
+        var xmlConUuid = xmlContent
+            .Replace("UUID_PLACEHOLDER", uuid)
+            .Replace("CUFE_PLACEHOLDER", uuid)
+            .Replace("QR_PLACEHOLDER", qr)
+            .Replace("<cbc:ProfileExecutionID>1</cbc:ProfileExecutionID>", $"<cbc:ProfileExecutionID>{tipoAmbiente}</cbc:ProfileExecutionID>")
+            .Replace("<cbc:ProfileExecutionID>2</cbc:ProfileExecutionID>", $"<cbc:ProfileExecutionID>{tipoAmbiente}</cbc:ProfileExecutionID>");
 
-        return Task.FromResult(new ResultadoFirma(firmado, cufe));
+        if (!xmlConUuid.Contains($"schemeName=\"{scheme}\"", StringComparison.Ordinal))
+        {
+            xmlConUuid = xmlConUuid.Replace("schemeName=\"CUFE-SHA384\"", $"schemeName=\"{scheme}\"");
+        }
+
+        using var certificate = _certificateMaterializer.Load(emisor);
+        var xmlFirmado = XadesEpesSigner.Sign(xmlConUuid, certificate);
+
+        if (xmlFirmado is not { Length: > 0 } || !xmlFirmado.Contains("SignatureValue", StringComparison.Ordinal))
+        {
+            throw new CertificateException("La firma XAdES-EPES no produjo un XML firmado válido.");
+        }
+
+        return Task.FromResult(new ResultadoFirma(xmlFirmado, uuid));
     }
 
-    // ── Cálculo CUFE ─────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// CUFE = SHA384(NitEmisor + FechaEmision + HoraEmision + NumeroDocumento +
-    ///               ValorAntesImpuestos + ValorImpuestos + ValorTotal +
-    ///               CodigoTipoFactura + NITAdquiriente + ClaveTecnica)
-    /// Ref: Skills/09-Suplemento-B-CUFE-CUDE.md
-    /// </summary>
-    private static string CalcularCufe(
+    internal static string ComputeUuid(
         DocumentoElectronico documento,
         Emisor emisor,
         Cliente cliente,
-        bool esAmbientePruebas)
+        NumeracionDocumento? numeracion,
+        string tipoAmbiente)
     {
-        // La clave técnica en pruebas = SoftwareSecurityCode (SHA-384 del softwareId+pin)
-        var claveTecnica = CalcularSoftwareSecurityCode(emisor.SoftwareId, emisor.PinSoftware);
+        var valFac = documento.Items.Sum(i => i.ValorTotal.Valor);
+        var valIva = SumTax(documento, "01");
+        var valInc = SumTax(documento, "04");
+        var valIca = SumTax(documento, "03");
+        var valTot = documento.Total.Valor;
+        var numAdq = cliente.EsConsumidorFinal() ? "222222222222" : cliente.Codigo;
 
-        var nitAdquiriente = cliente.EsConsumidorFinal() ? "222222222222" : cliente.Codigo;
+        if (DianDocumentCatalog.UsesCude(documento.TipoDocumento))
+        {
+            return DianHashCalculator.ComputeCude(
+                documento.NumeroDocumento,
+                documento.FechaEmision,
+                valFac,
+                valIva,
+                valInc,
+                valIca,
+                valTot,
+                emisor.Codigo,
+                numAdq,
+                emisor.PinSoftware,
+                tipoAmbiente);
+        }
 
-        var entrada = string.Concat(
-            emisor.Codigo,
-            documento.FechaEmision.ToString("yyyy-MM-dd"),
-            documento.FechaEmision.ToString("HH:mm:ss"),
+        var claveTecnica = numeracion?.ClaveTecnica;
+        if (claveTecnica is not { Length: > 0 })
+        {
+            throw new InvalidOperationException("La numeración FEV no tiene ClaveTecnica configurada.");
+        }
+
+        return DianHashCalculator.ComputeCufe(
             documento.NumeroDocumento,
-            documento.Subtotal.Valor.ToString("F2"),
-            documento.TotalImpuestos.Valor.ToString("F2"),
-            documento.Total.Valor.ToString("F2"),
-            "01",   // InvoiceTypeCode: factura venta nacional
-            nitAdquiriente,
-            claveTecnica
-        );
-
-        var hashBytes = SHA384.HashData(Encoding.UTF8.GetBytes(entrada));
-        return Convert.ToHexString(hashBytes).ToLowerInvariant();  // 96 chars hex
+            documento.FechaEmision,
+            valFac,
+            valIva,
+            valInc,
+            valIca,
+            valTot,
+            emisor.Codigo,
+            numAdq,
+            claveTecnica,
+            tipoAmbiente);
     }
 
-    private static string CalcularSoftwareSecurityCode(string softwareId, string pinSoftware)
-    {
-        var texto = softwareId + pinSoftware;
-        var bytes = SHA384.HashData(Encoding.UTF8.GetBytes(texto));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
-    }
-
-    // ── Firma XAdES-EPES ─────────────────────────────────────────────────────────
-
-    private static string AplicarFirmaXades(
-        XmlDocument xmlDoc,
-        X509Certificate2 certificado,
-        string cufe)
-    {
-        try
-        {
-            var rsa = certificado.GetRSAPrivateKey()
-                ?? throw new InvalidOperationException("El certificado no tiene clave privada RSA.");
-
-            var signedXml = new SignedXml(xmlDoc)
-            {
-                SigningKey = rsa
-            };
-
-            // Algoritmo de firma
-            signedXml.SignedInfo.SignatureMethod = SignedXml.XmlDsigRSASHA256Url;
-            signedXml.SignedInfo.CanonicalizationMethod = SignedXml.XmlDsigC14NTransformUrl;
-
-            // Referencia al documento completo (canonicalización)
-            var reference = new Reference { Uri = "" };
-            reference.AddTransform(new XmlDsigEnvelopedSignatureTransform());
-            reference.AddTransform(new XmlDsigC14NTransform());
-            reference.DigestMethod = SignedXml.XmlDsigSHA256Url;
-            signedXml.AddReference(reference);
-
-            // KeyInfo: certificado X.509
-            var keyInfo = new KeyInfo();
-            keyInfo.AddClause(new KeyInfoX509Data(certificado));
-            signedXml.KeyInfo = keyInfo;
-
-            signedXml.ComputeSignature();
-
-            // Obtener el elemento de firma
-            var signaturaXml = signedXml.GetXml();
-
-            // Insertar la firma en el placeholder del XML
-            var nsManager = new XmlNamespaceManager(xmlDoc.NameTable);
-            nsManager.AddNamespace("ds", "http://www.w3.org/2000/09/xmldsig#");
-            nsManager.AddNamespace("ext", "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2");
-
-            var signaturePlaceholder = xmlDoc.SelectSingleNode(
-                "//ext:UBLExtensions/ext:UBLExtension[2]/ext:ExtensionContent/ds:Signature",
-                nsManager);
-
-            if (signaturePlaceholder != null)
-            {
-                var imported = xmlDoc.ImportNode(signaturaXml, true);
-                signaturePlaceholder.ParentNode!.ReplaceChild(imported, signaturePlaceholder);
-            }
-
-            using var sw = new StringWriter();
-            using var xw = XmlWriter.Create(sw, new XmlWriterSettings
-            {
-                Indent = true,
-                Encoding = Encoding.UTF8
-            });
-            xmlDoc.Save(xw);
-            return sw.ToString();
-        }
-        catch (Exception ex)
-        {
-            // En caso de error en la firma, registrar y devolver sin firma (modo fallback)
-            throw new InvalidOperationException(
-                $"Error aplicando firma digital XAdES: {ex.Message}", ex);
-        }
-    }
+    private static decimal SumTax(DocumentoElectronico documento, string code) =>
+        documento.Impuestos
+            .Where(i => string.Equals(i.CodigoTributo, code, StringComparison.OrdinalIgnoreCase) ||
+                        (code == "01" && i.TipoImpuesto == TipoImpuesto.IVA) ||
+                        (code == "04" && i.TipoImpuesto == TipoImpuesto.INC))
+            .Sum(i => i.Valor.Valor);
 }

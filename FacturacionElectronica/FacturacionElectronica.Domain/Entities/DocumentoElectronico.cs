@@ -39,6 +39,25 @@ namespace FacturacionElectronica.Domain.Entities
         public string RequestedDocumentType { get; private set; } = string.Empty;
         public string PaymentForm { get; private set; } = "1";
         public string PaymentMeansCode { get; private set; } = "10";
+        public string InvoiceTypeCode { get; private set; } = "01";
+        public string TipoAmbiente { get; private set; } = "2";
+        public string TrackId { get; private set; } = string.Empty;
+        public string ZipKey { get; private set; } = string.Empty;
+        public string CodigoEstadoDian { get; private set; } = string.Empty;
+        public string ApplicationResponseXml { get; private set; } = string.Empty;
+        public string AttachedDocumentXml { get; private set; } = string.Empty;
+        public string PdfBase64 { get; private set; } = string.Empty;
+        public Guid? DocumentoReferenciaId { get; private set; }
+        public string NumeroDocumentoReferencia { get; private set; } = string.Empty;
+        public string UuidDocumentoReferencia { get; private set; } = string.Empty;
+        public DateTime? FechaDocumentoReferencia { get; private set; }
+        public string CodigoDiscrepancia { get; private set; } = string.Empty;
+        public string DescripcionDiscrepancia { get; private set; } = string.Empty;
+        public DateTime? FechaLimiteContingencia { get; private set; }
+        public int IntentosTransmision { get; private set; }
+        public string CajaCodigo { get; private set; } = string.Empty;
+        public string CajeroNombre { get; private set; } = string.Empty;
+        public string PuntoVentaNombre { get; private set; } = string.Empty;
         
         // Navegación
         private readonly List<ItemDocumento> _items = new();
@@ -76,6 +95,7 @@ namespace FacturacionElectronica.Domain.Entities
             TipoDocumento = tipoDocumento;
             Estado = EstadoDocumento.Pendiente;
             RequestedDocumentType = tipoDocumento == Enums.TipoDocumento.DocumentoEquivalentePos ? "POS" : "FEV";
+            InvoiceTypeCode = Services.DianDocumentCatalog.ResolveInvoiceTypeCode(tipoDocumento);
             FechaEmision = fechaEmision;
             FechaVencimiento = fechaVencimiento;
             EmisorId = emisorId;
@@ -159,8 +179,10 @@ namespace FacturacionElectronica.Domain.Entities
 
         public void MarcarComoGenerado(string xmlContent)
         {
-            if (Estado != EstadoDocumento.Pendiente && Estado != EstadoDocumento.Borrador)
-                throw new InvalidOperationException("Solo documentos pendientes o en borrador pueden ser generados");
+            if (Estado is not (EstadoDocumento.Pendiente or EstadoDocumento.Borrador or EstadoDocumento.Generado
+                or EstadoDocumento.Firmado or EstadoDocumento.Rechazado or EstadoDocumento.PendienteContingencia
+                or EstadoDocumento.ContingenciaDian or EstadoDocumento.Contingencia))
+                throw new InvalidOperationException("El documento no puede regenerarse en el estado actual");
 
             XmlContent = xmlContent;
             Estado = EstadoDocumento.Generado;
@@ -169,8 +191,11 @@ namespace FacturacionElectronica.Domain.Entities
 
         public void MarcarComoFirmado(string xmlFirmado, string cufe)
         {
-            if (Estado != EstadoDocumento.Generado)
+            if (Estado is not (EstadoDocumento.Generado or EstadoDocumento.Firmado))
                 throw new InvalidOperationException("Solo documentos generados pueden ser firmados");
+
+            if (xmlFirmado is not { Length: > 0 } || !xmlFirmado.Contains("SignatureValue", StringComparison.Ordinal))
+                throw new InvalidOperationException("El XML firmado es inválido o no contiene la firma digital");
 
             XmlFirmado = xmlFirmado;
             Cufe = string.IsNullOrWhiteSpace(cufe) ? string.Empty : cufe;
@@ -180,8 +205,10 @@ namespace FacturacionElectronica.Domain.Entities
 
         public void MarcarComoTransmitido(DateTime fechaTransmision)
         {
-            if (Estado != EstadoDocumento.Firmado && Estado != EstadoDocumento.Validado)
-                throw new InvalidOperationException("Solo documentos firmados o validados pueden ser transmitidos");
+            if (Estado is not (EstadoDocumento.Firmado or EstadoDocumento.Validado or EstadoDocumento.PendienteContingencia
+                or EstadoDocumento.ContingenciaDian or EstadoDocumento.Contingencia or EstadoDocumento.Rechazado
+                or EstadoDocumento.Transmitido))
+                throw new InvalidOperationException("Solo documentos firmados, en contingencia o rechazados pueden ser transmitidos");
 
             FechaTransmision = fechaTransmision;
             Estado = EstadoDocumento.Transmitido;
@@ -200,8 +227,119 @@ namespace FacturacionElectronica.Domain.Entities
 
         public void MarcarComoContingencia()
         {
-            Estado = EstadoDocumento.Contingencia;
-            AgregarEvento("Modo contingencia", "Documento procesado en modo de contingencia");
+            MarcarPendienteContingencia("04", DateTime.UtcNow.AddHours(48));
+        }
+
+        public void AsignarTipoFactura(string invoiceTypeCode, string tipoAmbiente)
+        {
+            InvoiceTypeCode = string.IsNullOrWhiteSpace(invoiceTypeCode) ? InvoiceTypeCode : invoiceTypeCode;
+            TipoAmbiente = string.IsNullOrWhiteSpace(tipoAmbiente) ? TipoAmbiente : tipoAmbiente;
+            ActualizarFechaModificacion();
+        }
+
+        public void AsignarDatosPos(string cajaCodigo, string cajeroNombre, string puntoVentaNombre)
+        {
+            CajaCodigo = cajaCodigo ?? string.Empty;
+            CajeroNombre = cajeroNombre ?? string.Empty;
+            PuntoVentaNombre = puntoVentaNombre ?? string.Empty;
+            ActualizarFechaModificacion();
+        }
+
+        public void VincularDocumentoReferencia(
+            Guid documentoReferenciaId,
+            string numeroDocumentoReferencia,
+            string uuidDocumentoReferencia,
+            DateTime fechaDocumentoReferencia,
+            string codigoDiscrepancia,
+            string descripcionDiscrepancia)
+        {
+            if (documentoReferenciaId == Guid.Empty)
+                throw new ArgumentException("El documento de referencia es requerido");
+            if (numeroDocumentoReferencia is not { Length: > 0 })
+                throw new ArgumentException("El número del documento de referencia es requerido");
+            if (uuidDocumentoReferencia is not { Length: > 0 })
+                throw new ArgumentException("El CUFE/CUDE del documento de referencia es requerido");
+
+            DocumentoReferenciaId = documentoReferenciaId;
+            NumeroDocumentoReferencia = numeroDocumentoReferencia;
+            UuidDocumentoReferencia = uuidDocumentoReferencia;
+            FechaDocumentoReferencia = fechaDocumentoReferencia;
+            CodigoDiscrepancia = string.IsNullOrWhiteSpace(codigoDiscrepancia) ? "2" : codigoDiscrepancia;
+            DescripcionDiscrepancia = string.IsNullOrWhiteSpace(descripcionDiscrepancia)
+                ? "Anulación del documento electrónico"
+                : descripcionDiscrepancia;
+            ActualizarFechaModificacion();
+            AgregarEvento("Documento referenciado", $"Referencia {numeroDocumentoReferencia}");
+        }
+
+        public void RegistrarResultadoDian(
+            string respuesta,
+            bool aceptado,
+            DateTime fechaRespuesta,
+            string? trackId,
+            string? zipKey,
+            string? codigoEstado,
+            string? applicationResponseXml)
+        {
+            RespuestaDian = respuesta ?? string.Empty;
+            FechaRespuesta = fechaRespuesta;
+            TrackId = trackId ?? TrackId;
+            ZipKey = zipKey ?? ZipKey;
+            CodigoEstadoDian = codigoEstado ?? CodigoEstadoDian;
+            ApplicationResponseXml = applicationResponseXml ?? ApplicationResponseXml;
+            Estado = aceptado ? EstadoDocumento.Aceptado : EstadoDocumento.Rechazado;
+            AgregarEvento(aceptado ? "Documento aceptado" : "Documento rechazado", RespuestaDian);
+        }
+
+        public void MarcarPendienteContingencia(string invoiceTypeCode, DateTime fechaLimite)
+        {
+            InvoiceTypeCode = string.IsNullOrWhiteSpace(invoiceTypeCode) ? "04" : invoiceTypeCode;
+            FechaLimiteContingencia = fechaLimite;
+            Estado = InvoiceTypeCode == "03"
+                ? EstadoDocumento.Contingencia
+                : EstadoDocumento.ContingenciaDian;
+            if (InvoiceTypeCode != "03")
+            {
+                Estado = EstadoDocumento.PendienteContingencia;
+            }
+
+            AgregarEvento("Modo contingencia", $"Documento en contingencia tipo {InvoiceTypeCode}. Límite {fechaLimite:O}");
+        }
+
+        public void RegistrarIntentoTransmision()
+        {
+            IntentosTransmision++;
+            ActualizarFechaModificacion();
+        }
+
+        public void MarcarContingenciaVencida()
+        {
+            Estado = EstadoDocumento.ContingenciaVencida;
+            AgregarEvento("Contingencia vencida", "Se superó la ventana de 48 horas para transmitir a la DIAN");
+        }
+
+        public bool EstaEnVentanaContingencia(DateTime utcNow) =>
+            FechaLimiteContingencia is { } limite && utcNow <= limite &&
+            Estado is EstadoDocumento.PendienteContingencia or EstadoDocumento.ContingenciaDian or EstadoDocumento.Contingencia;
+
+        public void GuardarArtefactos(string pdfBase64, string attachedDocumentXml)
+        {
+            PdfBase64 = pdfBase64 ?? string.Empty;
+            AttachedDocumentXml = attachedDocumentXml ?? string.Empty;
+            ActualizarFechaModificacion();
+        }
+
+        public void PermitirRegeneracionDesdeBorrador()
+        {
+            if (Estado is EstadoDocumento.Borrador or EstadoDocumento.Pendiente or EstadoDocumento.Generado or EstadoDocumento.Firmado
+                or EstadoDocumento.Rechazado or EstadoDocumento.PendienteContingencia or EstadoDocumento.ContingenciaDian
+                or EstadoDocumento.Contingencia)
+            {
+                if (Estado != EstadoDocumento.Borrador && Estado != EstadoDocumento.Pendiente)
+                {
+                    Estado = EstadoDocumento.Borrador;
+                }
+            }
         }
 
         private void AgregarEvento(string tipo, string descripcion)

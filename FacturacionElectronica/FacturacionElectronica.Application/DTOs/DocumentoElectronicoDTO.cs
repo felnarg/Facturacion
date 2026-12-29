@@ -31,6 +31,12 @@ namespace FacturacionElectronica.Application.DTOs
         public string RequestedDocumentType { get; set; }
         public string PaymentForm { get; set; }
         public string PaymentMeansCode { get; set; }
+        public string InvoiceTypeCode { get; set; }
+        public string TrackId { get; set; }
+        public string ZipKey { get; set; }
+        public string CodigoEstadoDian { get; set; }
+        public DateTime? FechaLimiteContingencia { get; set; }
+        public Guid? DocumentoReferenciaId { get; set; }
         
         public List<ItemDocumentoDTO> Items { get; set; } = new();
         public List<ImpuestoDocumentoDTO> Impuestos { get; set; } = new();

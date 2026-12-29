@@ -21,6 +21,7 @@ namespace FacturacionElectronica.Infrastructure.Data
                 {
                     LogMessage(logger, "Seed: Ya existen datos. Verificando numeración POS.");
                     await EnsurePosNumeracionAsync(context, logger);
+                    await EnsureClaveTecnicaAsync(context, logger);
                     return;
                 }
 
@@ -170,7 +171,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                         fechaVencimiento: fechaFin,
                         tipoDocumento: TipoDocumento.FacturaElectronica,
                         resolucionAutorizacion: "RES-2026-001234-FACT",
-                        emisorId: emisorGuardado.Codigo
+                        emisorId: emisorGuardado.Codigo,
+                        claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"
                     ),
                     new NumeracionDocumento(
                         prefijo: "SETP",
@@ -180,7 +182,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                         fechaVencimiento: fechaFin,
                         tipoDocumento: TipoDocumento.NotaCredito,
                         resolucionAutorizacion: "RES-2026-001234-NC",
-                        emisorId: emisorGuardado.Codigo
+                        emisorId: emisorGuardado.Codigo,
+                        claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"
                     ),
                     new NumeracionDocumento(
                         prefijo: "SETP",
@@ -190,7 +193,8 @@ namespace FacturacionElectronica.Infrastructure.Data
                         fechaVencimiento: fechaFin,
                         tipoDocumento: TipoDocumento.NotaDebito,
                         resolucionAutorizacion: "RES-2026-001234-ND",
-                        emisorId: emisorGuardado.Codigo
+                        emisorId: emisorGuardado.Codigo,
+                        claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"
                     ),
                     new NumeracionDocumento(
                         prefijo: "POS",
@@ -200,7 +204,19 @@ namespace FacturacionElectronica.Infrastructure.Data
                         fechaVencimiento: fechaFin,
                         tipoDocumento: TipoDocumento.DocumentoEquivalentePos,
                         resolucionAutorizacion: "RES-2026-001234-POS",
-                        emisorId: emisorGuardado.Codigo
+                        emisorId: emisorGuardado.Codigo,
+                        claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"
+                    ),
+                    new NumeracionDocumento(
+                        prefijo: "NCP",
+                        numeroInicial: 1,
+                        numeroFinal: 50000,
+                        fechaAutorizacion: fechaInicio,
+                        fechaVencimiento: fechaFin,
+                        tipoDocumento: TipoDocumento.NotaAjustePos,
+                        resolucionAutorizacion: "RES-2026-001234-NCP",
+                        emisorId: emisorGuardado.Codigo,
+                        claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"
                     )
                 );
 
@@ -240,9 +256,27 @@ namespace FacturacionElectronica.Infrastructure.Data
                 fechaVencimiento: fechaInicio.AddYears(1),
                 tipoDocumento: TipoDocumento.DocumentoEquivalentePos,
                 resolucionAutorizacion: "RES-2026-001234-POS",
-                emisorId: emisor.Codigo));
+                emisorId: emisor.Codigo,
+                claveTecnica: "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c"));
             await context.SaveChangesAsync();
             LogMessage(logger, "Seed: Numeración POS creada.");
+        }
+
+        private static async Task EnsureClaveTecnicaAsync(ApplicationDbContext context, ILogger? logger)
+        {
+            var pendientes = await context.NumeracionesDocumentos
+                .Where(n => n.ClaveTecnica == null || n.ClaveTecnica == "")
+                .ToListAsync();
+            foreach (var numeracion in pendientes)
+            {
+                numeracion.ActualizarClaveTecnica("fc8eac422eba16e22ffd8c6f94b3f40a6e38162c");
+            }
+
+            if (pendientes.Count > 0)
+            {
+                await context.SaveChangesAsync();
+                LogMessage(logger, $"Seed: Clave técnica asignada a {pendientes.Count} numeraciones.");
+            }
         }
 
         private static void LogMessage(ILogger? logger, string message)

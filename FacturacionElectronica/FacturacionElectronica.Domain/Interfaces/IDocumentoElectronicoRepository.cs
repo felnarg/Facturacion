@@ -18,6 +18,7 @@ namespace FacturacionElectronica.Domain.Interfaces
         Task<bool> ExisteNumeroDocumentoAsync(string numeroDocumento);
         Task<IEnumerable<DocumentoElectronico>> GetPendientesTransmisionAsync();
         Task<IEnumerable<DocumentoElectronico>> GetVencidosAsync();
+        Task<IReadOnlyList<DocumentoElectronico>> GetContingenciaPendienteAsync();
     }
 
     public interface IEmisorRepository : IRepository<Emisor>
