@@ -18,6 +18,12 @@ namespace FacturacionElectronica.Domain.Entities
         public string PinSoftware { get; private set; }
         public string CertificadoDigital { get; private set; }
         public string ClaveCertificado { get; private set; }
+        public string SoftwareNombre { get; private set; } = "Zupply FE";
+        public string SoftwareFabricanteNombre { get; private set; } = "Zupply";
+        public string SoftwareFabricanteNit { get; private set; } = string.Empty;
+        public string CajaCodigo { get; private set; } = "CAJA01";
+        public string CajeroNombre { get; private set; } = "Cajero";
+        public string PuntoVentaNombre { get; private set; } = "Sucursal principal";
 
         // Navegación
         private readonly List<NumeracionDocumento> _numeraciones = new();
@@ -61,7 +67,34 @@ namespace FacturacionElectronica.Domain.Entities
             FechaHabilitacion = fechaHabilitacion;
             SoftwareId = softwareId;
             PinSoftware = pinSoftware;
+            SoftwareFabricanteNit = nit;
 
+            ActualizarFechaModificacion();
+        }
+
+        public void ActualizarSoftwareOperacion(
+            string softwareId,
+            string pinSoftware,
+            string softwareNombre,
+            string fabricanteNombre,
+            string fabricanteNit,
+            string cajaCodigo,
+            string cajeroNombre,
+            string puntoVentaNombre)
+        {
+            if (softwareId is not { Length: > 0 })
+                throw new ArgumentException("El Software ID es requerido");
+            if (pinSoftware is not { Length: > 0 })
+                throw new ArgumentException("El PIN del software es requerido");
+
+            SoftwareId = softwareId;
+            PinSoftware = pinSoftware;
+            SoftwareNombre = string.IsNullOrWhiteSpace(softwareNombre) ? SoftwareNombre : softwareNombre;
+            SoftwareFabricanteNombre = string.IsNullOrWhiteSpace(fabricanteNombre) ? SoftwareFabricanteNombre : fabricanteNombre;
+            SoftwareFabricanteNit = string.IsNullOrWhiteSpace(fabricanteNit) ? Codigo : fabricanteNit;
+            CajaCodigo = string.IsNullOrWhiteSpace(cajaCodigo) ? CajaCodigo : cajaCodigo;
+            CajeroNombre = string.IsNullOrWhiteSpace(cajeroNombre) ? CajeroNombre : cajeroNombre;
+            PuntoVentaNombre = string.IsNullOrWhiteSpace(puntoVentaNombre) ? PuntoVentaNombre : puntoVentaNombre;
             ActualizarFechaModificacion();
         }
 

@@ -16,4 +16,13 @@ public interface IEmailSender
         string nombreDestinatario,
         string asunto,
         string cuerpoHtml);
+
+    Task<bool> EnviarAsync(
+        string destinatario,
+        string nombreDestinatario,
+        string asunto,
+        string cuerpoHtml,
+        IReadOnlyList<EmailAttachment> adjuntos);
 }
+
+public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);

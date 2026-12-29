@@ -37,6 +37,7 @@ namespace FacturacionElectronica.Application.DTOs
         public DateTime FechaVencimiento { get; set; }
         public TipoDocumento TipoDocumento { get; set; }
         public string ResolucionAutorizacion { get; set; }
+        public string ClaveTecnica { get; set; }
         public bool Activo { get; set; }
     }
 
@@ -49,6 +50,7 @@ namespace FacturacionElectronica.Application.DTOs
         public DateTime FechaVencimiento { get; set; }
         public TipoDocumento TipoDocumento { get; set; }
         public string ResolucionAutorizacion { get; set; }
+        public string ClaveTecnica { get; set; }
     }
 
     public class ItemDocumentoDTO

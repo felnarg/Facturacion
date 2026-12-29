@@ -101,6 +101,7 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
             saleCompleted.RequestedDocumentType,
             saleCompleted.Payment?.PaymentForm ?? DianPaymentCatalog.Contado,
             saleCompleted.Payment?.PaymentMeansCode ?? DianPaymentCatalog.Efectivo);
+        documento.AsignarDatosPos(emisor.CajaCodigo, emisor.CajeroNombre, emisor.PuntoVentaNombre);
 
         var orden = 1;
         foreach (var item in saleCompleted.Items)

@@ -35,11 +35,19 @@ public sealed class SmtpEmailSender : IEmailSender
         _logger         = logger;
     }
 
+    public Task<bool> EnviarAsync(
+        string destinatario,
+        string nombreDestinatario,
+        string asunto,
+        string cuerpoHtml) =>
+        EnviarAsync(destinatario, nombreDestinatario, asunto, cuerpoHtml, []);
+
     public async Task<bool> EnviarAsync(
         string destinatario,
         string nombreDestinatario,
         string asunto,
-        string cuerpoHtml)
+        string cuerpoHtml,
+        IReadOnlyList<EmailAttachment> adjuntos)
     {
         try
         {
@@ -47,7 +55,17 @@ public sealed class SmtpEmailSender : IEmailSender
             message.From.Add(new MailboxAddress(_remitenteName, _remitenteEmail));
             message.To.Add(new MailboxAddress(nombreDestinatario, destinatario));
             message.Subject = asunto;
-            message.Body    = new TextPart("html") { Text = cuerpoHtml };
+
+            var builder = new BodyBuilder { HtmlBody = cuerpoHtml };
+            foreach (var adjunto in adjuntos ?? [])
+            {
+                if (adjunto.Content is { Length: > 0 })
+                {
+                    builder.Attachments.Add(adjunto.FileName, adjunto.Content, ContentType.Parse(adjunto.ContentType));
+                }
+            }
+
+            message.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient();
 

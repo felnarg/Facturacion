@@ -210,6 +210,9 @@ services:
       - Jwt__Audience=${JWT_AUDIENCE}
       - Encryption__CertificateKey=${CERTIFICATE_ENCRYPTION_KEY}
       - Encryption__CertificateKeyId=${CERTIFICATE_ENCRYPTION_KEY_ID:-k1}
+      - Dian__AmbientePruebas=${DIAN_AMBIENTE_PRUEBAS:-true}
+      - Dian__TestSetId=${DIAN_TEST_SET_ID:-CONFIGURE_YOUR_TESTSET_ID_HERE}
+      - Dian__TimeoutSegundos=${DIAN_TIMEOUT_SEGUNDOS:-120}
     ports:
       - "8087:80"
     depends_on:

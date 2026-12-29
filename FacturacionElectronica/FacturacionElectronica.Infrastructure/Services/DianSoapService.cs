@@ -1,24 +1,19 @@
+using System.IO.Compression;
+using System.Net.Http.Headers;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Xml.Linq;
+using FacturacionElectronica.Domain.Exceptions;
 using FacturacionElectronica.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
-using System.IO.Compression;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Xml;
-using System.Xml.Linq;
 
 namespace FacturacionElectronica.Infrastructure.Services;
 
-/// <summary>
-/// Transmite documentos electrónicos a la DIAN via SOAP/WS-Security.
-/// Implementa SendBillAsync (producción), SendTestSetAsync (pruebas) y GetStatus.
-/// Referencia: Skills/07-Transmision-WebServices.md y Skills/17-Suplemento-J-Habilitacion.md
-/// </summary>
 public sealed class DianSoapService : IDianSoapService
 {
-    private const string UrlPruebas     = "https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc";
-    private const string UrlProduccion  = "https://vpfe.dian.gov.co/WcfDianCustomerServices.svc";
-    private const string SoapAction     = "http://wcf.dian.colombia/IWcfDianCustomerServices/";
+    public const string UrlPruebas = "https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc";
+    public const string UrlProduccion = "https://vpfe.dian.gov.co/WcfDianCustomerServices.svc";
+    public const string SoapActionPrefix = "http://wcf.dian.colombia/IWcfDianCustomerServices/";
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<DianSoapService> _logger;
@@ -29,212 +24,221 @@ public sealed class DianSoapService : IDianSoapService
         _logger = logger;
     }
 
-    /// <inheritdoc/>
-    public async Task<RespuestaDianWs> TransmitirDocumentoAsync(
+    public Task<RespuestaDianWs> TransmitirDocumentoAsync(
         string xmlFirmado,
         string numeroDocumento,
         string nitEmisor,
-        bool esAmbientePruebas)
-    {
-        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
-        var zipBase64 = EmpaquetarEnZip(xmlFirmado, $"{numeroDocumento}.xml");
-        var fileName  = $"{nitEmisor}{numeroDocumento}.zip";
-
-        var soapEnvelope = BuildSendBillAsyncEnvelope(fileName, zipBase64);
-        _logger.LogInformation("[DIAN] Transmitiendo {Numero} → {Url}", numeroDocumento, url);
-
-        return await EnviarSoapAsync(url, SoapAction + "SendBillAsync", soapEnvelope, "SendBillAsync");
-    }
-
-    /// <inheritdoc/>
-    public async Task<RespuestaDianWs> TransmitirDocumentoPruebasAsync(
-        string xmlFirmado,
-        string numeroDocumento,
-        string testSetId)
+        bool esAmbientePruebas,
+        X509Certificate2 certificado)
     {
         var zipBase64 = EmpaquetarEnZip(xmlFirmado, $"{numeroDocumento}.xml");
-        var fileName  = $"{numeroDocumento}.zip";
-
-        var soapEnvelope = BuildSendTestSetAsyncEnvelope(fileName, zipBase64, testSetId);
-        _logger.LogInformation("[DIAN-HAB] Transmitiendo {Numero} TestSetId={TestSetId}", numeroDocumento, testSetId);
-
-        return await EnviarSoapAsync(UrlPruebas, SoapAction + "SendTestSetAsync", soapEnvelope, "SendTestSetAsync");
-    }
-
-    /// <inheritdoc/>
-    public async Task<RespuestaDianWs> ConsultarEstadoAsync(string trackId, bool esAmbientePruebas)
-    {
-        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
-        var soapEnvelope = BuildGetStatusEnvelope(trackId);
-        _logger.LogInformation("[DIAN] Consultando estado TrackId={TrackId}", trackId);
-
-        return await EnviarSoapAsync(url, SoapAction + "GetStatus", soapEnvelope, "GetStatus");
-    }
-
-    // ── Construcción de mensajes SOAP ────────────────────────────────────────────
-
-    private static string BuildSendBillAsyncEnvelope(string fileName, string zipBase64) =>
-        $"""
-        <?xml version="1.0" encoding="utf-8"?>
-        <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
-                       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                       xmlns:xsd="http://www.w3.org/2001/XMLSchema"
-                       xmlns:wcf="http://wcf.dian.colombia">
-          <soap:Header/>
-          <soap:Body>
+        var fileName = $"{nitEmisor}{numeroDocumento}.zip";
+        var body = $"""
             <wcf:SendBillAsync>
               <wcf:fileName>{fileName}</wcf:fileName>
               <wcf:contentFile>{zipBase64}</wcf:contentFile>
             </wcf:SendBillAsync>
-          </soap:Body>
-        </soap:Envelope>
-        """;
+            """;
+        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
+        return EnviarSoapAsync(url, "SendBillAsync", body, certificado);
+    }
 
-    private static string BuildSendTestSetAsyncEnvelope(string fileName, string zipBase64, string testSetId) =>
-        $"""
-        <?xml version="1.0" encoding="utf-8"?>
-        <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
-                       xmlns:wcf="http://wcf.dian.colombia">
-          <soap:Header/>
-          <soap:Body>
+    public Task<RespuestaDianWs> TransmitirDocumentoPruebasAsync(
+        string xmlFirmado,
+        string numeroDocumento,
+        string testSetId,
+        X509Certificate2 certificado)
+    {
+        var zipBase64 = EmpaquetarEnZip(xmlFirmado, $"{numeroDocumento}.xml");
+        var fileName = $"{numeroDocumento}.zip";
+        var body = $"""
             <wcf:SendTestSetAsync>
               <wcf:fileName>{fileName}</wcf:fileName>
               <wcf:contentFile>{zipBase64}</wcf:contentFile>
               <wcf:testSetId>{testSetId}</wcf:testSetId>
             </wcf:SendTestSetAsync>
-          </soap:Body>
-        </soap:Envelope>
-        """;
+            """;
+        return EnviarSoapAsync(UrlPruebas, "SendTestSetAsync", body, certificado);
+    }
 
-    private static string BuildGetStatusEnvelope(string trackId) =>
-        $"""
-        <?xml version="1.0" encoding="utf-8"?>
-        <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
-                       xmlns:wcf="http://wcf.dian.colombia">
-          <soap:Header/>
-          <soap:Body>
+    public Task<RespuestaDianWs> EnviarFacturaSincronaAsync(
+        string xmlFirmado,
+        string numeroDocumento,
+        string nitEmisor,
+        bool esAmbientePruebas,
+        X509Certificate2 certificado)
+    {
+        var zipBase64 = EmpaquetarEnZip(xmlFirmado, $"{numeroDocumento}.xml");
+        var fileName = $"{nitEmisor}{numeroDocumento}.zip";
+        var body = $"""
+            <wcf:SendBillSync>
+              <wcf:fileName>{fileName}</wcf:fileName>
+              <wcf:contentFile>{zipBase64}</wcf:contentFile>
+            </wcf:SendBillSync>
+            """;
+        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
+        return EnviarSoapAsync(url, "SendBillSync", body, certificado);
+    }
+
+    public Task<RespuestaDianWs> ConsultarEstadoAsync(
+        string trackId,
+        bool esAmbientePruebas,
+        X509Certificate2 certificado)
+    {
+        var body = $"""
             <wcf:GetStatus>
               <wcf:trackId>{trackId}</wcf:trackId>
             </wcf:GetStatus>
-          </soap:Body>
-        </soap:Envelope>
-        """;
+            """;
+        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
+        return EnviarSoapAsync(url, "GetStatus", body, certificado);
+    }
 
-    // ── Envío HTTP y parseo de respuesta ─────────────────────────────────────────
+    public Task<RespuestaDianWs> ConsultarEstadoZipAsync(
+        string zipKey,
+        bool esAmbientePruebas,
+        X509Certificate2 certificado)
+    {
+        var body = $"""
+            <wcf:GetStatusZip>
+              <wcf:trackId>{zipKey}</wcf:trackId>
+            </wcf:GetStatusZip>
+            """;
+        var url = esAmbientePruebas ? UrlPruebas : UrlProduccion;
+        return EnviarSoapAsync(url, "GetStatusZip", body, certificado);
+    }
 
     private async Task<RespuestaDianWs> EnviarSoapAsync(
-        string url, string soapAction, string envelope, string operacion)
+        string url,
+        string operacion,
+        string bodyInnerXml,
+        X509Certificate2 certificado)
     {
+        if (certificado is not { HasPrivateKey: true })
+        {
+            throw new CertificateException("No se puede transmitir a la DIAN sin el certificado del tenant.");
+        }
+
+        var action = SoapActionPrefix + operacion;
+        var envelope = WsSecuritySoapEnvelopeBuilder.Build(action, url, bodyInnerXml, certificado);
+
         try
         {
-            // La DIAN expone WcfDianCustomerServices con wsHttpBinding (SOAP 1.2 + WS-Security).
-            // A nivel de HTTP, el binding espera application/soap+xml; charset=utf-8 y la acción como parámetro.
-            var content = new StringContent(envelope, Encoding.UTF8, "application/soap+xml");
-            if (content.Headers.ContentType != null)
+            using var content = new StringContent(envelope, Encoding.UTF8, "application/soap+xml");
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/soap+xml")
             {
-                content.Headers.ContentType.CharSet = "utf-8";
-                content.Headers.ContentType.Parameters.Add(new NameValueHeaderValue("action", $"\"{soapAction}\""));
-            }
+                CharSet = "utf-8"
+            };
+            content.Headers.ContentType.Parameters.Add(new NameValueHeaderValue("action", $"\"{action}\""));
 
             using var response = await _httpClient.PostAsync(url, content);
             var responseXml = await response.Content.ReadAsStringAsync();
 
-            _logger.LogDebug("[DIAN] Respuesta HTTP {Status}: {Body}", response.StatusCode, responseXml[..Math.Min(500, responseXml.Length)]);
-
             if (!response.IsSuccessStatusCode)
             {
-                var bodyPreview = string.IsNullOrEmpty(responseXml)
-                    ? "(cuerpo vacío)"
-                    : responseXml.Length > 2000 ? responseXml[..2000] + "..." : responseXml;
-                _logger.LogError("[DIAN] Error HTTP {Status} al llamar {Operacion}. Respuesta: {Body}",
-                    response.StatusCode, operacion, bodyPreview);
-                var faultMsg = ExtraerMensajeSoapFault(responseXml);
-                var descripcion = string.IsNullOrWhiteSpace(responseXml)
-                    ? $"Error HTTP {(int)response.StatusCode}: {response.ReasonPhrase}"
-                    : faultMsg != null
-                        ? $"Error HTTP {(int)response.StatusCode}: {faultMsg}"
-                        : $"Error HTTP {(int)response.StatusCode}: {response.ReasonPhrase}. Respuesta: {(responseXml.Length > 800 ? responseXml[..800] + "..." : responseXml)}";
-                return new RespuestaDianWs(false, "HTTP_ERROR", descripcion, null, null, DateTime.UtcNow);
+                var fault = ExtraerMensajeSoapFault(responseXml);
+                var descripcion = fault ?? $"Error HTTP {(int)response.StatusCode}: {response.ReasonPhrase}";
+                _logger.LogError("[DIAN] Error HTTP {Status} en {Operacion}: {Descripcion}", response.StatusCode, operacion, descripcion);
+                return new RespuestaDianWs(false, "HTTP_ERROR", descripcion, null, null, DateTime.UtcNow, responseXml, false, false);
             }
 
             return ParsarRespuestaDian(responseXml, operacion);
         }
-        catch (HttpRequestException ex) when (ex.Message.Contains("SSL") || ex.Message.Contains("certificate"))
+        catch (HttpRequestException ex)
         {
-            // En desarrollo con cert autofirmado, simulamos respuesta exitosa
-            _logger.LogWarning("[DIAN] Error SSL en {Operacion} (modo desarrollo): {Msg}", operacion, ex.Message);
-            return new RespuestaDianWs(true, "00",
-                "SIMULADO: Documento aceptado (modo desarrollo sin certificado real)",
-                $"TRACK-{Guid.NewGuid():N}", null, DateTime.UtcNow);
+            _logger.LogError(ex, "[DIAN] Fallo de red/TLS en {Operacion}", operacion);
+            throw new DianTransmissionException($"Fallo de conectividad o TLS al llamar {operacion}: {ex.Message}", ex, true);
+        }
+        catch (TaskCanceledException ex)
+        {
+            _logger.LogError(ex, "[DIAN] Timeout en {Operacion}", operacion);
+            throw new DianTransmissionException($"Timeout al llamar {operacion} a la DIAN.", ex, true);
+        }
+        catch (DianTransmissionException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "[DIAN] Excepción en {Operacion}", operacion);
-            return new RespuestaDianWs(false, "005",
-                $"Error de conectividad: {ex.Message}", null, null, DateTime.UtcNow);
+            throw new DianTransmissionException($"Error transmitiendo a la DIAN ({operacion}): {ex.Message}", ex, false);
         }
     }
 
-    /// <summary>
-    /// Parsea el XML de respuesta DIAN.
-    /// Códigos: "00" = validado, "01" = rechazado, "02" = en proceso.
-    /// Ref: Skills/07-Transmision-WebServices.md
-    /// </summary>
     private RespuestaDianWs ParsarRespuestaDian(string responseXml, string operacion)
     {
         try
         {
             var doc = XDocument.Parse(responseXml);
-            XNamespace wcf = "http://wcf.dian.colombia";
-
-            // Intentar extraer DianResponse
-            var dianResponse = doc.Descendants(wcf + "DianResponse").FirstOrDefault()
-                            ?? doc.Descendants("DianResponse").FirstOrDefault();
-
-            if (dianResponse == null)
+            var faultString = doc.Descendants().FirstOrDefault(e => e.Name.LocalName is "faultstring" or "Text")?.Value;
+            if (!string.IsNullOrWhiteSpace(faultString) &&
+                doc.Descendants().Any(e => e.Name.LocalName is "Fault" or "faultcode"))
             {
-                // Buscar errores SOAP
-                var faultString = doc.Descendants("faultstring").FirstOrDefault()?.Value;
-                if (!string.IsNullOrEmpty(faultString))
-                    return new RespuestaDianWs(false, "SOAP_FAULT", faultString, null, null, DateTime.UtcNow);
-
-                return new RespuestaDianWs(false, "PARSE_ERROR",
-                    "No se encontró DianResponse en la respuesta", null, null, DateTime.UtcNow);
+                return new RespuestaDianWs(false, "SOAP_FAULT", faultString, null, null, DateTime.UtcNow, responseXml);
             }
 
-            var trackId  = dianResponse.Element(wcf + "TrackId")?.Value
-                        ?? dianResponse.Element("TrackId")?.Value;
-            var codigo   = dianResponse.Element(wcf + "StatusCode")?.Value
-                        ?? dianResponse.Element("StatusCode")?.Value ?? "00";
-            var desc     = dianResponse.Element(wcf + "StatusDescription")?.Value
-                        ?? dianResponse.Element("StatusDescription")?.Value
-                        ?? dianResponse.Element(wcf + "ErrorMessage")?.Value
-                        ?? string.Empty;
-            var isValid  = dianResponse.Element(wcf + "IsValid")?.Value?.ToLower() == "true";
+            var statusCode = FindValue(doc, "StatusCode") ?? FindValue(doc, "StatusCode".ToLowerInvariant());
+            var description = FindValue(doc, "StatusDescription")
+                ?? FindValue(doc, "ErrorMessage")
+                ?? FindValue(doc, "StatusMessage")
+                ?? string.Empty;
+            var trackId = FindValue(doc, "XmlDocumentKey") ?? FindValue(doc, "TrackId") ?? FindValue(doc, "trackId");
+            var zipKey = FindValue(doc, "ZipKey") ?? FindValue(doc, "zipKey") ?? trackId;
+            var isValidText = FindValue(doc, "IsValid");
+            var isValid = string.Equals(isValidText, "true", StringComparison.OrdinalIgnoreCase);
+            var xmlBase64 = FindValue(doc, "XmlBase64Bytes");
+            string? applicationResponse = null;
+            if (xmlBase64 is { Length: > 0 })
+            {
+                try
+                {
+                    applicationResponse = Encoding.UTF8.GetString(Convert.FromBase64String(xmlBase64));
+                }
+                catch (FormatException)
+                {
+                    applicationResponse = xmlBase64;
+                }
+            }
 
-            // Códigos DIAN: "00" = validado, "01" = rechazado, "02" = en proceso
-            var aceptado = isValid || codigo == "00" || codigo == "04"; // "04" = con observaciones
+            var errorMessages = doc.Descendants()
+                .Where(e => e.Name.LocalName is "string" or "ProcessedMessage" or "ErrorMessage")
+                .Select(e => e.Value)
+                .Where(v => v is { Length: > 0 })
+                .Distinct()
+                .ToList();
+            if (errorMessages.Count > 0 && string.IsNullOrWhiteSpace(description))
+            {
+                description = string.Join(" | ", errorMessages);
+            }
 
-            _logger.LogInformation("[DIAN] {Operacion} → Código={Codigo}, Aceptado={Aceptado}, TrackId={TrackId}",
+            var codigo = statusCode ?? (isValid ? "00" : zipKey is { Length: > 0 } ? "02" : "PARSE");
+            var enProceso = codigo is "02" || (!isValid && zipKey is { Length: > 0 } && codigo is not "00" and not "01");
+            var aceptado = isValid || codigo is "00" or "04";
+
+            _logger.LogInformation("[DIAN] {Operacion} Código={Codigo} Aceptado={Aceptado} TrackId={TrackId}",
                 operacion, codigo, aceptado, trackId);
 
-            return new RespuestaDianWs(aceptado, codigo, desc, trackId, null, DateTime.UtcNow);
+            return new RespuestaDianWs(
+                aceptado,
+                codigo,
+                description,
+                trackId,
+                zipKey,
+                DateTime.UtcNow,
+                applicationResponse ?? responseXml,
+                enProceso && !aceptado);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "[DIAN] Error parseando respuesta de {Operacion}", operacion);
-            return new RespuestaDianWs(false, "PARSE_ERROR",
-                $"Error al interpretar respuesta DIAN: {ex.Message}", null, null, DateTime.UtcNow);
+            return new RespuestaDianWs(false, "PARSE_ERROR", $"Error al interpretar respuesta DIAN: {ex.Message}", null, null, DateTime.UtcNow, responseXml);
         }
     }
 
-    // ── Empaquetado ZIP ──────────────────────────────────────────────────────────
+    private static string? FindValue(XDocument doc, string localName) =>
+        doc.Descendants().FirstOrDefault(e => e.Name.LocalName == localName)?.Value;
 
-    /// <summary>
-    /// Empaqueta el XML firmado en un ZIP y lo convierte a Base64.
-    /// La DIAN requiere que el XML esté dentro de un ZIP antes de enviarse.
-    /// </summary>
-    private static string EmpaquetarEnZip(string xmlFirmado, string nombreArchivo)
+    public static string EmpaquetarEnZip(string xmlFirmado, string nombreArchivo)
     {
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
@@ -244,26 +248,33 @@ public sealed class DianSoapService : IDianSoapService
             var xmlBytes = Encoding.UTF8.GetBytes(xmlFirmado);
             es.Write(xmlBytes, 0, xmlBytes.Length);
         }
-        ms.Seek(0, SeekOrigin.Begin);
+
         return Convert.ToBase64String(ms.ToArray());
     }
 
-    /// <summary>
-    /// Extrae el mensaje de un SOAP Fault (1.1 faultstring o 1.2 Reason/Text) para mostrar en respuesta.
-    /// </summary>
     private static string? ExtraerMensajeSoapFault(string responseXml)
     {
-        if (string.IsNullOrWhiteSpace(responseXml) || !responseXml.TrimStart().StartsWith("<")) return null;
+        if (string.IsNullOrWhiteSpace(responseXml) || !responseXml.TrimStart().StartsWith('<'))
+        {
+            return null;
+        }
+
         try
         {
             var doc = XDocument.Parse(responseXml);
             var fault11 = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "faultstring");
-            if (!string.IsNullOrWhiteSpace(fault11?.Value)) return fault11.Value.Trim();
+            if (fault11?.Value is { Length: > 0 })
+            {
+                return fault11.Value.Trim();
+            }
+
             var reason = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Reason");
             var text = reason?.Elements().FirstOrDefault(e => e.Name.LocalName == "Text")?.Value;
-            if (!string.IsNullOrWhiteSpace(text)) return text.Trim();
+            return text is { Length: > 0 } ? text.Trim() : null;
         }
-        catch { /* ignorar */ }
-        return null;
+        catch
+        {
+            return null;
+        }
     }
 }

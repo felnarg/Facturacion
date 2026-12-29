@@ -208,8 +208,8 @@ public sealed class SaleCompletedDocumentServiceTests
             await context.SaveChangesAsync();
 
             var inicio = DateTime.UtcNow.Date;
-            var factura = new NumeracionDocumento("SETP", 1, 100000, inicio, inicio.AddYears(1), TipoDocumento.FacturaElectronica, "RES-FE", tenantId);
-            var pos = new NumeracionDocumento("POS", 1, 100000, inicio, inicio.AddYears(1), TipoDocumento.DocumentoEquivalentePos, "RES-POS", tenantId);
+            var factura = new NumeracionDocumento("SETP", 1, 100000, inicio, inicio.AddYears(1), TipoDocumento.FacturaElectronica, "RES-FE", tenantId, "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c");
+            var pos = new NumeracionDocumento("POS", 1, 100000, inicio, inicio.AddYears(1), TipoDocumento.DocumentoEquivalentePos, "RES-POS", tenantId, "fc8eac422eba16e22ffd8c6f94b3f40a6e38162c");
             factura.AssignTenant(tenantId);
             pos.AssignTenant(tenantId);
             context.NumeracionesDocumentos.AddRange(factura, pos);

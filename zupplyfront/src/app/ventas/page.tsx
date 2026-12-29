@@ -608,6 +608,10 @@ export default function VentasPage() {
               {electronicDocument ? (
                 <p>
                   Documento {electronicDocument.requestedDocumentType || documentType}: {electronicDocument.numeroDocumento} · Estado {electronicDocument.estado}
+                  {" "}
+                  <a className="text-zinc-900 underline" href={`/documentos/${electronicDocument.id}/tirilla`}>
+                    Imprimir tirilla
+                  </a>
                 </p>
               ) : (
                 <p>Generando documento electrónico...</p>

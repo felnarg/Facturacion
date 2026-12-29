@@ -7,6 +7,9 @@ using FacturacionElectronica.Infrastructure.Data;
 using FacturacionElectronica.Infrastructure.EventBus;
 using FacturacionElectronica.Infrastructure.Repositories;
 using FacturacionElectronica.Infrastructure.Services;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using FacturacionElectronica.Application.Validation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +17,8 @@ var builder = WebApplication.CreateBuilder(args);
 RequiredSecrets.ValidateApi(builder.Configuration, builder.Environment, requireCertificateEncryption: true);
 
 builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<IssueNoteRequestValidator>();
+builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -33,11 +38,17 @@ builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<INumeracionDocumentoRepository, NumeracionDocumentoRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ISaleCompletedDocumentService, SaleCompletedDocumentService>();
+builder.Services.AddScoped<IDocumentEmissionService, DocumentEmissionService>();
 builder.Services.AddHostedService<SaleCompletedConsumer>();
+builder.Services.AddHostedService<FacturacionElectronica.Infrastructure.Workers.ContingencyRetryWorker>();
 
 builder.Services.AddScoped<IXmlGeneratorService, XmlGeneratorService>();
 builder.Services.AddScoped<IFirmaDigitalService, FirmaDigitalService>();
 builder.Services.AddScoped<IDianSoapService, DianSoapService>();
+builder.Services.AddScoped<ICertificateMaterializer, CertificateMaterializer>();
+builder.Services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
+builder.Services.AddScoped<IAttachedDocumentService, AttachedDocumentService>();
+builder.Services.AddScoped<FacturacionElectronica.Application.Abstractions.IIntegrationEventPublisher, IntegrationEventPublisher>();
 
 builder.Services.AddHttpClient("DianSoap", client =>
 {
@@ -45,8 +56,7 @@ builder.Services.AddHttpClient("DianSoap", client =>
     client.Timeout = TimeSpan.FromSeconds(timeout);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
 {
-    AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate,
-    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
 });
 
 builder.Services.AddSingleton<IEventBus>(sp =>
