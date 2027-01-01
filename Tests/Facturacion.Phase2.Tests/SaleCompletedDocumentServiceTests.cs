@@ -18,7 +18,7 @@ public sealed class SaleCompletedDocumentServiceTests
     [Test]
     public async Task CreateFromSale_CreatesPosDocumentWithTaxesAndPaymentMeans()
     {
-        var fixture = await TestFixture.CreateAsync("9001234567");
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
         var sale = CreateSale("POS", DianPaymentCatalog.TarjetaDebito, includeHealthyTaxes: true);
 
         var document = await fixture.Service.CreateFromSaleAsync(sale);
@@ -43,7 +43,7 @@ public sealed class SaleCompletedDocumentServiceTests
     [Test]
     public async Task CreateFromSale_CreatesFevDocumentForIdentifiedCustomer()
     {
-        var fixture = await TestFixture.CreateAsync("9001234567");
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
         var sale = CreateSale("FEV", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false) with
         {
             Customer = new SaleCustomer(null, "NIT", "8001234567", "CLIENTE EMPRESARIAL SAS", "compras@clienteempresarial.com")
@@ -63,7 +63,7 @@ public sealed class SaleCompletedDocumentServiceTests
     [Test]
     public async Task CreateFromSale_IsIdempotentForSameTenantAndSale()
     {
-        var fixture = await TestFixture.CreateAsync("9001234567");
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
         var sale = CreateSale("POS", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false);
 
         var first = await fixture.Service.CreateFromSaleAsync(sale);
@@ -84,7 +84,7 @@ public sealed class SaleCompletedDocumentServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
 
-        var tenantA = await TestFixture.CreateAsync("9001234567", options);
+        var tenantA = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId, options);
         var sale = CreateSale("POS", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false);
         await tenantA.Service.CreateFromSaleAsync(sale);
 
@@ -93,7 +93,7 @@ public sealed class SaleCompletedDocumentServiceTests
         await using var tenantBDb = new ApplicationDbContext(options, tenantBContext);
         var visibleToB = await tenantBDb.DocumentosElectronicos.CountAsync();
         var leaked = await tenantBDb.DocumentosElectronicos.IgnoreQueryFilters()
-            .CountAsync(d => d.TenantId == "9001234567");
+            .CountAsync(d => d.TenantId == TenantDefaults.DefaultTenantId);
 
         Assert.Multiple(() =>
         {
@@ -132,7 +132,7 @@ public sealed class SaleCompletedDocumentServiceTests
                 }
             ])
         {
-            TenantId = "9001234567",
+            TenantId = TenantDefaults.DefaultTenantId,
             SucursalId = "001",
             RequestedDocumentType = documentType,
             Customer = SaleCustomer.ConsumidorFinal(),

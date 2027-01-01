@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FacturacionElectronica.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/emisor")]
 public class EmisorController : ControllerBase
 {
     private readonly IEmisorRepository _emisorRepository;

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FacturacionElectronica.API.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/seed")]
     public class SeedController : ControllerBase
     {
         private readonly ApplicationDbContext _context;

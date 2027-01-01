@@ -9,7 +9,10 @@ COPY ["Shared/Facturacion.Shared/Facturacion.Shared.csproj", "Shared/Facturacion
 RUN dotnet restore "ApiGateway/ApiGateway/ApiGateway.csproj"
 COPY . .
 WORKDIR /src/ApiGateway/ApiGateway
-RUN dotnet publish "ApiGateway.csproj" -c Release -o /app/publish
+
+FROM build AS publish
+WORKDIR /src/ApiGateway/ApiGateway
+RUN dotnet publish "ApiGateway.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app

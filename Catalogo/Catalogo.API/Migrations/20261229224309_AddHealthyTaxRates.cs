@@ -25,19 +25,9 @@ namespace Catalogo.API.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
-            migrationBuilder.UpdateData(
-                table: "Products",
-                keyColumn: "Id",
-                keyValue: new Guid("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
-                columns: new string[0],
-                values: new object[0]);
-
-            migrationBuilder.UpdateData(
-                table: "Products",
-                keyColumn: "Id",
-                keyValue: new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
-                columns: new string[0],
-                values: new object[0]);
+            // Las columnas nuevas ya tienen default 0m, igual que el seed de Product.
+            // Los UpdateData vacíos que generaba EF Core producían SQL inválido
+            // (UPDATE [Products] SET WHERE [Id] = ...) y se omiten a propósito.
         }
 
         /// <inheritdoc />

@@ -138,7 +138,7 @@ namespace Compras.API.Migrations
                             Email = "maria@distribuidoracentral.com",
                             Name = "Distribuidora Central",
                             Phone = "+57 300 111 2233",
-                            TenantId = "9001234567"
+                            TenantId = "901632266"
                         },
                         new
                         {
@@ -149,7 +149,7 @@ namespace Compras.API.Migrations
                             Email = "juan@proveedoresnorte.com",
                             Name = "Proveedores del Norte",
                             Phone = "+57 300 222 3344",
-                            TenantId = "9001234567"
+                            TenantId = "901632266"
                         },
                         new
                         {
@@ -160,7 +160,7 @@ namespace Compras.API.Migrations
                             Email = "luisa@alimentos-premium.com",
                             Name = "Alimentos Premium",
                             Phone = "+57 300 333 4455",
-                            TenantId = "9001234567"
+                            TenantId = "901632266"
                         });
                 });
 #pragma warning restore 612, 618

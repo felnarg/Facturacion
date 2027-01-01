@@ -54,7 +54,16 @@ public sealed class RbacSeeder
 
         if (existingSuperAdmin is not null)
         {
-            _logger.LogInformation("Ya existe un usuario superadmin: {Email}", existingSuperAdmin.User.Email);
+            var superAdminUser = existingSuperAdmin.User
+                ?? await _dbContext.Users.IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(u => u.Id == existingSuperAdmin.UserId, cancellationToken);
+
+            if (superAdminUser is not null)
+            {
+                await AlignDefaultAdminTenantAsync(superAdminUser, cancellationToken);
+                _logger.LogInformation("Ya existe un usuario superadmin: {Email}", superAdminUser.Email);
+            }
+
             return;
         }
 
@@ -68,7 +77,8 @@ public sealed class RbacSeeder
 
         if (existingUser is not null)
         {
-            // Asignar rol superadmin al usuario existente
+            existingUser.AssignTenant(Facturacion.Shared.Tenant.TenantDefaults.DefaultTenantId);
+            existingUser.AssignSucursal(Facturacion.Shared.Tenant.TenantDefaults.DefaultSucursalId);
             var userRole = new UserRole(existingUser.Id, superAdminRole.Id);
             _dbContext.UserRoles.Add(userRole);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -95,6 +105,37 @@ public sealed class RbacSeeder
         _logger.LogInformation("  Password: {Password}", defaultPassword);
         _logger.LogInformation("  ¡IMPORTANTE: Cambia esta contraseña después del primer login!");
         _logger.LogInformation("═════════════════════════════════════════════════════════════");
+    }
+
+    private async Task AlignDefaultAdminTenantAsync(User adminUser, CancellationToken cancellationToken)
+    {
+        const string defaultEmail = "admin@zupply.com";
+        if (adminUser is not { Email: defaultEmail })
+        {
+            var defaultAdmin = await _dbContext.Users.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Email == defaultEmail, cancellationToken);
+            if (defaultAdmin is null)
+            {
+                return;
+            }
+
+            adminUser = defaultAdmin;
+        }
+
+        var expectedTenant = Facturacion.Shared.Tenant.TenantDefaults.DefaultTenantId;
+        if (adminUser.TenantId == expectedTenant
+            && adminUser.SucursalId == Facturacion.Shared.Tenant.TenantDefaults.DefaultSucursalId)
+        {
+            return;
+        }
+
+        adminUser.AssignTenant(expectedTenant);
+        adminUser.AssignSucursal(Facturacion.Shared.Tenant.TenantDefaults.DefaultSucursalId);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation(
+            "Tenant del administrador {Email} alineado a {TenantId}",
+            defaultEmail,
+            expectedTenant);
     }
 
     private static string ComputeHash(string input)
