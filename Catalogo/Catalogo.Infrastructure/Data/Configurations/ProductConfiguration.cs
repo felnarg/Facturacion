@@ -35,7 +35,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(product => product.SalePercentage)
             .HasColumnType("decimal(5,2)")
-            .HasDefaultValue(30m)
+            .ValueGeneratedNever()
             .IsRequired();
 
         builder.Property(product => product.ConsumptionTaxPercentage)
@@ -45,17 +45,17 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(product => product.WholesaleSalePercentage)
             .HasColumnType("decimal(5,2)")
-            .HasDefaultValue(25m)
+            .ValueGeneratedNever()
             .IsRequired();
 
         builder.Property(product => product.SpecialSalePercentage)
             .HasColumnType("decimal(5,2)")
-            .HasDefaultValue(20m)
+            .ValueGeneratedNever()
             .IsRequired();
 
         builder.Property(product => product.Iva)
             .HasColumnType("decimal(5,2)")
-            .HasDefaultValue(19m)
+            .ValueGeneratedNever()
             .IsRequired();
 
         builder.Property(product => product.IbuaPercentage)

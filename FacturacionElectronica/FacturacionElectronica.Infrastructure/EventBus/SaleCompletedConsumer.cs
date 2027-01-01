@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Facturacion.Shared.Tenant;
 using FacturacionElectronica.Application.Services;
 using Microsoft.Extensions.Configuration;
@@ -29,7 +30,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var userName = _configuration["RabbitMQ:UserName"];
         var password = _configuration["RabbitMQ:Password"];
@@ -49,7 +50,11 @@ public sealed class SaleCompletedConsumer : BackgroundService
             DispatchConsumersAsync = true
         };
 
-        _connection = factory.CreateConnection();
+        _connection = await RabbitMqConsumerReliability.ConnectWithRetryAsync(
+            factory,
+            _logger,
+            stoppingToken,
+            "facturacion-electronica-consumer");
         _channel = _connection.CreateModel();
         _channel.ExchangeDeclare(exchange, ExchangeType.Topic, durable: true);
         _channel.QueueDeclare(queue, durable: true, exclusive: false, autoDelete: false);
@@ -75,12 +80,11 @@ public sealed class SaleCompletedConsumer : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando sale.completed en Facturación Electrónica");
-                _channel.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                RabbitMqConsumerReliability.HandleFailure(_channel, args, queue, _logger, ex);
             }
         };
 
         _channel.BasicConsume(queue, autoAck: false, consumer: consumer);
-        return Task.CompletedTask;
     }
 
     public override void Dispose()

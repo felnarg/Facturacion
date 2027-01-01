@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Catalogo.Domain.Repositories;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,7 +30,7 @@ public sealed class SalePercentageEventsConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var factory = new ConnectionFactory
         {
@@ -41,7 +42,11 @@ public sealed class SalePercentageEventsConsumer : BackgroundService
             DispatchConsumersAsync = true
         };
 
-        _connection = factory.CreateConnection();
+        _connection = await RabbitMqConsumerReliability.ConnectWithRetryAsync(
+            factory,
+            _logger,
+            stoppingToken,
+            "catalogo-consumer");
         _channel = _connection.CreateModel();
 
         _channel.ExchangeDeclare(_options.Exchange, ExchangeType.Topic, durable: true);
@@ -59,12 +64,11 @@ public sealed class SalePercentageEventsConsumer : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando product.salepercentage.updated");
-                _channel.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                RabbitMqConsumerReliability.HandleFailure(_channel, args, _options.Queue, _logger, ex);
             }
         };
 
         _channel.BasicConsume(_options.Queue, autoAck: false, consumer: consumer);
-        return Task.CompletedTask;
     }
 
     private async Task HandleMessageAsync(byte[] body, CancellationToken cancellationToken)

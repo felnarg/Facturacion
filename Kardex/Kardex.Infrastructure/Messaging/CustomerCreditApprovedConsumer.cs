@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Facturacion.Shared.Tenant;
 using Kardex.Domain.Entities;
 using Kardex.Domain.Enums;
@@ -31,7 +32,7 @@ public sealed class CustomerCreditApprovedConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var factory = new ConnectionFactory
         {
@@ -43,7 +44,11 @@ public sealed class CustomerCreditApprovedConsumer : BackgroundService
             DispatchConsumersAsync = true
         };
 
-        _connection = factory.CreateConnection();
+        _connection = await RabbitMqConsumerReliability.ConnectWithRetryAsync(
+            factory,
+            _logger,
+            stoppingToken,
+            "kardex-credit-account-consumer");
         _channel = _connection.CreateModel();
 
         var queueName = $"{_options.Queue}.credit-accounts";
@@ -92,12 +97,19 @@ public sealed class CustomerCreditApprovedConsumer : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando customer.credit.approved");
-                _channel?.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                if (_channel is not null)
+                {
+                    RabbitMqConsumerReliability.HandleFailure(
+                        _channel,
+                        args,
+                        $"{_options.Queue}.credit-accounts",
+                        _logger,
+                        ex);
+                }
             }
         };
 
         _channel.BasicConsume(queueName, autoAck: false, consumer: consumer);
-        return Task.CompletedTask;
     }
 
     public override void Dispose()

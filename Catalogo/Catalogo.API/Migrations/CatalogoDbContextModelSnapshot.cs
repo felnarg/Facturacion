@@ -55,9 +55,7 @@ namespace Catalogo.API.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Iva")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(19m);
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -68,14 +66,10 @@ namespace Catalogo.API.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("SalePercentage")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(30m);
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("SpecialSalePercentage")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(20m);
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<int>("SupplierProductCode")
                         .HasColumnType("int");
@@ -89,9 +83,7 @@ namespace Catalogo.API.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("WholesaleSalePercentage")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(25m);
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
 
