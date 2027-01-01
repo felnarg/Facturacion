@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
@@ -98,6 +99,7 @@ export default function DocumentosPage() {
                 <th className="px-4 py-3">Número</th>
                 <th className="px-4 py-3">Tipo</th>
                 <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3">Fecha</th>
                 <th className="px-4 py-3">CUFE/CUDE</th>
                 <th className="px-4 py-3">Acciones</th>
               </tr>
@@ -108,6 +110,7 @@ export default function DocumentosPage() {
                   <td className="px-4 py-3 font-medium text-zinc-900">{doc.numeroDocumento}</td>
                   <td className="px-4 py-3">{TIPO[doc.tipoDocumento] ?? doc.tipoDocumento}</td>
                   <td className="px-4 py-3">{ESTADO[doc.estado] ?? doc.estado}</td>
+                  <td className="px-4 py-3 text-zinc-800">{formatColombiaDateTime(doc.fechaEmision)}</td>
                   <td className="max-w-xs truncate px-4 py-3 text-xs text-zinc-600">{doc.cufe || "—"}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
@@ -169,7 +172,7 @@ export default function DocumentosPage() {
               ))}
               {documentos.length === 0 && (
                 <tr>
-                  <td className="px-4 py-6 text-zinc-600" colSpan={5}>
+                  <td className="px-4 py-6 text-zinc-600" colSpan={6}>
                     No hay documentos electrónicos para este tenant.
                   </td>
                 </tr>

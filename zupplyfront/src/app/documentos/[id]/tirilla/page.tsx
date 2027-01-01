@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { apiRequest } from "@/lib/api";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 
@@ -85,7 +86,7 @@ export default function TirillaPage() {
             <p className="text-center">NIT {receipt.emisorNit}</p>
             <p className="text-center">{receipt.tipoDocumento}</p>
             <p className="text-center font-semibold">{receipt.numeroDocumento}</p>
-            <p>Fecha: {new Date(receipt.fechaEmision).toLocaleString("es-CO")}</p>
+            <p>Fecha: {formatColombiaDateTime(receipt.fechaEmision)}</p>
             <p>Cliente: {receipt.clienteNombre}</p>
             <p>ID: {receipt.clienteIdentificacion}</p>
             <p>Res: {receipt.resolucion}</p>

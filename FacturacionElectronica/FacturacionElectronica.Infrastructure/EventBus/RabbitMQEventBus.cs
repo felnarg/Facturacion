@@ -11,17 +11,25 @@ namespace FacturacionElectronica.Infrastructure.EventBus
     {
         void Publish(string eventName, object eventData);
         void Subscribe(string eventName, Action<string> handler);
+        bool IsConsuming { get; }
         void Dispose();
     }
 
     public class RabbitMQEventBus : IEventBus, IDisposable
     {
-        private readonly IConnection _connection;
-        private readonly IModel _channel;
+        private readonly string _hostName;
+        private readonly string _userName;
+        private readonly string _password;
         private readonly string _exchangeName;
         private readonly string _queueName;
         private readonly Dictionary<string, List<Action<string>>> _handlers = new();
         private readonly ITenantContext? _tenantContext;
+        private readonly object _sync = new();
+        private readonly Lazy<IConnection> _connection;
+        private IModel? _publishChannel;
+        private IModel? _consumeChannel;
+        private bool _consuming;
+        private bool _disposed;
 
         public RabbitMQEventBus(
             string hostName,
@@ -31,47 +39,98 @@ namespace FacturacionElectronica.Infrastructure.EventBus
             string queueName,
             ITenantContext? tenantContext = null)
         {
+            _hostName = hostName;
+            _userName = userName;
+            _password = password;
             _exchangeName = exchangeName;
             _queueName = queueName;
             _tenantContext = tenantContext;
+            _connection = new Lazy<IConnection>(CreateConnection);
+        }
 
-            var factory = new ConnectionFactory
+        public bool IsConsuming => _consuming;
+
+        public void Publish(string eventName, object eventData)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            var payload = _tenantContext is null ? eventData : EventTenantEnricher.Enrich(eventData, _tenantContext);
+            var message = JsonSerializer.Serialize(payload, payload.GetType());
+            var body = Encoding.UTF8.GetBytes(message);
+
+            lock (_sync)
             {
-                HostName = hostName,
-                UserName = userName,
-                Password = password,
-                // Para este bus usamos consumidor síncrono (EventingBasicConsumer),
-                // por lo que no debemos habilitar el modo async en la fábrica.
-                DispatchConsumersAsync = false
-            };
+                EnsurePublishChannel();
+                _publishChannel!.BasicPublish(
+                    exchange: _exchangeName,
+                    routingKey: eventName,
+                    basicProperties: null,
+                    body: body);
+            }
+        }
 
-            _connection = factory.CreateConnection();
-            _channel = _connection.CreateModel();
+        public void Subscribe(string eventName, Action<string> handler)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
-            // Declarar exchange
-            _channel.ExchangeDeclare(
+            if (eventName is not { Length: > 0 } || handler is null)
+            {
+                throw new ArgumentException("La suscripción requiere un evento y un handler válidos.");
+            }
+
+            lock (_sync)
+            {
+                if (!_handlers.ContainsKey(eventName))
+                {
+                    _handlers[eventName] = new List<Action<string>>();
+                }
+
+                _handlers[eventName].Add(handler);
+                EnsureConsumerStarted();
+            }
+        }
+
+        private void EnsurePublishChannel()
+        {
+            if (_publishChannel is { IsOpen: true })
+            {
+                return;
+            }
+
+            _publishChannel = _connection.Value.CreateModel();
+            _publishChannel.ExchangeDeclare(
                 exchange: _exchangeName,
                 type: ExchangeType.Topic,
                 durable: true,
                 autoDelete: false);
+        }
 
-            // Declarar queue
-            _channel.QueueDeclare(
+        private void EnsureConsumerStarted()
+        {
+            if (_consuming)
+            {
+                return;
+            }
+
+            _consumeChannel = _connection.Value.CreateModel();
+            _consumeChannel.ExchangeDeclare(
+                exchange: _exchangeName,
+                type: ExchangeType.Topic,
+                durable: true,
+                autoDelete: false);
+            _consumeChannel.QueueDeclare(
                 queue: _queueName,
                 durable: true,
                 exclusive: false,
                 autoDelete: false,
                 arguments: null);
-
-            // Bind queue to exchange
-            _channel.QueueBind(
+            _consumeChannel.QueueBind(
                 queue: _queueName,
                 exchange: _exchangeName,
-                routingKey: "#"); // Recibir todos los eventos
+                routingKey: "#");
 
-            // Configurar consumidor
-            var consumer = new EventingBasicConsumer(_channel);
-            consumer.Received += (model, ea) =>
+            var consumer = new EventingBasicConsumer(_consumeChannel);
+            consumer.Received += (_, ea) =>
             {
                 var body = ea.Body.ToArray();
                 var message = Encoding.UTF8.GetString(body);
@@ -79,36 +138,15 @@ namespace FacturacionElectronica.Infrastructure.EventBus
 
                 ProcessEvent(eventName, message);
 
-                _channel.BasicAck(ea.DeliveryTag, multiple: false);
+                _consumeChannel.BasicAck(ea.DeliveryTag, multiple: false);
             };
 
-            _channel.BasicConsume(
+            _consumeChannel.BasicConsume(
                 queue: _queueName,
                 autoAck: false,
                 consumer: consumer);
-        }
 
-        public void Publish(string eventName, object eventData)
-        {
-            var payload = _tenantContext is null ? eventData : EventTenantEnricher.Enrich(eventData, _tenantContext);
-            var message = JsonSerializer.Serialize(payload, payload.GetType());
-            var body = Encoding.UTF8.GetBytes(message);
-
-            _channel.BasicPublish(
-                exchange: _exchangeName,
-                routingKey: eventName,
-                basicProperties: null,
-                body: body);
-        }
-
-        public void Subscribe(string eventName, Action<string> handler)
-        {
-            if (!_handlers.ContainsKey(eventName))
-            {
-                _handlers[eventName] = new List<Action<string>>();
-            }
-
-            _handlers[eventName].Add(handler);
+            _consuming = true;
         }
 
         private void ProcessEvent(string eventName, string message)
@@ -123,19 +161,45 @@ namespace FacturacionElectronica.Infrastructure.EventBus
                     }
                     catch (Exception ex)
                     {
-                        // Log error
                         Console.WriteLine($"Error processing event {eventName}: {ex.Message}");
                     }
                 }
             }
         }
 
+        private IConnection CreateConnection()
+        {
+            var factory = new ConnectionFactory
+            {
+                HostName = _hostName,
+                UserName = _userName,
+                Password = _password,
+                DispatchConsumersAsync = false
+            };
+
+            return factory.CreateConnection();
+        }
+
         public void Dispose()
         {
-            _channel?.Close();
-            _connection?.Close();
-            _channel?.Dispose();
-            _connection?.Dispose();
+            if (_disposed)
+            {
+                return;
+            }
+
+            _consumeChannel?.Close();
+            _publishChannel?.Close();
+            _consumeChannel?.Dispose();
+            _publishChannel?.Dispose();
+
+            if (_connection.IsValueCreated)
+            {
+                _connection.Value.Close();
+                _connection.Value.Dispose();
+            }
+
+            _consuming = false;
+            _disposed = true;
         }
     }
 }
