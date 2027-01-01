@@ -36,6 +36,7 @@ type Receipt = {
   totalImpuestos: number;
   total: number;
   lineas: Line[];
+  pagos?: { metodoPago: string; valor: number }[];
 };
 
 export default function TirillaPage() {
@@ -111,6 +112,17 @@ export default function TirillaPage() {
             <p>Subtotal: {receipt.subtotal.toFixed(2)}</p>
             <p>Impuestos: {receipt.totalImpuestos.toFixed(2)}</p>
             <p className="font-bold">Total: {receipt.total.toFixed(2)}</p>
+            {(receipt.pagos ?? []).length > 0 && (
+              <>
+                <hr className="my-2 border-black" />
+                <p className="font-semibold">Pagos</p>
+                {(receipt.pagos ?? []).map((pago, index) => (
+                  <p key={index}>
+                    {pago.metodoPago}: {pago.valor.toFixed(2)}
+                  </p>
+                ))}
+              </>
+            )}
             <p className="mt-2 break-all text-[10px]">CUFE/CUDE: {receipt.cufeCude}</p>
             {qrSvg && <div className="mt-2 flex justify-center" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
             <p className="mt-2 text-center text-[10px]">Representación gráfica DIAN</p>

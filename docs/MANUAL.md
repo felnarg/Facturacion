@@ -74,7 +74,7 @@ La burbuja de tickets permanece abajo a la derecha, salvo al imprimir la tirilla
 2. El menú hamburguesa se abre o se cierra.
 3. El foco pasa a la opción de la ruta actual, o a la primera opción.
 
-`Alt+Tab`, `Alt+Flecha izquierda` y otros atajos del sistema **no** abren el menú. Solo cuenta el toque aislado de Alt: se detecta al soltar la tecla si no hubo otra tecla durante la pulsación.
+`Alt+Tab`, `Alt+Flecha izquierda`, `Alt+V` y otros atajos del sistema **no** abren el menú. Solo cuenta el toque aislado de Alt: se detecta al soltar la tecla si no hubo otra tecla durante la pulsación.
 
 ### 2.3 Moverse dentro del menú
 
@@ -95,6 +95,7 @@ La opción resaltada tiene un borde de alto contraste.
 | --- | --- |
 | `?` | Abre el modal **Atajos de teclado**, si no estás escribiendo en un campo |
 | `/` | Enfoca el buscador principal de la pantalla, si existe |
+| `Alt + V` | En `/ventas`, abre la lista de productos de la venta actual |
 | Tab / Mayús+Tab | Recorre campos y botones |
 | Enter | Envía formularios y confirma búsquedas |
 | Esc | Cierra menú, modal, ayuda o panel de ticket |
@@ -237,18 +238,22 @@ Ruta: `/ventas`.
 
 1. `/ventas` emite siempre **Factura Electrónica de Venta (FEV)**. No hay selector de tipo de documento.
 2. Si no escribes identificación, la venta se asocia a consumidor final `CC 222222222222`, nombre `CONSUMIDOR FINAL` y correo `consumidorfinal@example.com`.
-3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT sin dígito de verificación. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial). Si no existe, aparece un aviso y el carrito se conserva.
-4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**.
-5. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
-6. La tarifa de la venta es **Detal** por defecto. Si eliges o cargas un cliente Mayor o Especial, o cambias el tipo de venta, el módulo completo cambia de color y muestra un banner de supervisión.
-7. Pulsa **Registrar venta**. Se abre el modal de cobro con resumen, método de pago y la sección **Bolsas para empacar la compra (generan INCB)**.
-8. En pagos de contado, confirma el valor recibido. El sistema calcula la devuelta. El total de cobro se redondea hacia arriba al múltiplo de 50.
-9. Zupply registra la venta y genera la FEV.
+3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT sin dígito de verificación. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial) y el foco pasa al campo **Producto**. Si no existe, aparece un aviso y el carrito se conserva.
+4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**. Al elegir un cliente, el foco también pasa a **Producto**. El tipo de documento del cliente se toma de su ficha; consumidor final usa CC.
+5. **Tipo de venta** es de solo lectura: lo dicta la ficha del cliente (`Mayor` o `Especial`) y, si no hay coincidencia, queda en `Detal`.
+6. Busca el producto (Enter). La cantidad queda en `1` y el campo se enfoca; si escribes un dígito, reemplaza ese `1` sin borrar. Enter o Tab agrega la línea. La lista muestra primero el producto más reciente. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
+7. `Alt + V` abre el listado de la venta. Flechas, Inicio y Fin recorren las filas; Enter edita la cantidad; `0` o Supr quita el ítem; Esc cancela la edición y un segundo Esc cierra el modal.
+8. La tarifa de la venta es **Detal** por defecto. Si cargas un cliente Mayor o Especial, el módulo completo cambia de color y muestra un banner de supervisión.
+9. Pulsa **Registrar venta**. Se abre un solo modal de cobro con cliente, tarifa, ítems, subtotal, impuestos, bolsas, total, métodos de pago, valor cubierto y faltante o cambio.
+10. Las bolsas de ese modal siempre se entregan para empacar y generan INCB, salvo exención. Las bolsas del carrito siguen como mercancía.
+11. Con **+** puedes partir el pago en varios métodos. Cada fila extra nace con el faltante y se puede quitar con **×**. Si hay cualquier línea a crédito, el cliente debe estar identificado. Kardex solo carga la porción a crédito.
+12. Confirma con Enter o **Confirmar**. Zupply registra la venta, genera la FEV y la tirilla muestra el desglose de pagos.
 
-### 7.2 Contado frente a crédito
+### 7.2 Contado, crédito y pago mixto
 
-- Contado: después del modal de cobro se pide el valor recibido.
-- Crédito: exige identificación del cliente y no pide efectivo.
+- Contado: el cajero indica el valor recibido; si hay efectivo de más, el modal muestra el cambio.
+- Crédito: exige identificación del cliente.
+- Mixto: por ejemplo efectivo + crédito o tarjeta + efectivo. El total cubierto debe alcanzar el total de la venta.
 
 ### 7.3 Tarifa Detal, Mayor y Especial
 
@@ -258,7 +263,7 @@ Ruta: `/ventas`.
 | Mayor | Superficie ámbar y borde naranja | `MODO VENTA AL POR MAYOR — VISIBLE PARA SUPERVISIÓN` |
 | Especial | Superficie rosa y borde carmesí | `MODO VENTA ESPECIAL — VISIBLE PARA SUPERVISIÓN` |
 
-Un cliente sin marca Mayor o Especial se atiende como Detal.
+Un cliente sin marca Mayor o Especial se atiende como Detal. El cajero no cambia la tarifa a mano: el campo **Tipo de venta** solo muestra el valor derivado de la ficha.
 
 ### 7.4 Bolsas plásticas: mercancía frente a empaque
 
@@ -269,11 +274,11 @@ Un cliente sin marca Mayor o Especial se atiende como Detal.
 | Bolsa de empaque con precio mayor a `$0` | Precio + IVA | `$73` × cantidad, discriminado aparte |
 | Bolsa exenta Art. 512-16 (reutilizable ANLA o biodegradable certificada) | Según precio | `$0` |
 
-El INCB de empaque solo aplica si hay al menos un producto distinto de bolsa en la venta y el emisor es responsable de IVA. En `/catalogo` se marca **Exenta de INCB**. Inventario descuenta stock y deja `SaleOut` en ambos usos.
+El INCB de empaque solo aplica si hay al menos un producto distinto de bolsa en la venta y el emisor es responsable de IVA. En `/catalogo` se marca **Exenta de INCB**. Inventario descuenta stock y deja `SaleOut` en ambos usos. En **Registrar venta** ya no hay casilla para cambiar el uso: las bolsas de ese modal son siempre de empaque.
 
 ### 7.5 FEV en caja y POS en el backend
 
-`/ventas` siempre envía FEV. El backend conserva soporte POS para otros consumidores o tenants que lo necesiten. FEV y POS de contado admiten consumidor final `222222222222`. El cliente identificado solo es obligatorio en venta a crédito.
+`/ventas` siempre envía FEV. El backend conserva soporte POS para otros consumidores o tenants que lo necesiten. FEV y POS de contado admiten consumidor final `222222222222`. El cliente identificado es obligatorio cuando cualquier línea de pago es crédito. La tirilla de 80 mm lista cada medio y su valor.
 
 Si el cliente pide factura a su nombre para costos, gastos o IVA descontable, hay que capturar su identificación real. Una FEV a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
 

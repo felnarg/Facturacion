@@ -15,11 +15,34 @@ import {
   SMALL_BAG_BARCODE,
 } from "@/lib/plasticBags";
 import {
-  isSupervisedSale,
   saleTypeFromCustomerTier,
   supervisorBanner,
   type SaleType,
 } from "@/lib/saleTier";
+import {
+  canConfirmPayments,
+  changeAmount,
+  coveredAmount,
+  nextPaymentLine,
+  remainingAmount,
+  toSalePayments,
+  type PaymentLine,
+  type PaymentMethod,
+} from "@/lib/splitPayments";
+import {
+  applyDraftQuantity,
+  beginSaleItemEdit,
+  cancelSaleItemEdit,
+  clampSaleItemsSelection,
+  createSaleItemsListState,
+  moveSaleItemsSelection,
+  newestFirstItems,
+  openSaleItemsList,
+  replaceDefaultQuantityOnDigit,
+  rescaleSaleItemTotal,
+  saleTypeLabel,
+  type SaleItemsListState,
+} from "@/lib/ventasCart";
 
 type Product = {
   id: string;
@@ -137,16 +160,17 @@ export default function VentasPage() {
 
   const [productName, setProductName] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [isDefaultQuantity, setIsDefaultQuantity] = useState(false);
   const [unitValue, setUnitValue] = useState(0);
   const [total, setTotal] = useState(0);
-  const [saleType, setSaleType] = useState<SaleType>("detal");
-  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'credito' | 'datafono' | 'tarjeta_credito' | 'transferencia' | 'nequi' | 'daviplata'>('efectivo');
+  const [paymentLines, setPaymentLines] = useState<PaymentLine[]>([
+    { id: "pay-1", method: "efectivo", amount: "" },
+  ]);
   const [incbRate, setIncbRate] = useState(DEFAULT_INCB_RATE);
   const [ibuaLowRate, setIbuaLowRate] = useState(DEFAULT_IBUA_LOW);
   const [ibuaHighRate, setIbuaHighRate] = useState(DEFAULT_IBUA_HIGH);
   const [smallBagQty, setSmallBagQty] = useState("0");
   const [largeBagQty, setLargeBagQty] = useState("0");
-  const [bagsAreForPacking, setBagsAreForPacking] = useState(true);
   const [issuerIsIvaResponsible, setIssuerIsIvaResponsible] = useState(true);
   const [smallBag, setSmallBag] = useState<Product | null>(null);
   const [largeBag, setLargeBag] = useState<Product | null>(null);
@@ -162,26 +186,34 @@ export default function VentasPage() {
   const [customerLookupNotice, setCustomerLookupNotice] = useState("");
   const [electronicDocument, setElectronicDocument] = useState<ElectronicDocument | null>(null);
   const [lastSaleId, setLastSaleId] = useState<string | null>(null);
-  const [amountTendered, setAmountTendered] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-
   const [products, setProducts] = useState<Product[]>([]);
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isSaleItemsModalOpen, setIsSaleItemsModalOpen] = useState(false);
+  const [saleItemsList, setSaleItemsList] = useState<SaleItemsListState>(createSaleItemsListState);
   const [productSearch, setProductSearch] = useState("");
   const [selectedProductIndex, setSelectedProductIndex] = useState(-1);
 
   const [error, setError] = useState("");
+  const saleType: SaleType = saleTypeFromCustomerTier(selectedCustomer?.priceTier);
 
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const productInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const paymentInputRef = useRef<HTMLInputElement>(null);
   const identificationInputRef = useRef<HTMLInputElement>(null);
   const customerInputRef = useRef<HTMLInputElement>(null);
   const customerSearchInputRef = useRef<HTMLInputElement>(null);
   const checkoutConfirmRef = useRef<HTMLButtonElement>(null);
+  const saleItemsModalRef = useRef<HTMLDivElement>(null);
+  const saleItemRowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const saleItemQtyRef = useRef<HTMLInputElement>(null);
+  const saleItemsListRef = useRef(saleItemsList);
+  const itemsRef = useRef(items);
+  const openSaleItemsModalRef = useRef<() => void>(() => {});
+  const closeSaleItemsModalRef = useRef<() => void>(() => {});
+  saleItemsListRef.current = saleItemsList;
+  itemsRef.current = items;
 
   useModalKeyboard({
     isOpen: isProductModalOpen,
@@ -208,13 +240,6 @@ export default function VentasPage() {
     returnFocusRef: productInputRef,
   });
 
-  useModalKeyboard({
-    isOpen: isPaymentModalOpen,
-    onClose: () => {
-      setIsPaymentModalOpen(false);
-    },
-    returnFocusRef: productInputRef,
-  });
 
   useEffect(() => {
     if (isProductModalOpen) {
@@ -235,12 +260,6 @@ export default function VentasPage() {
       setTimeout(() => checkoutConfirmRef.current?.focus(), 0);
     }
   }, [isCheckoutModalOpen]);
-
-  useEffect(() => {
-    if (isPaymentModalOpen) {
-      setTimeout(() => paymentInputRef.current?.focus(), 0);
-    }
-  }, [isPaymentModalOpen]);
 
   useEffect(() => {
     if (!selectedProduct) {
@@ -269,24 +288,37 @@ export default function VentasPage() {
     }
   };
 
+  const focusProductField = () => {
+    setTimeout(() => productInputRef.current?.focus(), 0);
+  };
+
+  const focusQuantityField = () => {
+    setTimeout(() => {
+      const input = quantityInputRef.current;
+      input?.focus();
+      input?.select();
+    }, 0);
+  };
+
   const applyCustomer = (customer: Customer) => {
     setSelectedCustomer(customer);
     setCustomerName(customer.name);
     setCustomerEmail(customer.email);
     setIdentificationType(customer.identificationType);
     setIdentificationNumber(normalizeIdentification(customer.identificationNumber));
-    setSaleType(saleTypeFromCustomerTier(customer.priceTier));
     setCustomerLookupNotice(`Cliente ${customer.name} · tarifa ${saleTypeFromCustomerTier(customer.priceTier).toUpperCase()}`);
     setIsCustomerModalOpen(false);
     setSelectedCustomerIndex(-1);
+    focusProductField();
   };
 
   const handleSelectProduct = (product: Product) => {
     setSelectedProduct(product);
     setProductName(product.name);
     setQuantity("1");
+    setIsDefaultQuantity(true);
     setIsProductModalOpen(false);
-    setTimeout(() => quantityInputRef.current?.focus(), 0);
+    focusQuantityField();
   };
 
   const smallQty = Math.max(0, Number(smallBagQty) || 0);
@@ -299,7 +331,7 @@ export default function VentasPage() {
         quantity: smallQty,
         ivaRate: smallBag.iva ?? 19,
         incbRate,
-        isPackagingBag: bagsAreForPacking,
+        isPackagingBag: true,
         isIncbExempt: Boolean(smallBag.isIncbExempt),
         issuerIsIvaResponsible,
         saleHasNonBagProduct,
@@ -311,7 +343,7 @@ export default function VentasPage() {
         quantity: largeQty,
         ivaRate: largeBag.iva ?? 19,
         incbRate,
-        isPackagingBag: bagsAreForPacking,
+        isPackagingBag: true,
         isIncbExempt: Boolean(largeBag.isIncbExempt),
         issuerIsIvaResponsible,
         saleHasNonBagProduct,
@@ -323,9 +355,19 @@ export default function VentasPage() {
   const grandTotal = itemsTotal + bagsTotal;
   const taxesTotal = roundMoney(grandTotal - itemsSubtotal - (smallBag ? smallBag.price * smallQty : 0) - (largeBag ? largeBag.price * largeQty : 0));
 
-  const roundToNearest50 = (value: number) => Math.ceil(value / 50) * 50;
-  const roundedTotal = roundToNearest50(grandTotal);
+  const paidTotal = coveredAmount(paymentLines);
+  const missingTotal = remainingAmount(grandTotal, paymentLines);
+  const cashChange = changeAmount(grandTotal, paymentLines);
   const banner = supervisorBanner(saleType);
+
+  useEffect(() => {
+    if (!isCheckoutModalOpen) {
+      return;
+    }
+    setPaymentLines((prev) =>
+      prev.length === 1 ? [{ ...prev[0], amount: grandTotal.toFixed(2) }] : prev
+    );
+  }, [grandTotal, isCheckoutModalOpen]);
   const moduleClass = saleType === "mayor"
     ? "sales-module sales-module-mayor"
     : saleType === "especial"
@@ -388,18 +430,32 @@ export default function VentasPage() {
 
     setProductName("");
     setQuantity("");
-    setAmountTendered("");
+    setIsDefaultQuantity(false);
     setSelectedProduct(null);
     setUnitValue(0);
     setTotal(0);
     setTimeout(() => productInputRef.current?.focus(), 0);
   };
 
-  const handleQuantityKeyDown = (e: React.KeyboardEvent) => {
+  const handleQuantityKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const overwritten = replaceDefaultQuantityOnDigit(isDefaultQuantity, e.key);
+    if (overwritten !== null) {
+      e.preventDefault();
+      setQuantity(overwritten);
+      setIsDefaultQuantity(false);
+      return;
+    }
+
     if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
       addItem();
     }
+  };
+
+  const clearMatchedCustomer = () => {
+    setSelectedCustomer(null);
+    setCustomerName("");
+    setCustomerEmail("");
   };
 
   const lookupCustomerByIdentification = async () => {
@@ -407,8 +463,7 @@ export default function VentasPage() {
     setCustomerLookupNotice("");
     setError("");
     if (!normalized) {
-      setSelectedCustomer(null);
-      setSaleType("detal");
+      clearMatchedCustomer();
       setCustomerLookupNotice("Sin identificación: la venta queda a consumidor final 222222222222 y tarifa Detal.");
       return;
     }
@@ -421,8 +476,7 @@ export default function VentasPage() {
       );
       applyCustomer(customer);
     } catch {
-      setSelectedCustomer(null);
-      setSaleType("detal");
+      clearMatchedCustomer();
       setCustomerLookupNotice(`No se encontró un cliente con identificación exacta ${normalized}. El carrito se conserva.`);
     }
   };
@@ -441,38 +495,26 @@ export default function VentasPage() {
       isPackagingBag: false,
     }));
     if (smallBag && smallQty > 0) {
-      payload.push({ productId: smallBag.id, quantity: smallQty, discount: 0, isPackagingBag: bagsAreForPacking });
+      payload.push({ productId: smallBag.id, quantity: smallQty, discount: 0, isPackagingBag: true });
     }
     if (largeBag && largeQty > 0) {
-      payload.push({ productId: largeBag.id, quantity: largeQty, discount: 0, isPackagingBag: bagsAreForPacking });
+      payload.push({ productId: largeBag.id, quantity: largeQty, discount: 0, isPackagingBag: true });
     }
     return payload;
-  }, [items, smallBag, largeBag, smallQty, largeQty, bagsAreForPacking]);
+  }, [items, smallBag, largeBag, smallQty, largeQty]);
 
   const handleCreateSale = () => {
     if (items.length === 0) return;
     setError("");
+    setPaymentLines([{ id: "pay-1", method: "efectivo", amount: grandTotal.toFixed(2) }]);
     setIsCheckoutModalOpen(true);
   };
 
-  const confirmCheckout = () => {
-    setError("");
-    if (paymentMethod === "credito") {
-      if (!identificationNumber.trim() || identificationNumber.trim() === "222222222222") {
+  const confirmSale = async () => {
+    if (!canConfirmPayments(grandTotal, paymentLines, identificationNumber)) {
+      if (paymentLines.some((line) => line.method === "credito")) {
         setError("Debes ingresar la identificación (CC/NIT) para venta a crédito.");
-        return;
       }
-      setIsCheckoutModalOpen(false);
-      void confirmSale(true);
-      return;
-    }
-
-    setIsCheckoutModalOpen(false);
-    setIsPaymentModalOpen(true);
-  };
-
-  const confirmSale = async (skipPaymentValidation = false) => {
-    if (!skipPaymentValidation && Number(amountTendered) < roundedTotal) {
       return;
     }
     setError("");
@@ -483,13 +525,14 @@ export default function VentasPage() {
           method: "POST",
           body: JSON.stringify({
             items: saleItemsPayload,
-            paymentMethod,
-            paymentMeans: paymentMethod === "datafono" ? "tarjeta_debito" : paymentMethod,
-            paymentForm: paymentMethod === "credito" ? "2" : "1",
+            paymentMethod: paymentLines[0]?.method === "datafono" ? "tarjeta_debito" : paymentLines[0]?.method ?? "efectivo",
+            paymentMeans: paymentLines[0]?.method === "datafono" ? "tarjeta_debito" : paymentLines[0]?.method ?? "efectivo",
+            paymentForm: paymentLines.some((line) => line.method === "credito") ? "2" : "1",
+            payments: toSalePayments(paymentLines),
             totalAmount: grandTotal,
             requestedDocumentType: REQUESTED_DOCUMENT_TYPE,
             saleType,
-            plasticBagCount: bagsAreForPacking ? bagCount : 0,
+            plasticBagCount: bagCount,
             clienteId: selectedCustomer?.id ?? null,
             customerIdentificationType: identificationNumber.trim() ? identificationType : "CC",
             customerIdentification: identificationNumber.trim() || "222222222222",
@@ -503,21 +546,17 @@ export default function VentasPage() {
       setElectronicDocument(null);
       await pollElectronicDocument(sale.id);
       setItems([]);
-      setIsPaymentModalOpen(false);
       setIsCheckoutModalOpen(false);
-      setAmountTendered("");
+      setPaymentLines([{ id: "pay-1", method: "efectivo", amount: "" }]);
       setIdentificationNumber("");
       setCustomerName("");
       setCustomerEmail("");
       setSelectedCustomer(null);
       setSmallBagQty("0");
       setLargeBagQty("0");
-      setBagsAreForPacking(true);
-      setSaleType("detal");
       setCustomerLookupNotice("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error creando venta");
-      setIsPaymentModalOpen(false);
     }
   };
 
@@ -547,6 +586,184 @@ export default function VentasPage() {
     setCustomers(data);
   };
 
+  const displayedItems = newestFirstItems(items);
+  const anyBlockingModalOpen =
+    isProductModalOpen || isCustomerModalOpen || isCheckoutModalOpen;
+
+  const closeSaleItemsModal = () => {
+    setIsSaleItemsModalOpen(false);
+    setSaleItemsList(createSaleItemsListState());
+    focusProductField();
+  };
+
+  const openSaleItemsModal = () => {
+    if (anyBlockingModalOpen) {
+      return;
+    }
+    setSaleItemsList(openSaleItemsList(items.length));
+    setIsSaleItemsModalOpen(true);
+  };
+  openSaleItemsModalRef.current = openSaleItemsModal;
+  closeSaleItemsModalRef.current = closeSaleItemsModal;
+
+  const updateCartItemQuantity = (originalIndex: number, nextQuantity: number) => {
+    setItems((prev) =>
+      prev.map((item, index) =>
+        index === originalIndex
+          ? { ...item, quantity: nextQuantity, total: rescaleSaleItemTotal(item, nextQuantity) }
+          : item
+      )
+    );
+  };
+
+  const removeCartItem = (originalIndex: number) => {
+    setItems((prev) => {
+      const next = prev.filter((_, index) => index !== originalIndex);
+      setSaleItemsList((list) => ({
+        ...cancelSaleItemEdit(list),
+        selectedIndex: clampSaleItemsSelection(list.selectedIndex, next.length),
+      }));
+      return next;
+    });
+  };
+
+  const commitSaleItemEdit = () => {
+    const currentItems = itemsRef.current;
+    const listState = saleItemsListRef.current;
+    const displayed = newestFirstItems(currentItems);
+    const selected = displayed[listState.selectedIndex];
+    if (!selected) {
+      setSaleItemsList(cancelSaleItemEdit(listState));
+      return;
+    }
+
+    const result = applyDraftQuantity(listState.draftQuantity);
+    if (result.action === "invalid") {
+      return;
+    }
+
+    if (result.action === "remove") {
+      removeCartItem(selected.originalIndex);
+      return;
+    }
+
+    updateCartItemQuantity(selected.originalIndex, result.quantity);
+    setSaleItemsList(cancelSaleItemEdit(listState));
+  };
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        (event.key.toLowerCase() === "v" || event.code === "KeyV")
+      ) {
+        event.preventDefault();
+        if (isSaleItemsModalOpen) {
+          return;
+        }
+        openSaleItemsModalRef.current();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSaleItemsModalOpen]);
+
+  useEffect(() => {
+    if (!isSaleItemsModalOpen) {
+      return;
+    }
+
+    setTimeout(() => saleItemsModalRef.current?.focus(), 0);
+
+    function onKeyDown(event: KeyboardEvent) {
+      const listState = saleItemsListRef.current;
+      const currentItems = itemsRef.current;
+      const displayed = newestFirstItems(currentItems);
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (listState.editing) {
+          setSaleItemsList(cancelSaleItemEdit(listState));
+          setTimeout(() => saleItemsModalRef.current?.focus(), 0);
+          return;
+        }
+        closeSaleItemsModalRef.current();
+        return;
+      }
+
+      if (listState.editing) {
+        if (event.key === "Delete" && event.target !== saleItemQtyRef.current) {
+          event.preventDefault();
+          const selected = displayed[listState.selectedIndex];
+          if (selected) {
+            removeCartItem(selected.originalIndex);
+          }
+        }
+        return;
+      }
+
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        setSaleItemsList((prev) => moveSaleItemsSelection(prev, event.key, currentItems.length));
+        return;
+      }
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const selected = displayed[listState.selectedIndex];
+        if (selected) {
+          setSaleItemsList(beginSaleItemEdit(listState, selected.item.quantity));
+        }
+        return;
+      }
+
+      if (event.key === "Delete") {
+        event.preventDefault();
+        const selected = displayed[listState.selectedIndex];
+        if (selected) {
+          removeCartItem(selected.originalIndex);
+        }
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [isSaleItemsModalOpen]);
+
+  useEffect(() => {
+    if (!isSaleItemsModalOpen || saleItemsList.editing) {
+      return;
+    }
+    saleItemRowRefs.current[saleItemsList.selectedIndex]?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [isSaleItemsModalOpen, saleItemsList.editing, saleItemsList.selectedIndex]);
+
+  useEffect(() => {
+    if (!isSaleItemsModalOpen || !saleItemsList.editing) {
+      return;
+    }
+    setTimeout(() => {
+      saleItemQtyRef.current?.focus();
+      saleItemQtyRef.current?.select();
+    }, 0);
+  }, [isSaleItemsModalOpen, saleItemsList.editing, saleItemsList.selectedIndex]);
+
+  useEffect(() => {
+    if (!isSaleItemsModalOpen) {
+      return;
+    }
+    setSaleItemsList((prev) => ({
+      ...prev,
+      selectedIndex: clampSaleItemsSelection(prev.selectedIndex, items.length),
+      editing: items.length === 0 ? false : prev.editing,
+    }));
+  }, [isSaleItemsModalOpen, items.length]);
+
   return (
     <Protected module="ventas">
       <div className={`space-y-6 relative ${moduleClass}`}>
@@ -573,17 +790,15 @@ export default function VentasPage() {
               <div className="grid w-full gap-4 md:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-500">
-                    Tipo Venta
+                    Tipo de venta
                   </label>
-                  <select
-                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-                    value={saleType}
-                    onChange={(e) => setSaleType(e.target.value as SaleType)}
+                  <div
+                    className={`sales-type-badge ${saleType === "mayor" ? "sales-type-badge-mayor" : saleType === "especial" ? "sales-type-badge-especial" : ""}`}
+                    aria-readonly="true"
+                    aria-label={`Tipo de venta ${saleTypeLabel(saleType)}`}
                   >
-                    <option value="detal">Detal</option>
-                    <option value="mayor">Mayor</option>
-                    <option value="especial">Especial</option>
-                  </select>
+                    {saleTypeLabel(saleType)}
+                  </div>
                 </div>
                 <div className="flex flex-col items-end justify-end">
                   <span className="text-xs font-medium uppercase text-slate-600 tracking-wider">Total Venta</span>
@@ -604,7 +819,18 @@ export default function VentasPage() {
                   className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                   placeholder="Cédula o NIT sin dígito de verificación (Enter)"
                   value={identificationNumber}
-                  onChange={(e) => setIdentificationNumber(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setIdentificationNumber(next);
+                    if (
+                      selectedCustomer &&
+                      normalizeIdentification(next) !==
+                        normalizeIdentification(selectedCustomer.identificationNumber)
+                    ) {
+                      clearMatchedCustomer();
+                      setCustomerLookupNotice("");
+                    }
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -635,11 +861,6 @@ export default function VentasPage() {
             {customerLookupNotice && (
               <p className="text-sm font-medium text-slate-800">{customerLookupNotice}</p>
             )}
-            <p className="text-xs text-zinc-600">
-              Enter en Identificación busca coincidencia exacta por CC o NIT, sin dígito de verificación.
-              Enter en Cliente abre el buscador. El tipo de documento del cliente se toma de su ficha; consumidor final usa CC.
-              Método de pago y bolsas se confirman al pulsar Registrar venta.
-            </p>
 
             <ResizableInputGroup
               columns={[
@@ -671,7 +892,11 @@ export default function VentasPage() {
                       type="number"
                       min="1"
                       value={quantity}
-                      onChange={(e) => setQuantity(e.target.value)}
+                      onChange={(e) => {
+                        setIsDefaultQuantity(false);
+                        setQuantity(e.target.value);
+                      }}
+                      onFocus={(e) => e.currentTarget.select()}
                       onKeyDown={handleQuantityKeyDown}
                     />
                   ),
@@ -717,8 +942,8 @@ export default function VentasPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {items.map((item, index) => (
-                  <tr key={`${item.productId}-${index}`}>
+                {displayedItems.map(({ item, originalIndex }) => (
+                  <tr key={`${item.productId}-${originalIndex}`}>
                     <td className="px-3 py-2 font-medium text-zinc-900">{item.productName || item.productId}</td>
                     <td className="px-3 py-2 font-medium text-zinc-900">{item.quantity}</td>
                     <td className="px-3 py-2 font-medium text-zinc-900">{item.unitValue?.toFixed(2)}</td>
@@ -852,9 +1077,10 @@ export default function VentasPage() {
                       setSelectedCustomerIndex((prev) =>
                         prev > 0 ? prev - 1 : customers.length - 1
                       );
-                    } else if (e.key === "Enter" && selectedCustomerIndex >= 0) {
+                    } else if (e.key === "Enter") {
                       e.preventDefault();
-                      const customer = customers[selectedCustomerIndex];
+                      const index = selectedCustomerIndex >= 0 ? selectedCustomerIndex : 0;
+                      const customer = customers[index];
                       if (customer) applyCustomer(customer);
                     }
                   }}
@@ -881,21 +1107,24 @@ export default function VentasPage() {
         {isCheckoutModalOpen && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
             <div
-              className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl ring-1 ring-zinc-900/5"
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-2xl ring-1 ring-zinc-900/5"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="checkout-title"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  confirmCheckout();
+                  void confirmSale();
                 }
               }}
             >
-              <h3 className="mb-4 text-lg font-bold text-zinc-900">Registrar venta</h3>
+              <h3 id="checkout-title" className="mb-4 text-lg font-bold text-zinc-900">Registrar venta</h3>
               <div className="space-y-3 text-sm text-zinc-800">
                 <p><span className="text-zinc-500">Cliente:</span> {customerName.trim() || "CONSUMIDOR FINAL"}</p>
                 <p>
                   <span className="text-zinc-500">Tarifa:</span>{" "}
-                  <span className={isSupervisedSale(saleType) ? "rounded bg-amber-200 px-2 py-0.5 font-bold uppercase text-amber-950" : "font-semibold uppercase"}>
-                    {saleType}
+                  <span className={`sales-type-badge inline-flex ${saleType === "mayor" ? "sales-type-badge-mayor" : saleType === "especial" ? "sales-type-badge-especial" : ""}`}>
+                    {saleTypeLabel(saleType)}
                   </span>
                 </p>
                 <p><span className="text-zinc-500">Ítems:</span> {items.length}</p>
@@ -903,36 +1132,11 @@ export default function VentasPage() {
                 <p><span className="text-zinc-500">Impuestos:</span> ${Math.max(0, taxesTotal).toLocaleString("es-CO", { minimumFractionDigits: 2 })}</p>
               </div>
 
-              <div className="mt-4">
-                <label className="mb-1 block text-sm font-medium text-zinc-700">Método de pago</label>
-                <select
-                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
-                >
-                  <option value="efectivo">Efectivo</option>
-                  <option value="credito">Crédito</option>
-                  <option value="datafono">Tarjeta débito / Datáfono</option>
-                  <option value="tarjeta_credito">Tarjeta crédito</option>
-                  <option value="transferencia">Transferencia</option>
-                  <option value="nequi">Nequi</option>
-                  <option value="daviplata">Daviplata</option>
-                </select>
-              </div>
-
               <div className="mt-4 rounded-md border border-zinc-200 p-3">
                 <p className="text-sm font-semibold text-zinc-900">Bolsas para empacar la compra (generan INCB)</p>
-                <label className="mt-2 flex items-center gap-2 text-sm text-zinc-800">
-                  <input
-                    type="checkbox"
-                    checked={bagsAreForPacking}
-                    onChange={(e) => setBagsAreForPacking(e.target.checked)}
-                  />
-                  Entregar estas bolsas para empacar la compra
-                </label>
                 <p className="mt-1 text-xs text-zinc-600">
-                  Si desmarcas la casilla, las bolsas se cobran como mercancía: precio + IVA y sin INCB.
-                  Las bolsas exentas Art. 512-16 no generan INCB.
+                  Las bolsas de este modal siempre se entregan para empacar. Aplican INCB según el Art. 512-15, salvo exención Art. 512-16.
+                  Las bolsas agregadas al carrito siguen siendo mercancía, sin INCB.
                 </p>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <div>
@@ -966,12 +1170,95 @@ export default function VentasPage() {
                 </div>
               </div>
 
-              <div className="mt-4 flex justify-between border-t border-zinc-100 pt-3">
-                <span className="font-medium text-zinc-700">Total</span>
-                <span className="text-xl font-bold text-zinc-900">
-                  ${grandTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium text-zinc-700">Método de pago</label>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    aria-label="Agregar método de pago"
+                    onClick={() => setPaymentLines((prev) => [...prev, nextPaymentLine(grandTotal, prev)])}
+                  >
+                    +
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {paymentLines.map((line, index) => (
+                    <div key={line.id} className="grid grid-cols-[1fr_7rem_auto] gap-2">
+                      <select
+                        className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                        value={line.method}
+                        onChange={(e) =>
+                          setPaymentLines((prev) =>
+                            prev.map((item) =>
+                              item.id === line.id ? { ...item, method: e.target.value as PaymentMethod } : item
+                            )
+                          )
+                        }
+                      >
+                        <option value="efectivo">Efectivo</option>
+                        <option value="credito">Crédito</option>
+                        <option value="datafono">Tarjeta débito / Datáfono</option>
+                        <option value="tarjeta_credito">Tarjeta crédito</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="nequi">Nequi</option>
+                        <option value="daviplata">Daviplata</option>
+                      </select>
+                      <input
+                        className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.amount}
+                        onChange={(e) =>
+                          setPaymentLines((prev) =>
+                            prev.map((item) => (item.id === line.id ? { ...item, amount: e.target.value } : item))
+                          )
+                        }
+                      />
+                      {index > 0 ? (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          aria-label="Quitar método de pago"
+                          onClick={() => setPaymentLines((prev) => prev.filter((item) => item.id !== line.id))}
+                        >
+                          ×
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
+
+              <div className="mt-4 space-y-1 border-t border-zinc-100 pt-3 text-sm text-zinc-800">
+                <div className="flex justify-between">
+                  <span>Total venta</span>
+                  <span className="font-bold text-zinc-900">
+                    ${grandTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Total cubierto</span>
+                  <span>${paidTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{cashChange > 0 ? "Cambio" : "Faltante"}</span>
+                  <span className={missingTotal > 0 ? "font-semibold text-rose-700" : "font-semibold text-emerald-700"}>
+                    ${(cashChange > 0 ? cashChange : missingTotal).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+
+              {paymentLines.some((line) => line.method === "credito") &&
+                (!identificationNumber.trim() || identificationNumber.trim() === "222222222222") && (
+                <p className="mt-2 text-sm font-medium text-rose-700">
+                  La venta a crédito requiere un cliente identificado (CC o NIT).
+                </p>
+              )}
+              {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
 
               <div className="mt-6 flex gap-3">
                 <button
@@ -984,7 +1271,10 @@ export default function VentasPage() {
                 <button
                   ref={checkoutConfirmRef}
                   type="button"
-                  onClick={confirmCheckout}
+                  onClick={() => {
+                    void confirmSale();
+                  }}
+                  disabled={!canConfirmPayments(grandTotal, paymentLines, identificationNumber)}
                   className="btn-primary w-full"
                 >
                   Confirmar
@@ -994,66 +1284,95 @@ export default function VentasPage() {
           </div>
         )}
 
-        {isPaymentModalOpen && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl ring-1 ring-zinc-900/5">
-              <h3 className="mb-4 text-lg font-bold text-zinc-900">
-                Confirmar Venta
-              </h3>
-
-              <div className="space-y-4">
-                <div className="flex justify-between border-b border-zinc-100 pb-2">
-                  <span className="text-zinc-500">Total a Pagar (Redondeado)</span>
-                  <span className="text-xl font-bold text-zinc-900">
-                    ${roundedTotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                  </span>
-                </div>
-
+        {isSaleItemsModalOpen && (
+          <div className="modal-backdrop" role="presentation">
+            <div
+              ref={saleItemsModalRef}
+              className="sales-items-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sale-items-title"
+              tabIndex={-1}
+            >
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-zinc-700">
-                    Paga con:
-                  </label>
-                  <input
-                    ref={paymentInputRef}
-                    className="w-full rounded-md border border-zinc-300 px-3 py-2 text-lg font-medium text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                    type="number"
-                    placeholder="Ingrese valor"
-                    value={amountTendered}
-                    onChange={(e) => setAmountTendered(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        if (Number(amountTendered) >= roundedTotal) {
-                          confirmSale();
-                        }
-                      }
-                    }}
-                  />
+                  <h3 id="sale-items-title" className="text-lg font-semibold text-slate-900">
+                    Productos de la venta
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Del más reciente al más antiguo. Flechas para moverte, Enter para editar, Esc para cerrar.
+                  </p>
                 </div>
-
-                <div className="flex justify-between border-t border-zinc-100 pt-3">
-                  <span className="text-zinc-500">Cambio / Devuelta</span>
-                  <span className={`text-xl font-bold ${(Number(amountTendered) - roundedTotal) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    ${(Number(amountTendered) - roundedTotal).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                  </span>
-                </div>
+                <button type="button" className="btn-secondary" onClick={closeSaleItemsModal}>
+                  Cerrar
+                </button>
               </div>
 
-              <div className="mt-6 flex gap-3">
-                <button
-                  onClick={() => setIsPaymentModalOpen(false)}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-500/20"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={() => {
-                    void confirmSale();
-                  }}
-                  disabled={Number(amountTendered) < roundedTotal}
-                  className={`w-full rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-zinc-900/20 ${Number(amountTendered) < roundedTotal ? 'bg-zinc-400 cursor-not-allowed' : 'bg-zinc-900 hover:bg-zinc-800'}`}
-                >
-                  Aceptar
-                </button>
+              <div className="sales-items-modal-list">
+                <div className="sales-items-row bg-zinc-50 text-xs font-semibold uppercase text-zinc-600">
+                  <span>Producto</span>
+                  <span>Cantidad</span>
+                  <span>Unitario</span>
+                  <span>Subtotal</span>
+                </div>
+                {displayedItems.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-sm text-zinc-600">
+                    No hay productos en la venta.
+                  </p>
+                ) : (
+                  displayedItems.map(({ item, originalIndex }, displayIndex) => {
+                    const active = displayIndex === saleItemsList.selectedIndex;
+                    const editing = active && saleItemsList.editing;
+                    return (
+                      <div
+                        key={`${item.productId}-${originalIndex}`}
+                        ref={(node) => {
+                          saleItemRowRefs.current[displayIndex] = node;
+                        }}
+                        className={`sales-items-row ${active ? "sales-items-row-active" : ""}`}
+                      >
+                        <span className="truncate font-medium">{item.productName || item.productId}</span>
+                        {editing ? (
+                          <input
+                            ref={saleItemQtyRef}
+                            className="sales-items-qty-input"
+                            inputMode="decimal"
+                            value={saleItemsList.draftQuantity}
+                            onChange={(e) =>
+                              setSaleItemsList((prev) => ({ ...prev, draftQuantity: e.target.value }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitSaleItemEdit();
+                                setTimeout(() => saleItemsModalRef.current?.focus(), 0);
+                              } else if (e.key === "Delete") {
+                                e.preventDefault();
+                                removeCartItem(originalIndex);
+                                setTimeout(() => saleItemsModalRef.current?.focus(), 0);
+                              } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                setSaleItemsList((prev) => cancelSaleItemEdit(prev));
+                                setTimeout(() => saleItemsModalRef.current?.focus(), 0);
+                              }
+                            }}
+                          />
+                        ) : (
+                          <span>{item.quantity}</span>
+                        )}
+                        <span>{item.unitValue.toFixed(2)}</span>
+                        <span>{item.total.toFixed(2)}</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between text-sm text-slate-800">
+                <span>{items.length} producto{items.length === 1 ? "" : "s"}</span>
+                <span className="text-base font-bold text-slate-900">
+                  Total ${grandTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
             </div>
           </div>

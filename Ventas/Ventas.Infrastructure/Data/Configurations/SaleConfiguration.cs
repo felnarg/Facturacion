@@ -76,5 +76,11 @@ public sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .HasForeignKey(item => item.SaleId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(sale => sale.Payments)
+            .WithOne()
+            .HasForeignKey(payment => payment.SaleId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

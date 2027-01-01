@@ -128,6 +128,11 @@ public sealed class PdfGeneratorService : IPdfGeneratorService
             Subtotal = documento.Items.Sum(i => i.ValorTotal.Valor),
             TotalImpuestos = documento.TotalImpuestos.Valor,
             Total = documento.Total.Valor,
+            Pagos = documento.Pagos.Select(pago => new ThermalReceiptPaymentDto
+            {
+                MetodoPago = pago.MetodoPago,
+                Valor = pago.Valor.Valor
+            }).ToList(),
             Lineas = documento.Items.OrderBy(i => i.Orden).Select(item => new ThermalReceiptLineDto
             {
                 Descripcion = item.Descripcion,

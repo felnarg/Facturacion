@@ -21,4 +21,5 @@ public sealed record SaleDto(
     decimal TotalDiscount,
     decimal TotalTaxes,
     decimal GrandTotal,
-    IReadOnlyList<SaleItemDto> Items);
+    IReadOnlyList<SaleItemDto> Items,
+    IReadOnlyList<SalePaymentDto>? Payments = null);

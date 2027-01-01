@@ -163,15 +163,29 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
                 "94"));
         }
 
-        var payment = saleCompleted.Payment ?? SalePayment.Cash();
-        var pago = new PagoDocumento(
-            payment.PaymentMeansName,
-            new ValorMonetario(saleCompleted.Totals?.GrandTotal ?? documento.Total.Valor),
-            fechaEmision,
-            saleCompleted.SaleId.ToString("N"),
-            documento.Id);
-        pago.AsignarMedioDian(payment.PaymentForm, payment.PaymentMeansCode);
-        documento.AgregarPago(pago);
+        var splits = saleCompleted.Payments is { Count: > 0 }
+            ? saleCompleted.Payments
+            :
+            [
+                new SalePaymentSplit(
+                    saleCompleted.Payment?.PaymentForm ?? DianPaymentCatalog.Contado,
+                    saleCompleted.Payment?.PaymentMeans ?? "efectivo",
+                    saleCompleted.Payment?.PaymentMeansCode ?? DianPaymentCatalog.Efectivo,
+                    saleCompleted.Payment?.PaymentMeansName ?? "Efectivo",
+                    saleCompleted.Totals?.GrandTotal ?? documento.Total.Valor)
+            ];
+
+        foreach (var split in splits)
+        {
+            var pago = new PagoDocumento(
+                split.PaymentMeansName,
+                new ValorMonetario(split.Amount),
+                fechaEmision,
+                saleCompleted.SaleId.ToString("N"),
+                documento.Id);
+            pago.AsignarMedioDian(split.PaymentForm, split.PaymentMeansCode);
+            documento.AgregarPago(pago);
+        }
 
         try
         {

@@ -9,6 +9,7 @@ public record SaleCompleted(Guid SaleId, IReadOnlyList<SaleItem> Items)
     public string RequestedDocumentType { get; init; } = "FEV";
     public SaleCustomer Customer { get; init; } = SaleCustomer.ConsumidorFinal();
     public SalePayment Payment { get; init; } = SalePayment.Cash();
+    public IReadOnlyList<SalePaymentSplit> Payments { get; init; } = [];
     public SaleTotals Totals { get; init; } = new(0, 0, 0, 0);
     public int PlasticBagCount { get; init; }
     public decimal PlasticBagTaxAmount { get; init; }
@@ -68,6 +69,13 @@ public record SalePayment(
         DianPaymentCatalog.Efectivo,
         "Efectivo");
 }
+
+public record SalePaymentSplit(
+    string PaymentForm,
+    string PaymentMeans,
+    string PaymentMeansCode,
+    string PaymentMeansName,
+    decimal Amount);
 
 public record SaleTotals(
     decimal Subtotal,

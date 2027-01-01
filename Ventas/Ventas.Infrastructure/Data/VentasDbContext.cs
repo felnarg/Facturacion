@@ -24,6 +24,7 @@ public sealed class VentasDbContext : DbContext
 
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
+    public DbSet<SalePayment> SalePayments => Set<SalePayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +33,8 @@ public sealed class VentasDbContext : DbContext
             sale.TenantId == CurrentTenantId && sale.SucursalId == CurrentSucursalId);
         modelBuilder.Entity<SaleItem>().HasQueryFilter(item =>
             item.TenantId == CurrentTenantId && item.SucursalId == CurrentSucursalId);
+        modelBuilder.Entity<SalePayment>().HasQueryFilter(payment =>
+            payment.TenantId == CurrentTenantId && payment.SucursalId == CurrentSucursalId);
         base.OnModelCreating(modelBuilder);
     }
 

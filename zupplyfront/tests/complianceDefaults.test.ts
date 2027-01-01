@@ -12,6 +12,22 @@ test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
   assert.equal(source.includes("222222222222"), true);
   assert.equal(/>\s*Buscar cliente\s*</.test(source), false);
   assert.equal(source.includes("Tipo identificación"), false);
+  assert.equal(source.includes("Tipo de venta"), true);
+  assert.equal(source.includes("sales-type-badge"), true);
+  assert.equal(source.includes("setSaleType"), false);
+  assert.equal(
+    source.includes(
+      "Enter en Identificación busca coincidencia exacta por CC o NIT, sin dígito de verificación."
+    ),
+    false
+  );
+  assert.equal(source.includes("Alt + V") || source.includes('event.code === "KeyV"'), true);
+  assert.equal(source.includes("newestFirstItems"), true);
+  assert.equal(source.includes("Entregar estas bolsas para empacar la compra"), false);
+  assert.equal(source.includes("isPaymentModalOpen"), false);
+  assert.equal(source.includes("Agregar método de pago"), true);
+  assert.equal(source.includes("payments: toSalePayments"), true);
+  assert.equal(source.includes("clearMatchedCustomer"), true);
 });
 
 test("catalogo captura volumen y azucar para IBUA 2027", async () => {
