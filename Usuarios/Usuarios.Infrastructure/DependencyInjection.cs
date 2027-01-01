@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
+        services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
         
         // JWT
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));

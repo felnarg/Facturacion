@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
 import { DevModeProvider } from "@/context/DevModeContext";
 import { DevModeToggle } from "@/components/DevModeToggle";
+import { SupportTicketBubble } from "@/components/SupportTicketBubble";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,6 +36,7 @@ export default function RootLayout({
           <DevModeToggle />
           <AuthProvider>
             <AppShell>{children}</AppShell>
+            <SupportTicketBubble />
           </AuthProvider>
         </DevModeProvider>
       </body>

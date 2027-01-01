@@ -4,9 +4,10 @@ import { ModuleCard } from "@/components/ModuleCard";
 import { Protected } from "@/components/Protected";
 import { useAuth } from "@/components/AuthProvider";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
+import { canReviewTickets } from "@/lib/supportTickets";
 
 export default function Home() {
-  const { isAuthenticated, canAccessModule } = useAuth();
+  const { isAuthenticated, canAccessModule, user } = useAuth();
 
   const cards = [
     {
@@ -65,6 +66,13 @@ export default function Home() {
       description: "Administración de usuarios IAM.",
       href: "/usuarios",
     },
+    {
+      key: "tickets",
+      module: "tickets",
+      title: "Tickets",
+      description: "Revisar y resolver problemas reportados por los usuarios.",
+      href: "/tickets",
+    },
   ];
 
   return (
@@ -87,7 +95,11 @@ export default function Home() {
       <Protected>
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards
-            .filter((card) => canAccessModule(card.module))
+            .filter((card) =>
+              card.module === "tickets"
+                ? canReviewTickets(user.roles)
+                : canAccessModule(card.module)
+            )
             .map((card) => (
               <ModuleCard
                 key={card.key}

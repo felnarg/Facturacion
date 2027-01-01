@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { ROLE_LABELS, type Role } from "@/lib/permissions";
+import { canReviewTickets } from "@/lib/supportTickets";
 
 type NavItem = {
   label: string;
@@ -23,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Kardex", href: "/kardex", module: "kardex" },
   { label: "Clientes", href: "/clientes", module: "clientes" },
   { label: "Usuarios", href: "/usuarios", module: "usuarios" },
+  { label: "Tickets", href: "/tickets" },
 ];
 
 type NavProps = {
@@ -33,9 +35,12 @@ export function Nav({ onNavigate }: NavProps) {
   const pathname = usePathname();
   const { isAuthenticated, logout, user, canAccessModule } = useAuth();
 
-  const visibleItems = NAV_ITEMS.filter((item) =>
-    item.module ? canAccessModule(item.module) : true
-  );
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.href === "/tickets") {
+      return isAuthenticated && canReviewTickets(user.roles);
+    }
+    return item.module ? canAccessModule(item.module) : true;
+  });
 
   return (
     <aside className="flex h-full w-full flex-col gap-6 border-r border-zinc-200 bg-white p-6">
