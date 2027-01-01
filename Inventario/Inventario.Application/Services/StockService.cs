@@ -34,12 +34,19 @@ public sealed class StockService : IStockService
             return Map(existing);
         }
 
-        // Create stock and movement - SaveChangesAsync ensures atomicity
         var stock = new Stock(productId);
-        var movement = new StockMovement(productId, StockMovementType.Creation, 0, null);
-        
+        var movement = new StockMovement(
+            productId,
+            StockMovementTypes.Adjustment,
+            "Product",
+            productId,
+            0,
+            0m,
+            0,
+            "Alta de producto en inventario");
+
         await _repository.AddStockWithMovementAsync(stock, movement, cancellationToken);
-        
+
         return Map(stock);
     }
 
@@ -51,9 +58,17 @@ public sealed class StockService : IStockService
             return null;
         }
 
-        // Update stock and add movement - SaveChangesAsync ensures atomicity
         stock.Increase(quantity);
-        var movement = new StockMovement(productId, StockMovementType.Purchase, quantity, referenceId);
+        var isPurchase = referenceId is { } purchaseId && purchaseId != Guid.Empty;
+        var movement = new StockMovement(
+            productId,
+            isPurchase ? StockMovementTypes.PurchaseIn : StockMovementTypes.Adjustment,
+            isPurchase ? "Purchase" : "Adjustment",
+            referenceId,
+            quantity,
+            0m,
+            stock.Quantity,
+            isPurchase ? "Entrada por compra recibida" : "Ajuste de aumento");
 
         await _repository.UpdateStockWithMovementAsync(stock, movement, cancellationToken);
         return Map(stock);
@@ -67,10 +82,18 @@ public sealed class StockService : IStockService
             return null;
         }
 
-        // Update stock and add movement - SaveChangesAsync ensures atomicity
         stock.Decrease(quantity);
-        var movement = new StockMovement(productId, StockMovementType.Sale, -quantity, referenceId);
-        
+        var isSale = referenceId is { } saleId && saleId != Guid.Empty;
+        var movement = new StockMovement(
+            productId,
+            isSale ? StockMovementTypes.SaleOut : StockMovementTypes.Adjustment,
+            isSale ? "Sale" : "Adjustment",
+            referenceId,
+            -quantity,
+            0m,
+            stock.Quantity,
+            isSale ? "Salida por venta" : "Ajuste de disminución");
+
         await _repository.UpdateStockWithMovementAsync(stock, movement, cancellationToken);
         return Map(stock);
     }
@@ -85,18 +108,46 @@ public sealed class StockService : IStockService
 
         var previousQuantity = stock.Quantity;
         var diff = quantity - previousQuantity;
-        
+
         if (diff == 0)
         {
             return Map(stock);
         }
 
-        // Update stock and add movement - SaveChangesAsync ensures atomicity
         stock.SetQuantity(quantity);
-        var movement = new StockMovement(productId, StockMovementType.Adjustment, diff, null);
+        var movement = new StockMovement(
+            productId,
+            StockMovementTypes.Adjustment,
+            "Adjustment",
+            null,
+            diff,
+            0m,
+            stock.Quantity,
+            "Ajuste de cantidad");
 
         await _repository.UpdateStockWithMovementAsync(stock, movement, cancellationToken);
         return Map(stock);
+    }
+
+    public async Task<IReadOnlyList<StockMovementDto>> GetMovementsAsync(
+        Guid? productId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var movements = await _repository.GetMovementsAsync(productId, fromUtc, toUtc, limit, cancellationToken);
+        return movements.Select(movement => new StockMovementDto(
+            movement.Id,
+            movement.ProductId,
+            movement.MovementType,
+            movement.ReferenceType,
+            movement.ReferenceId,
+            movement.QuantityDelta,
+            movement.UnitCost,
+            movement.BalanceAfter,
+            movement.Notes,
+            movement.CreatedAtUtc)).ToList();
     }
 
     private static StockDto Map(Stock stock)

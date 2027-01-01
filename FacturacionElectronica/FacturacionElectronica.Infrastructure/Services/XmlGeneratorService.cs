@@ -269,11 +269,26 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
         sb.AppendLine("      <cac:PartyTaxScheme>");
         sb.AppendLine($"        <cbc:RegistrationName>{EscapeXml(esConsumidorFinal ? "Consumidor Final" : cliente.RazonSocial)}</cbc:RegistrationName>");
         sb.AppendLine($"""        <cbc:CompanyID schemeAgencyID="195" schemeAgencyName="CO, DIAN" schemeID="{schemeId}" schemeName="{schemeName}">{cliente.Codigo}</cbc:CompanyID>""");
-        sb.AppendLine($"        <cbc:TaxLevelCode listName=\"48\">{(esConsumidorFinal ? "R-99-PN" : taxLevel)}</cbc:TaxLevelCode>");
+        if (esConsumidorFinal)
+        {
+            sb.AppendLine("        <cbc:TaxLevelCode listName=\"No aplica\">R-99-PN</cbc:TaxLevelCode>");
+        }
+        else
+        {
+            sb.AppendLine($"        <cbc:TaxLevelCode listName=\"48\">{taxLevel}</cbc:TaxLevelCode>");
+        }
         sb.AppendLine(GenerarRegistrationAddress(cliente.Direccion, cliente.CodigoDepartamento));
         sb.AppendLine("        <cac:TaxScheme>");
-        sb.AppendLine("          <cbc:ID>01</cbc:ID>");
-        sb.AppendLine("          <cbc:Name>IVA</cbc:Name>");
+        if (esConsumidorFinal)
+        {
+            sb.AppendLine("          <cbc:ID>ZZ</cbc:ID>");
+            sb.AppendLine("          <cbc:Name>No aplica</cbc:Name>");
+        }
+        else
+        {
+            sb.AppendLine("          <cbc:ID>01</cbc:ID>");
+            sb.AppendLine("          <cbc:Name>IVA</cbc:Name>");
+        }
         sb.AppendLine("        </cac:TaxScheme>");
         sb.AppendLine("      </cac:PartyTaxScheme>");
         if (!esConsumidorFinal)
@@ -318,7 +333,7 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
         sb.AppendLine($"""      <cbc:TaxableAmount currencyID="COP">{DianHashCalculator.FormatAmount(grupo.Base)}</cbc:TaxableAmount>""");
         sb.AppendLine($"""      <cbc:TaxAmount currencyID="COP">{DianHashCalculator.FormatAmount(grupo.Valor)}</cbc:TaxAmount>""");
         sb.AppendLine("      <cac:TaxCategory>");
-        sb.AppendLine($"        <cbc:Percent>{DianHashCalculator.FormatAmount(grupo.Porcentaje)}</cbc:Percent>");
+        sb.AppendLine(GenerarTarifaCategoria(grupo, "        "));
         sb.AppendLine("        <cac:TaxScheme>");
         sb.AppendLine($"          <cbc:ID>{grupo.Codigo}</cbc:ID>");
         sb.AppendLine($"          <cbc:Name>{EscapeXml(grupo.Nombre)}</cbc:Name>");
@@ -370,7 +385,18 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
             sb.AppendLine($"""        <cbc:TaxableAmount currencyID="COP">{DianHashCalculator.FormatAmount(grupo.Sum(x => x.BaseGravable.Valor))}</cbc:TaxableAmount>""");
             sb.AppendLine($"""        <cbc:TaxAmount currencyID="COP">{DianHashCalculator.FormatAmount(grupo.Sum(x => x.Valor.Valor))}</cbc:TaxAmount>""");
             sb.AppendLine("        <cac:TaxCategory>");
-            sb.AppendLine($"          <cbc:Percent>{DianHashCalculator.FormatAmount(first.Porcentaje)}</cbc:Percent>");
+            sb.AppendLine(GenerarTarifaCategoria(
+                new TaxGroup(
+                    grupo.Key,
+                    first.NombreTributo,
+                    first.Porcentaje,
+                    grupo.Sum(x => x.BaseGravable.Valor),
+                    grupo.Sum(x => x.Valor.Valor),
+                    first.PerUnitAmount,
+                    first.BaseUnitMeasure,
+                    first.UnitCode,
+                    first.EsTarifaNominal()),
+                "          "));
             sb.AppendLine("          <cac:TaxScheme>");
             sb.AppendLine($"            <cbc:ID>{grupo.Key}</cbc:ID>");
             sb.AppendLine($"            <cbc:Name>{EscapeXml(first.NombreTributo)}</cbc:Name>");
@@ -403,7 +429,31 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
                 g.First().NombreTributo,
                 g.First().Porcentaje,
                 g.Sum(x => x.BaseGravable.Valor),
-                g.Sum(x => x.Valor.Valor)));
+                g.Sum(x => x.Valor.Valor),
+                g.First().PerUnitAmount,
+                g.First().BaseUnitMeasure,
+                g.First().UnitCode,
+                g.First().EsTarifaNominal()));
+    }
+
+    private static string GenerarTarifaCategoria(TaxGroup grupo, string indent)
+    {
+        if (grupo.EsNominal || grupo.Codigo is DianTaxCodes.Ibua or DianTaxCodes.IncBolsas)
+        {
+            var unitCode = string.IsNullOrWhiteSpace(grupo.UnitCode)
+                ? (grupo.Codigo == DianTaxCodes.Ibua ? "MLT" : "94")
+                : grupo.UnitCode;
+            var measure = grupo.BaseUnitMeasure > 0
+                ? grupo.BaseUnitMeasure
+                : (grupo.Codigo == DianTaxCodes.Ibua ? 100m : 1m);
+            var perUnit = grupo.PerUnitAmount > 0 ? grupo.PerUnitAmount : grupo.Porcentaje;
+            return $"""
+{indent}<cbc:BaseUnitMeasure unitCode="{EscapeXml(unitCode)}">{DianHashCalculator.FormatAmount(measure)}</cbc:BaseUnitMeasure>
+{indent}<cbc:PerUnitAmount currencyID="COP">{DianHashCalculator.FormatAmount(perUnit)}</cbc:PerUnitAmount>
+""";
+        }
+
+        return $"{indent}<cbc:Percent>{DianHashCalculator.FormatAmount(grupo.Porcentaje)}</cbc:Percent>";
     }
 
     private static string GenerarDireccion(string wrapper, Domain.ValueObjects.Direccion direccion, string deptCode)
@@ -495,5 +545,14 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
         string.IsNullOrWhiteSpace(s) ? string.Empty
         : s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    private sealed record TaxGroup(string Codigo, string Nombre, decimal Porcentaje, decimal Base, decimal Valor);
+    private sealed record TaxGroup(
+        string Codigo,
+        string Nombre,
+        decimal Porcentaje,
+        decimal Base,
+        decimal Valor,
+        decimal PerUnitAmount = 0m,
+        decimal BaseUnitMeasure = 0m,
+        string? UnitCode = null,
+        bool EsNominal = false);
 }

@@ -39,6 +39,9 @@ public sealed class XmlAndSignatureTests
             Assert.That(xml, Does.Contain("<cbc:ID>22</cbc:ID>"));
             Assert.That(xml, Does.Contain("<cbc:ID>34</cbc:ID>"));
             Assert.That(xml, Does.Contain("<cbc:ID>35</cbc:ID>"));
+            Assert.That(xml, Does.Contain("unitCode=\"MLT\""));
+            Assert.That(xml, Does.Contain("unitCode=\"94\""));
+            Assert.That(xml, Does.Contain("cbc:PerUnitAmount"));
             Assert.That(xml, Does.Contain("cac:PaymentMeans"));
             Assert.That(xml, Does.Contain("cac:LegalMonetaryTotal"));
             Assert.That(doc.Descendants().Any(e => e.Name.LocalName == "InvoiceLine"), Is.True);
@@ -141,6 +144,37 @@ public sealed class XmlAndSignatureTests
                 Throws.TypeOf<CertificateException>());
         });
     }
+
+    [Test]
+    public async Task GenerateInvoiceXml_ConsumidorFinalUsesNoAplicaTaxScheme()
+    {
+        var fixture = DocumentFixture.Create(TipoDocumento.FacturaElectronica, "SETP2");
+        var consumidor = new Cliente(
+            "222222222222",
+            "CONSUMIDOR FINAL",
+            TipoPersona.PersonaNatural,
+            TipoResponsabilidadFiscal.NoResponsableIVA,
+            new Direccion("No informada", "SN", "Bogotá", "Bogotá D.C.", "Colombia"),
+            new InformacionContacto("0000000000", "consumidorfinal@example.com"));
+
+        var xml = await new XmlGeneratorService().GenerarXmlUbl21Async(new XmlGenerationRequest
+        {
+            Documento = fixture.Documento,
+            Emisor = fixture.Emisor,
+            Cliente = consumidor,
+            Numeracion = fixture.Numeracion,
+            AmbientePruebas = true
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(xml, Does.Contain("schemeName=\"13\""));
+            Assert.That(xml, Does.Contain("<cbc:AdditionalAccountID>2</cbc:AdditionalAccountID>"));
+            Assert.That(xml, Does.Contain("listName=\"No aplica\">R-99-PN</cbc:TaxLevelCode>"));
+            Assert.That(xml, Does.Contain("<cbc:ID>ZZ</cbc:ID>"));
+            Assert.That(xml, Does.Contain("<cbc:Name>No aplica</cbc:Name>"));
+        });
+    }
 }
 
 internal sealed class PassthroughProtector : ISecretProtector
@@ -189,8 +223,10 @@ internal sealed class DocumentFixture
         documento.AgregarItem(item);
         AddTax(documento, item.Id, TipoImpuesto.IVA, 19, "01", "IVA", 190);
         AddTax(documento, item.Id, TipoImpuesto.INC, 8, "04", "INC", 80);
-        AddTax(documento, item.Id, TipoImpuesto.INCB, 0, "22", "INCB", 73);
-        AddTax(documento, item.Id, TipoImpuesto.IBUA, 10, "34", "IBUA", 100);
+        documento.AgregarImpuesto(ImpuestoDocumento.CrearConValor(
+            TipoImpuesto.INCB, 0, new ValorMonetario(1), new ValorMonetario(73), "22", "INCB", documento.Id, item.Id, 73m, 1m, "94"));
+        documento.AgregarImpuesto(ImpuestoDocumento.CrearConValor(
+            TipoImpuesto.IBUA, 0, new ValorMonetario(350), new ValorMonetario(255.50m), "34", "IBUA", documento.Id, item.Id, 73m, 100m, "MLT"));
         AddTax(documento, item.Id, TipoImpuesto.ICUI, 15, "35", "ICUI", 150);
         var pago = new PagoDocumento("Efectivo", new ValorMonetario(documento.Total.Valor), documento.FechaEmision, "REF1", documento.Id);
         pago.AsignarMedioDian("1", "10");

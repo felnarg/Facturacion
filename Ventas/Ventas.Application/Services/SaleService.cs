@@ -78,8 +78,13 @@ public sealed class SaleService : ISaleService
                 product.Iva,
                 product.ConsumptionTaxPercentage,
                 product.IbuaPercentage,
-                product.IcuiPercentage);
+                product.IcuiPercentage,
+                product.VolumeMl,
+                product.SugarGramsPer100Ml,
+                ResolveIbuaLowRate(),
+                ResolveIbuaHighRate());
 
+            var ibuaTax = calculation.Taxes.FirstOrDefault(tax => tax.Code == DianTaxCodes.Ibua);
             calculatedItems.Add((
                 new DomainSaleItem(
                     product.Id,
@@ -93,18 +98,18 @@ public sealed class SaleService : ISaleService
                     AmountOf(calculation, DianTaxCodes.Iva),
                     product.ConsumptionTaxPercentage,
                     AmountOf(calculation, DianTaxCodes.Inc),
-                    product.IbuaPercentage,
-                    AmountOf(calculation, DianTaxCodes.Ibua),
+                    ibuaTax?.Rate ?? 0m,
+                    ibuaTax?.Amount ?? 0m,
                     product.IcuiPercentage,
                     AmountOf(calculation, DianTaxCodes.Icui),
                     calculation.TotalTaxes,
-                    calculation.LineTotal),
+                    calculation.LineTotal,
+                    product.VolumeMl,
+                    product.SugarGramsPer100Ml),
                 calculation));
         }
 
-        var bagRate = _taxOptions.IncbTarifaPorBolsa > 0
-            ? _taxOptions.IncbTarifaPorBolsa
-            : ColombianTaxCalculator.DefaultIncbRatePerBag;
+        var bagRate = ResolveIncbRate();
         var bagTax = ColombianTaxCalculator.CalculatePlasticBagTax(request.PlasticBagCount, bagRate);
         var totals = ColombianTaxCalculator.Aggregate(calculatedItems.Select(item => item.Calculation), bagTax.Amount);
 
@@ -116,7 +121,7 @@ public sealed class SaleService : ISaleService
         var sale = new Sale(
             calculatedItems.Select(item => item.Item),
             customer,
-            request.RequestedDocumentType ?? "POS",
+            request.RequestedDocumentType ?? "FEV",
             paymentForm,
             paymentMeans,
             paymentMeansCode,
@@ -149,6 +154,15 @@ public sealed class SaleService : ISaleService
         return Map(sale);
     }
 
+    public TaxConfigDto GetTaxConfig()
+    {
+        return new TaxConfigDto(
+            ResolveIncbRate(),
+            _taxOptions.UvtValue > 0 ? _taxOptions.UvtValue : ColombianTaxCalculator.DefaultUvtValue,
+            ResolveIbuaLowRate(),
+            ResolveIbuaHighRate());
+    }
+
     private static SaleCustomerInfo ResolveCustomer(CreateSaleRequest request)
     {
         if (request is not { CustomerIdentification: { Length: > 0 } })
@@ -177,6 +191,8 @@ public sealed class SaleService : ISaleService
                 Subtotal = item.Subtotal,
                 TotalTaxes = item.TotalTaxes,
                 LineTotal = item.LineTotal,
+                VolumeMl = item.VolumeMl,
+                SugarGramsPer100Ml = item.SugarGramsPer100Ml,
                 Taxes = BuildTaxes(item)
             }).ToList())
         {
@@ -212,9 +228,14 @@ public sealed class SaleService : ISaleService
             taxes.Add(new SaleItemTax(DianTaxCodes.Inc, DianTaxCodes.IncNombre, item.IncRate, item.Subtotal, item.IncAmount));
         }
 
-        if (item.IbuaAmount > 0 || item.IbuaRate > 0)
+        if (item.IbuaAmount > 0)
         {
-            taxes.Add(new SaleItemTax(DianTaxCodes.Ibua, DianTaxCodes.IbuaNombre, item.IbuaRate, item.Subtotal, item.IbuaAmount));
+            taxes.Add(new SaleItemTax(DianTaxCodes.Ibua, DianTaxCodes.IbuaNombre, item.IbuaRate, item.VolumeMl * item.Quantity, item.IbuaAmount)
+            {
+                PerUnitAmount = item.IbuaRate,
+                BaseUnitMeasure = ColombianTaxCalculator.IbuaBaseUnitMeasureMl,
+                UnitCode = "MLT"
+            });
         }
 
         if (item.IcuiAmount > 0 || item.IcuiRate > 0)
@@ -271,7 +292,38 @@ public sealed class SaleService : ISaleService
                 item.IcuiAmount,
                 item.TotalTaxes,
                 item.LineTotal,
-                BuildTaxes(item).Select(tax => new SaleItemTaxDto(tax.Code, tax.Name, tax.Rate, tax.BaseAmount, tax.Amount)).ToList()
+                BuildTaxes(item).Select(tax => new SaleItemTaxDto(
+                    tax.Code,
+                    tax.Name,
+                    tax.Rate,
+                    tax.BaseAmount,
+                    tax.Amount,
+                    tax.PerUnitAmount,
+                    tax.BaseUnitMeasure,
+                    tax.UnitCode)).ToList(),
+                item.VolumeMl,
+                item.SugarGramsPer100Ml
             )).ToList());
+    }
+
+    private decimal ResolveIncbRate()
+    {
+        return _taxOptions.IncbTarifaPorBolsa > 0
+            ? _taxOptions.IncbTarifaPorBolsa
+            : ColombianTaxCalculator.DefaultIncbRatePerBag;
+    }
+
+    private decimal ResolveIbuaLowRate()
+    {
+        return _taxOptions.IbuaLowRatePer100Ml > 0
+            ? _taxOptions.IbuaLowRatePer100Ml
+            : ColombianTaxCalculator.DefaultIbuaLowRatePer100Ml;
+    }
+
+    private decimal ResolveIbuaHighRate()
+    {
+        return _taxOptions.IbuaHighRatePer100Ml > 0
+            ? _taxOptions.IbuaHighRatePer100Ml
+            : ColombianTaxCalculator.DefaultIbuaHighRatePer100Ml;
     }
 }

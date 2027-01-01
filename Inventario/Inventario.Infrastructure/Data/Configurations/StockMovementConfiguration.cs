@@ -20,15 +20,28 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
             .HasMaxLength(20)
             .IsRequired();
 
-        builder.Property(stockMovement => stockMovement.Type)
-            .IsRequired()
-            .HasConversion<string>();
-
-        builder.Property(stockMovement => stockMovement.CreatedAt)
+        builder.Property(stockMovement => stockMovement.MovementType)
+            .HasMaxLength(20)
             .IsRequired();
-            
+
+        builder.Property(stockMovement => stockMovement.ReferenceType)
+            .HasMaxLength(40)
+            .IsRequired();
+
+        builder.Property(stockMovement => stockMovement.UnitCost)
+            .HasColumnType("decimal(18,2)")
+            .IsRequired();
+
+        builder.Property(stockMovement => stockMovement.Notes)
+            .HasMaxLength(400)
+            .IsRequired();
+
+        builder.Property(stockMovement => stockMovement.CreatedAtUtc)
+            .IsRequired();
+
         builder.HasIndex(stockMovement => stockMovement.ProductId);
         builder.HasIndex(stockMovement => stockMovement.ReferenceId);
+        builder.HasIndex(stockMovement => new { stockMovement.TenantId, stockMovement.SucursalId, stockMovement.CreatedAtUtc });
 
         builder.HasData(Inventario.Infrastructure.Data.Seed.SeedStocks.GetMovements());
     }

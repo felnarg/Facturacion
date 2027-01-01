@@ -11,7 +11,9 @@ public sealed record CatalogProductSnapshot(
     decimal Iva,
     decimal ConsumptionTaxPercentage,
     decimal IbuaPercentage,
-    decimal IcuiPercentage);
+    decimal IcuiPercentage,
+    decimal VolumeMl = 0m,
+    decimal SugarGramsPer100Ml = 0m);
 
 public interface ICatalogProductClient
 {

@@ -132,8 +132,8 @@ Campos habituales:
 - Porcentaje de venta detal, mayor y especial
 - IVA
 - INC (impuesto al consumo)
-- IBUA (bebidas ultraprocesadas azucaradas)
-- ICUI (comestibles ultraprocesados)
+- IBUA (bebidas ultraprocesadas azucaradas): volumen en ml y gramos de azúcar por 100 ml
+- ICUI (comestibles ultraprocesados; 0 % por defecto en reventa)
 
 ### 3.2 Márgenes
 
@@ -151,11 +151,12 @@ Zupply trabaja con las tarifas de uso corriente en retail:
 | --- | --- |
 | IVA | 0 %, 5 % o 19 %, según el producto |
 | INC | Porcentaje de impuesto al consumo, cuando aplica |
-| IBUA | Bebidas ultraprocesadas azucaradas |
-| ICUI | Productos comestibles ultraprocesados |
-| INCB | Impuesto a bolsas plásticas; tarifa por bolsa configurable (valor de referencia 73 COP) |
+| IBUA | Tarifa 2027 por cada 100 ml: menos de 5 g de azúcar añadido = $0; de 5 g a menos de 9 g = $42; 9 g o más = $73 |
+| ICUI | 0 % por defecto en retail. El 20 % aplica a productores e importadores, no a la reventa |
+| INCB | Impuesto a bolsas plásticas; tarifa por bolsa configurable (valor de referencia 73 COP). La caja lee `incbRate` desde `/api/sales/tax-config` |
+| UVT 2027 | $55.673 (Resolución DIAN 000045 del 23 de diciembre de 2026), configurable en `TaxOptions` |
 
-En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. Las bolsas se suman aparte con la tarifa INCB.
+En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. El IBUA ya no se calcula como porcentaje del precio: usa volumen y azúcar del producto. Las bolsas se suman aparte con la tarifa INCB vigente.
 
 Un producto con IVA 0 % debe conservar esa tarifa; no se reemplaza por 19 % al vender.
 
@@ -198,6 +199,10 @@ Si un producto queda en cero o en un nivel bajo, reponer con una compra o un aju
 
 Los ajustes piden producto, cantidad y sentido (aumentar o disminuir). Confirma solo después de contar físicamente.
 
+### 5.1 Movimientos de inventario (Kardex)
+
+La misma pantalla muestra **Movimientos de inventario (Kardex)**. Cada compra recibida, venta o ajuste deja una fila inmutable en `StockMovements` con tipo (`PurchaseIn`, `SaleOut`, `Adjustment`), delta, saldo posterior y fecha en hora de Colombia. Esos movimientos no se editan ni se borran. Puedes filtrar por producto y rango de fechas. El endpoint de consulta es `GET /api/inventory/movements`.
+
 ## 6. Clientes y kardex / cuentas de crédito
 
 ### 6.1 Clientes (`/clientes`)
@@ -226,8 +231,8 @@ Ruta: `/ventas`.
 
 ### 7.1 Flujo rápido de caja
 
-1. El tipo de documento por defecto es **Tiquete POS Electrónico**.
-2. Si no escribes identificación, la venta se asocia a consumidor final `222222222222`.
+1. El tipo de documento por defecto es **Factura Electrónica de Venta (FEV)**.
+2. Si no escribes identificación en una venta de contado (FEV o POS), la venta se asocia a consumidor final `CC 222222222222`, nombre `CONSUMIDOR FINAL` y correo `consumidorfinal@example.com`.
 3. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista.
 4. Elige medio de pago: efectivo, crédito, datáfono, tarjeta crédito, transferencia, Nequi o Daviplata.
 5. Pulsa **Registrar venta**.
@@ -243,12 +248,12 @@ Ruta: `/ventas`.
 
 | Documento | Cuándo usarlo | Cliente |
 | --- | --- | --- |
-| POS (documento equivalente electrónico) | Venta de mostrador por defecto | Puede ir a consumidor final `222222222222` |
-| FEV (factura electrónica de venta) | Cuando el comprador pide factura a su nombre | Exige identificación y nombre; no admite `222222222222` |
+| FEV (factura electrónica de venta) | Documento por defecto de caja | Puede ir a consumidor final `222222222222` cuando el comprador no se identifica |
+| POS (documento equivalente electrónico) | Cuando el cajero elige tiquete POS | También admite consumidor final `222222222222` en contado |
 
-Validación vigente: las ventas por defecto generan documento electrónico POS relacionado con consumidor final `222222222222` cuando el cajero no identifica al comprador. Eso coincide con la Resolución DIAN 000227 de 2025 para adquirentes que no suministran identificación. Si el cliente pide factura para costos, gastos o IVA descontable, hay que emitir FEV con su identificación real.
+Validación vigente: las ventas por defecto generan FEV a consumidor final `222222222222` cuando el cajero no identifica al comprador. El cliente identificado solo es obligatorio en venta a crédito. Si el cliente pide factura a su nombre para costos, gastos o IVA descontable, hay que capturar su identificación real.
 
-El tiquete POS a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
+Una FEV o un tiquete POS a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
 
 ## 8. Facturación electrónica DIAN
 
@@ -257,9 +262,11 @@ El tiquete POS a consumidor final no sirve como soporte de costos, gastos ni imp
 La operación se alinea con:
 
 - Resolución DIAN 000227 de 23 de septiembre de 2025 (resolución única tributaria), que compiló el régimen de factura electrónica y documentos equivalentes.
-- Estatuto Tributario, artículo 617, sobre requisitos de la factura.
-- Anexo técnico de factura electrónica y anexo del documento equivalente POS.
-- Tarifas de IVA 0 %, 5 % y 19 %, INC, IBUA, ICUI e INCB vigentes.
+- Resolución DIAN 000045 del 23 de diciembre de 2026, que fija la UVT 2027 en $55.673.
+- Estatuto Tributario, artículos 62, 65, 617 y 774, y NIIF para PYMES sección 13, sobre inventarios y soportes.
+- Ley 2277 de 2022, artículo 513-4 del Estatuto Tributario (IBUA) y artículo 512-15 (INCB).
+- Anexo técnico de factura electrónica UBL 2.1 y anexo del documento equivalente POS.
+- Tarifas de IVA 0 %, 5 % y 19 %, INC, IBUA 2027 por 100 ml, ICUI e INCB vigentes.
 
 La identificación `222222222222` con nombre consumidor final está prevista cuando el adquirente no entrega NIT ni identificación.
 
@@ -321,7 +328,7 @@ Solo un administrador ve la bandeja. Puede filtrar por estado (abierto, en revis
 ### 11.2 Durante el día
 
 - Identifica al cliente cuando pida factura a su nombre.
-- No uses FEV con `222222222222`.
+- En contado, si el comprador no se identifica, deja los campos vacíos: Zupply emite FEV a consumidor final `222222222222`.
 - No fíes sin cupo ni identificación.
 - Recibe compras el mismo día en que entra la mercancía.
 - No ajustes inventario para “cuadrar” una venta mal registrada: corrige con el flujo correspondiente y deja rastro.

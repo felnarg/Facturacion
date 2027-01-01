@@ -15,4 +15,7 @@ public sealed record ProductDto(
     decimal IbuaPercentage,
     decimal IcuiPercentage,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    decimal VolumeMl = 0m,
+    decimal SugarGramsPer100Ml = 0m,
+    Guid? CategoryId = null);

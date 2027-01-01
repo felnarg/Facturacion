@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 
 type Stock = {
   productId: string;
@@ -33,6 +34,19 @@ type StockWithProduct = Stock & {
   productName?: string;
 };
 
+type StockMovement = {
+  id: string;
+  productId: string;
+  movementType: string;
+  referenceType: string;
+  referenceId?: string | null;
+  quantityDelta: number;
+  unitCost: number;
+  balanceAfter: number;
+  notes: string;
+  createdAtUtc: string;
+};
+
 export default function InventarioPage() {
   const { user } = useAuth();
   const [stocks, setStocks] = useState<StockWithProduct[]>([]);
@@ -46,6 +60,10 @@ export default function InventarioPage() {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [productSearch, setProductSearch] = useState("");
   const [selectedResultIndex, setSelectedResultIndex] = useState(-1);
+  const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [movementProductId, setMovementProductId] = useState("");
+  const [movementFrom, setMovementFrom] = useState("");
+  const [movementTo, setMovementTo] = useState("");
 
   const productNameInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -78,6 +96,20 @@ export default function InventarioPage() {
     setStocks(stocksWithNames);
   };
 
+  const loadMovements = async () => {
+    const params = new URLSearchParams();
+    if (movementProductId) params.set("productId", movementProductId);
+    if (movementFrom) params.set("from", new Date(movementFrom).toISOString());
+    if (movementTo) params.set("to", new Date(`${movementTo}T23:59:59`).toISOString());
+    params.set("limit", "100");
+    const data = await apiRequest<StockMovement[]>(
+      `/api/inventory/movements?${params.toString()}`,
+      undefined,
+      user.token
+    );
+    setMovements(data);
+  };
+
   const loadProducts = async (search?: string) => {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
     const data = await apiRequest<Product[]>(
@@ -92,6 +124,7 @@ export default function InventarioPage() {
     loadStocks().catch((err) =>
       setError(err instanceof Error ? err.message : "Error cargando stock")
     );
+    loadMovements().catch(() => setMovements([]));
   }, []);
 
   useEffect(() => {
@@ -134,6 +167,7 @@ export default function InventarioPage() {
       setCurrentStock(null);
       setQuantity("");
       await loadStocks();
+      await loadMovements();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error ajustando stock");
     }
@@ -279,7 +313,7 @@ export default function InventarioPage() {
                   <td className="px-4 py-3">{stock.productName || stock.productId}</td>
                   <td className="px-4 py-3">{stock.quantity}</td>
                   <td className="px-4 py-3">
-                    {new Date(stock.updatedAt).toLocaleString()}
+                    {formatColombiaDateTime(stock.updatedAt)}
                   </td>
                 </tr>
               ))}
@@ -290,6 +324,84 @@ export default function InventarioPage() {
                     className="px-4 py-6 text-center text-sm text-zinc-500"
                   >
                     No hay stocks registrados.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="dev-block-container overflow-hidden rounded-xl border border-zinc-200 bg-white p-4">
+          <DevBlockHeader label="kardex" />
+          <h3 className="text-sm font-semibold text-zinc-800">Movimientos de inventario (Kardex)</h3>
+          <p className="mt-1 text-xs text-zinc-600">
+            Libro inmutable de entradas, salidas y ajustes. Las fechas se muestran en hora de Colombia.
+          </p>
+          <div className="mt-3 grid gap-3 md:grid-cols-4">
+            <select
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              value={movementProductId}
+              onChange={(event) => setMovementProductId(event.target.value)}
+            >
+              <option value="">Todos los productos</option>
+              {stocks.map((stock) => (
+                <option key={stock.productId} value={stock.productId}>
+                  {stock.productName || stock.productId}
+                </option>
+              ))}
+            </select>
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              type="date"
+              value={movementFrom}
+              onChange={(event) => setMovementFrom(event.target.value)}
+            />
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              type="date"
+              value={movementTo}
+              onChange={(event) => setMovementTo(event.target.value)}
+            />
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                loadMovements().catch((err) =>
+                  setError(err instanceof Error ? err.message : "Error cargando movimientos")
+                );
+              }}
+            >
+              Filtrar
+            </button>
+          </div>
+          <table className="mt-4 w-full text-sm text-zinc-700">
+            <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
+              <tr>
+                <th className="px-3 py-2">Fecha</th>
+                <th className="px-3 py-2">Producto</th>
+                <th className="px-3 py-2">Tipo</th>
+                <th className="px-3 py-2">Delta</th>
+                <th className="px-3 py-2">Saldo</th>
+                <th className="px-3 py-2">Notas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {movements.map((movement) => (
+                <tr key={movement.id} className="border-t border-zinc-100">
+                  <td className="px-3 py-2">{formatColombiaDateTime(movement.createdAtUtc)}</td>
+                  <td className="px-3 py-2">
+                    {stocks.find((stock) => stock.productId === movement.productId)?.productName || movement.productId}
+                  </td>
+                  <td className="px-3 py-2">{movement.movementType}</td>
+                  <td className="px-3 py-2">{movement.quantityDelta}</td>
+                  <td className="px-3 py-2">{movement.balanceAfter}</td>
+                  <td className="px-3 py-2">{movement.notes}</td>
+                </tr>
+              ))}
+              {movements.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-4 text-center text-zinc-500">
+                    No hay movimientos registrados.
                   </td>
                 </tr>
               )}

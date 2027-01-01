@@ -74,9 +74,9 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
         var customer = saleCompleted.Customer ?? SaleCustomer.ConsumidorFinal();
         var cliente = await EnsureClienteAsync(customer);
 
-        var tipoDocumento = string.Equals(saleCompleted.RequestedDocumentType, "FEV", StringComparison.OrdinalIgnoreCase)
-            ? TipoDocumento.FacturaElectronica
-            : TipoDocumento.DocumentoEquivalentePos;
+        var tipoDocumento = string.Equals(saleCompleted.RequestedDocumentType, "POS", StringComparison.OrdinalIgnoreCase)
+            ? TipoDocumento.DocumentoEquivalentePos
+            : TipoDocumento.FacturaElectronica;
 
         var numeracion = await _numeracionRepository.GetActivaByEmisorAndTipoAsync(emisor.Codigo, tipoDocumento)
             ?? await _numeracionRepository.GetActivaByEmisorAndTipoAsync(emisor.Codigo, TipoDocumento.DocumentoEquivalente);
@@ -152,7 +152,10 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
                 DianTaxCodes.IncBolsas,
                 DianTaxCodes.IncBolsasNombre,
                 documento.Id,
-                bagItem.Id));
+                bagItem.Id,
+                saleCompleted.PlasticBagRate,
+                1m,
+                "94"));
         }
 
         var payment = saleCompleted.Payment ?? SalePayment.Cash();
@@ -227,14 +230,20 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
         };
 
         var baseAmount = tax.BaseAmount > 0 ? tax.BaseAmount : fallbackBase;
+        var isNominal = code is DianTaxCodes.Ibua or DianTaxCodes.IncBolsas;
         return ImpuestoDocumento.CrearConValor(
             tipo,
-            tax.Rate,
+            isNominal ? 0 : tax.Rate,
             new ValorMonetario(baseAmount),
             new ValorMonetario(tax.Amount),
             code,
             string.IsNullOrWhiteSpace(tax.Name) ? code : tax.Name,
             documentoId,
-            itemId);
+            itemId,
+            tax.PerUnitAmount > 0 ? tax.PerUnitAmount : (isNominal ? tax.Rate : 0m),
+            tax.BaseUnitMeasure > 0 ? tax.BaseUnitMeasure : (code == DianTaxCodes.Ibua ? 100m : code == DianTaxCodes.IncBolsas ? 1m : 0m),
+            string.IsNullOrWhiteSpace(tax.UnitCode)
+                ? (code == DianTaxCodes.Ibua ? "MLT" : code == DianTaxCodes.IncBolsas ? "94" : null)
+                : tax.UnitCode);
     }
 }

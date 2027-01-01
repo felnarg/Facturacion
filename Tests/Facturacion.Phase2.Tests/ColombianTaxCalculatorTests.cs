@@ -25,7 +25,7 @@ public sealed class ColombianTaxCalculatorTests
     }
 
     [Test]
-    public void CalculateLine_AppliesIncIbuaIcuiAndDiscount()
+    public void CalculateLine_AppliesIncIcuiAndDiscount_WithoutPercentageIbua()
     {
         var line = ColombianTaxCalculator.CalculateLine(
             unitPrice: 1000m,
@@ -41,7 +41,7 @@ public sealed class ColombianTaxCalculatorTests
             Assert.That(line.Subtotal, Is.EqualTo(1800m));
             Assert.That(line.Taxes.Single(t => t.Code == DianTaxCodes.Iva).Amount, Is.EqualTo(342m));
             Assert.That(line.Taxes.Single(t => t.Code == DianTaxCodes.Inc).Amount, Is.EqualTo(144m));
-            Assert.That(line.Taxes.Single(t => t.Code == DianTaxCodes.Ibua).Amount, Is.EqualTo(180m));
+            Assert.That(line.Taxes.Any(t => t.Code == DianTaxCodes.Ibua), Is.False);
             Assert.That(line.Taxes.Single(t => t.Code == DianTaxCodes.Icui).Amount, Is.EqualTo(270m));
             Assert.That(DianTaxCodes.Ibua, Is.EqualTo("34"));
             Assert.That(DianTaxCodes.Icui, Is.EqualTo("35"));
@@ -50,8 +50,43 @@ public sealed class ColombianTaxCalculatorTests
         });
     }
 
+    [TestCase(0, 0)]
+    [TestCase(4.9, 0)]
+    [TestCase(5, 42)]
+    [TestCase(8.9, 42)]
+    [TestCase(9, 73)]
+    [TestCase(12, 73)]
+    public void ResolveIbuaRatePer100Ml_Uses2027Thresholds(decimal sugar, decimal expectedRate)
+    {
+        Assert.That(ColombianTaxCalculator.ResolveIbuaRatePer100Ml(sugar), Is.EqualTo(expectedRate));
+    }
+
     [Test]
-    public void Aggregate_IncludesPlasticBagTaxAt2026Rate()
+    public void CalculateIbua_UsesVolumeAndQuantity()
+    {
+        var ibua = ColombianTaxCalculator.CalculateIbua(350m, 10m, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ibua.Code, Is.EqualTo("34"));
+            Assert.That(ibua.Rate, Is.EqualTo(73m));
+            Assert.That(ibua.PerUnitAmount, Is.EqualTo(73m));
+            Assert.That(ibua.BaseUnitMeasure, Is.EqualTo(100m));
+            Assert.That(ibua.UnitCode, Is.EqualTo("MLT"));
+            Assert.That(ibua.BaseAmount, Is.EqualTo(700m));
+            Assert.That(ibua.Amount, Is.EqualTo(511m));
+        });
+    }
+
+    [Test]
+    public void CalculateLine_ZeroVolumeKeepsIbuaAtZero()
+    {
+        var line = ColombianTaxCalculator.CalculateLine(1000m, 1, 0, 19m, 0, 10m, 0, 0m, 12m);
+        Assert.That(line.Taxes.Any(t => t.Code == DianTaxCodes.Ibua), Is.False);
+    }
+
+    [Test]
+    public void Aggregate_IncludesPlasticBagTaxAtConfiguredRate()
     {
         var line = ColombianTaxCalculator.CalculateLine(1000m, 1, 0, 19m, 0, 0, 0);
         var bags = ColombianTaxCalculator.CalculatePlasticBagTax(2, 73m);
@@ -61,9 +96,12 @@ public sealed class ColombianTaxCalculatorTests
         {
             Assert.That(bags.Code, Is.EqualTo("22"));
             Assert.That(bags.Amount, Is.EqualTo(146m));
+            Assert.That(bags.PerUnitAmount, Is.EqualTo(73m));
+            Assert.That(bags.UnitCode, Is.EqualTo("94"));
             Assert.That(totals.Subtotal, Is.EqualTo(1000m));
             Assert.That(totals.TotalTaxes, Is.EqualTo(336m));
             Assert.That(totals.GrandTotal, Is.EqualTo(1336m));
+            Assert.That(ColombianTaxCalculator.DefaultUvtValue, Is.EqualTo(55673m));
         });
     }
 }

@@ -18,7 +18,7 @@ public class Sale : ISucursalEntity
     public string CustomerIdentification { get; private set; } = ConsumidorFinal.IdentificationNumber;
     public string CustomerName { get; private set; } = ConsumidorFinal.Name;
     public string CustomerEmail { get; private set; } = ConsumidorFinal.Email;
-    public string RequestedDocumentType { get; private set; } = "POS";
+    public string RequestedDocumentType { get; private set; } = "FEV";
     public string PaymentForm { get; private set; } = DianPaymentCatalog.Contado;
     public string PaymentMeans { get; private set; } = "efectivo";
     public string PaymentMeansCode { get; private set; } = DianPaymentCatalog.Efectivo;
@@ -93,13 +93,6 @@ public class Sale : ISucursalEntity
             customer = SaleCustomerInfo.ConsumidorFinal();
         }
 
-        var documentType = NormalizeDocumentType(requestedDocumentType);
-        if (documentType == "FEV" &&
-            string.Equals(customer.IdentificationNumber, ConsumidorFinal.IdentificationNumber, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException("La Factura Electrónica de Venta requiere un cliente identificado.");
-        }
-
         ClienteId = customer.ClienteId;
         CustomerIdentificationType = customer.IdentificationType;
         CustomerIdentification = customer.IdentificationNumber;
@@ -109,12 +102,12 @@ public class Sale : ISucursalEntity
 
     private static string NormalizeDocumentType(string? requestedDocumentType)
     {
-        if (string.Equals(requestedDocumentType, "FEV", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(requestedDocumentType, "POS", StringComparison.OrdinalIgnoreCase))
         {
-            return "FEV";
+            return "POS";
         }
 
-        return "POS";
+        return "FEV";
     }
 }
 

@@ -295,6 +295,9 @@ namespace FacturacionElectronica.Infrastructure.Data
                 entity.Property(e => e.CodigoTributo).IsRequired().HasMaxLength(10);
                 entity.Property(e => e.NombreTributo).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.ItemDocumentoId);
+                entity.Property(e => e.PerUnitAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
+                entity.Property(e => e.BaseUnitMeasure).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
+                entity.Property(e => e.UnitCode).HasMaxLength(10).HasDefaultValue(string.Empty);
                 
                 entity.OwnsOne(e => e.BaseGravable, v =>
                 {

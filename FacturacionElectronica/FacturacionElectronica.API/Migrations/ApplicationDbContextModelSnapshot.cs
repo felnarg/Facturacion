@@ -468,6 +468,11 @@ namespace FacturacionElectronica.API.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("BaseUnitMeasure")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<string>("CodigoTributo")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -490,6 +495,11 @@ namespace FacturacionElectronica.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal>("PerUnitAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<decimal>("Porcentaje")
                         .HasColumnType("decimal(5,2)");
 
@@ -500,6 +510,13 @@ namespace FacturacionElectronica.API.Migrations
 
                     b.Property<int>("TipoImpuesto")
                         .HasColumnType("int");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 

@@ -18,6 +18,9 @@ public class Product : ITenantEntity
     public decimal Iva { get; private set; }
     public decimal IbuaPercentage { get; private set; }
     public decimal IcuiPercentage { get; private set; }
+    public decimal VolumeMl { get; private set; }
+    public decimal SugarGramsPer100Ml { get; private set; }
+    public Guid? CategoryId { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -37,7 +40,10 @@ public class Product : ITenantEntity
         decimal specialSalePercentage,
         decimal iva,
         decimal ibuaPercentage = 0m,
-        decimal icuiPercentage = 0m)
+        decimal icuiPercentage = 0m,
+        decimal volumeMl = 0m,
+        decimal sugarGramsPer100Ml = 0m,
+        Guid? categoryId = null)
     {
         Id = Guid.NewGuid();
         SetCoreFields(
@@ -52,7 +58,10 @@ public class Product : ITenantEntity
             specialSalePercentage,
             iva,
             ibuaPercentage,
-            icuiPercentage);
+            icuiPercentage,
+            volumeMl,
+            sugarGramsPer100Ml,
+            categoryId);
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
     }
@@ -74,7 +83,10 @@ public class Product : ITenantEntity
         decimal specialSalePercentage,
         decimal iva,
         decimal ibuaPercentage = 0m,
-        decimal icuiPercentage = 0m)
+        decimal icuiPercentage = 0m,
+        decimal volumeMl = 0m,
+        decimal sugarGramsPer100Ml = 0m,
+        Guid? categoryId = null)
     {
         SetCoreFields(
             name,
@@ -88,7 +100,10 @@ public class Product : ITenantEntity
             specialSalePercentage,
             iva,
             ibuaPercentage,
-            icuiPercentage);
+            icuiPercentage,
+            volumeMl,
+            sugarGramsPer100Ml,
+            categoryId);
         UpdatedAt = DateTime.UtcNow;
     }
 
@@ -111,7 +126,10 @@ public class Product : ITenantEntity
         decimal specialSalePercentage,
         decimal iva,
         decimal ibuaPercentage,
-        decimal icuiPercentage)
+        decimal icuiPercentage,
+        decimal volumeMl,
+        decimal sugarGramsPer100Ml,
+        Guid? categoryId)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -131,6 +149,16 @@ public class Product : ITenantEntity
         if (internalProductCode <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(internalProductCode), "El código interno es obligatorio.");
+        }
+
+        if (volumeMl < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(volumeMl), "El volumen no puede ser negativo.");
+        }
+
+        if (sugarGramsPer100Ml < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sugarGramsPer100Ml), "Los gramos de azúcar no pueden ser negativos.");
         }
 
         ValidatePercentage(salePercentage, nameof(salePercentage));
@@ -153,6 +181,9 @@ public class Product : ITenantEntity
         Iva = iva;
         IbuaPercentage = ibuaPercentage;
         IcuiPercentage = icuiPercentage;
+        VolumeMl = volumeMl;
+        SugarGramsPer100Ml = sugarGramsPer100Ml;
+        CategoryId = categoryId is { } id && id != Guid.Empty ? id : null;
     }
 
     private static void ValidatePercentage(decimal value, string paramName)

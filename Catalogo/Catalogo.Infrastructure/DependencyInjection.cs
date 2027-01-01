@@ -19,6 +19,7 @@ public static class DependencyInjection
                 sqlOptions => sqlOptions.MigrationsAssembly("Catalogo.API")));
 
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
 
         services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMQ"));
         services.AddSingleton<IEventBus, RabbitMqEventBus>();

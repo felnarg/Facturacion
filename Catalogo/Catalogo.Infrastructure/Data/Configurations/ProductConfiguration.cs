@@ -68,6 +68,18 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasDefaultValue(0m)
             .IsRequired();
 
+        builder.Property(product => product.VolumeMl)
+            .HasColumnType("decimal(18,2)")
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Property(product => product.SugarGramsPer100Ml)
+            .HasColumnType("decimal(18,2)")
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Property(product => product.CategoryId);
+
         builder.Property(product => product.Price)
             .HasColumnType("decimal(18,2)")
             .IsRequired();
@@ -96,6 +108,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 Iva = 19m,
                 IbuaPercentage = 0m,
                 IcuiPercentage = 0m,
+                VolumeMl = 0m,
+                SugarGramsPer100Ml = 0m,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             },
@@ -115,6 +129,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 Iva = 19m,
                 IbuaPercentage = 0m,
                 IcuiPercentage = 0m,
+                VolumeMl = 0m,
+                SugarGramsPer100Ml = 0m,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             });

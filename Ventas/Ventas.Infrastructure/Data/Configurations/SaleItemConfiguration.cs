@@ -41,10 +41,12 @@ public sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.Property(item => item.IvaAmount).HasColumnType("decimal(18,2)");
         builder.Property(item => item.IncRate).HasColumnType("decimal(5,2)");
         builder.Property(item => item.IncAmount).HasColumnType("decimal(18,2)");
-        builder.Property(item => item.IbuaRate).HasColumnType("decimal(5,2)");
+        builder.Property(item => item.IbuaRate).HasColumnType("decimal(18,2)");
         builder.Property(item => item.IbuaAmount).HasColumnType("decimal(18,2)");
         builder.Property(item => item.IcuiRate).HasColumnType("decimal(5,2)");
         builder.Property(item => item.IcuiAmount).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.VolumeMl).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
+        builder.Property(item => item.SugarGramsPer100Ml).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
         builder.Property(item => item.TotalTaxes).HasColumnType("decimal(18,2)");
         builder.Property(item => item.LineTotal).HasColumnType("decimal(18,2)");
     }

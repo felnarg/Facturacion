@@ -135,6 +135,9 @@ services:
       - Jwt__Audience=${JWT_AUDIENCE}
       - Catalogo__BaseUrl=http://catalogo-api
       - Impuestos__IncbTarifaPorBolsa=${INCB_TARIFA_POR_BOLSA:-73}
+      - Impuestos__UvtValue=${UVT_VALUE:-55673}
+      - Impuestos__IbuaLowRatePer100Ml=${IBUA_LOW_RATE_PER_100ML:-42}
+      - Impuestos__IbuaHighRatePer100Ml=${IBUA_HIGH_RATE_PER_100ML:-73}
     ports:
       - "8083:80"
     depends_on:

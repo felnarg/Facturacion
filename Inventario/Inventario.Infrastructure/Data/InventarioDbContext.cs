@@ -38,13 +38,25 @@ public sealed class InventarioDbContext : DbContext
     public override int SaveChanges()
     {
         StampTenant();
+        EnsureStockMovementsAreImmutable();
         return base.SaveChanges();
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         StampTenant();
+        EnsureStockMovementsAreImmutable();
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnsureStockMovementsAreImmutable()
+    {
+        var mutated = ChangeTracker.Entries<StockMovement>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        if (mutated)
+        {
+            throw new InvalidOperationException("Los movimientos de inventario (Kardex) son inmutables.");
+        }
     }
 
     private void StampTenant()

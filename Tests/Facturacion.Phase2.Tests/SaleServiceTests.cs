@@ -27,7 +27,13 @@ public sealed class SaleServiceTests
             eventBus,
             new StubCatalogClient(productId),
             new CreateSaleRequestValidator(),
-            Options.Create(new TaxOptions { IncbTarifaPorBolsa = 73m }));
+            Options.Create(new TaxOptions
+            {
+                IncbTarifaPorBolsa = 73m,
+                UvtValue = 55673m,
+                IbuaLowRatePer100Ml = 42m,
+                IbuaHighRatePer100Ml = 73m
+            }));
 
         var sale = await service.CreateAsync(new CreateSaleRequest(
             [new CreateSaleItemRequest(productId, 2, 100m)],
@@ -40,7 +46,7 @@ public sealed class SaleServiceTests
 
         var published = eventBus.Events.OfType<SaleCompleted>().Single();
         var expectedUnit = ColombianTaxCalculator.CalculateUnitPrice(1000m, 30m);
-        var expectedLine = ColombianTaxCalculator.CalculateLine(expectedUnit, 2, 100m, 19m, 8m, 10m, 15m);
+        var expectedLine = ColombianTaxCalculator.CalculateLine(expectedUnit, 2, 100m, 19m, 8m, 10m, 15m, 350m, 10m);
 
         Assert.Multiple(() =>
         {
@@ -53,7 +59,83 @@ public sealed class SaleServiceTests
             Assert.That(published.Customer.IdentificationNumber, Is.EqualTo(ConsumidorFinal.IdentificationNumber));
             Assert.That(published.Items[0].Taxes.Any(t => t.Code == "34"), Is.True);
             Assert.That(published.Items[0].Taxes.Any(t => t.Code == "35"), Is.True);
+            Assert.That(published.Items[0].VolumeMl, Is.EqualTo(350m));
+            Assert.That(published.Items[0].Taxes.Single(t => t.Code == "34").UnitCode, Is.EqualTo("MLT"));
             Assert.That(published.SoldAt.Offset, Is.EqualTo(TimeSpan.FromHours(-5)));
+        });
+    }
+
+    [Test]
+    public async Task CreateAsync_DefaultsToFevAndConsumidorFinalWhenCustomerIsBlank()
+    {
+        var productId = Guid.NewGuid();
+        var service = new SaleService(
+            new InMemorySaleRepository(),
+            new CapturingEventBus(),
+            new StubCatalogClient(productId),
+            new CreateSaleRequestValidator(),
+            Options.Create(new TaxOptions()));
+
+        var sale = await service.CreateAsync(new CreateSaleRequest(
+            [new CreateSaleItemRequest(productId, 1, 0m)],
+            "efectivo",
+            1m,
+            null,
+            null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sale.RequestedDocumentType, Is.EqualTo("FEV"));
+            Assert.That(sale.CustomerIdentification, Is.EqualTo(ConsumidorFinal.IdentificationNumber));
+            Assert.That(sale.CustomerName, Is.EqualTo(ConsumidorFinal.Name));
+        });
+    }
+
+    [Test]
+    public void Validator_AllowsFevWithConsumidorFinal_AndRejectsCreditWithoutIdentity()
+    {
+        var validator = new CreateSaleRequestValidator();
+        var productId = Guid.NewGuid();
+        var fev = validator.Validate(new CreateSaleRequest(
+            [new CreateSaleItemRequest(productId, 1, 0m)],
+            "efectivo",
+            1m,
+            "CC",
+            "222222222222",
+            RequestedDocumentType: "FEV"));
+        var credit = validator.Validate(new CreateSaleRequest(
+            [new CreateSaleItemRequest(productId, 1, 0m)],
+            "credito",
+            1m,
+            "CC",
+            "222222222222",
+            RequestedDocumentType: "FEV",
+            PaymentForm: "2"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fev.IsValid, Is.True);
+            Assert.That(credit.IsValid, Is.False);
+        });
+    }
+
+    [Test]
+    public void GetTaxConfig_Returns2027Defaults()
+    {
+        var service = new SaleService(
+            new InMemorySaleRepository(),
+            new CapturingEventBus(),
+            new StubCatalogClient(Guid.NewGuid()),
+            new CreateSaleRequestValidator(),
+            Options.Create(new TaxOptions()));
+
+        var config = service.GetTaxConfig();
+        Assert.Multiple(() =>
+        {
+            Assert.That(config.UvtValue, Is.EqualTo(55673m));
+            Assert.That(config.IncbRate, Is.EqualTo(73m));
+            Assert.That(config.IbuaLowRatePer100Ml, Is.EqualTo(42m));
+            Assert.That(config.IbuaHighRatePer100Ml, Is.EqualTo(73m));
         });
     }
 
@@ -71,7 +153,7 @@ public sealed class SaleServiceTests
             }
 
             return Task.FromResult<CatalogProductSnapshot?>(new CatalogProductSnapshot(
-                _productId, "Gaseosa", 50001, 1000m, 30m, 25m, 20m, 19m, 8m, 10m, 15m));
+                _productId, "Gaseosa", 50001, 1000m, 30m, 25m, 20m, 19m, 8m, 10m, 15m, 350m, 10m));
         }
     }
 

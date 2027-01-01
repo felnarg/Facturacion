@@ -133,7 +133,7 @@ namespace Ventas.API.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("IbuaRate")
-                        .HasColumnType("decimal(5,2)");
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("IcuiAmount")
                         .HasColumnType("decimal(18,2)");
@@ -183,6 +183,11 @@ namespace Ventas.API.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal>("SugarGramsPer100Ml")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -193,6 +198,11 @@ namespace Ventas.API.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("VolumeMl")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.HasKey("Id");
 

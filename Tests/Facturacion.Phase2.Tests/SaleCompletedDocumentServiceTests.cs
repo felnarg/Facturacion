@@ -41,6 +41,21 @@ public sealed class SaleCompletedDocumentServiceTests
     }
 
     [Test]
+    public async Task CreateFromSale_DefaultsEmptyDocumentTypeToFev()
+    {
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+        var sale = CreateSale("", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false);
+
+        var document = await fixture.Service.CreateFromSaleAsync(sale);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.TipoDocumento, Is.EqualTo(TipoDocumento.FacturaElectronica));
+            Assert.That(document.ClienteId, Is.EqualTo(ConsumidorFinal.IdentificationNumber));
+        });
+    }
+
+    [Test]
     public async Task CreateFromSale_CreatesFevDocumentForIdentifiedCustomer()
     {
         var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);

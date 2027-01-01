@@ -120,7 +120,7 @@ namespace FacturacionElectronica.Domain.Entities
                 throw new ArgumentException("El SaleId es requerido");
 
             SaleId = saleId;
-            RequestedDocumentType = string.IsNullOrWhiteSpace(requestedDocumentType) ? "POS" : requestedDocumentType.Trim().ToUpperInvariant();
+            RequestedDocumentType = string.IsNullOrWhiteSpace(requestedDocumentType) ? "FEV" : requestedDocumentType.Trim().ToUpperInvariant();
             PaymentForm = string.IsNullOrWhiteSpace(paymentForm) ? "1" : paymentForm;
             PaymentMeansCode = string.IsNullOrWhiteSpace(paymentMeansCode) ? "10" : paymentMeansCode;
             Estado = EstadoDocumento.Borrador;

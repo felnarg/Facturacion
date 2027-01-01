@@ -21,6 +21,15 @@ type Product = {
   consumptionTaxPercentage?: number;
   ibuaPercentage?: number;
   icuiPercentage?: number;
+  volumeMl?: number;
+  sugarGramsPer100Ml?: number;
+};
+
+type TaxConfig = {
+  incbRate: number;
+  uvtValue: number;
+  ibuaLowRatePer100Ml: number;
+  ibuaHighRatePer100Ml: number;
 };
 
 type Customer = {
@@ -57,7 +66,9 @@ type ElectronicDocument = {
   requestedDocumentType?: string;
 };
 
-const INCB_RATE = 73;
+const DEFAULT_INCB_RATE = 73;
+const DEFAULT_IBUA_LOW = 42;
+const DEFAULT_IBUA_HIGH = 73;
 
 function roundMoney(value: number) {
   return Math.round(value * 100) / 100;
@@ -73,12 +84,26 @@ function resolveMargin(product: Product, saleType: "detal" | "mayor" | "especial
   return product.salePercentage || 0;
 }
 
-function calculateLine(product: Product, quantity: number, saleType: "detal" | "mayor" | "especial", discount: number) {
+function resolveIbuaRate(sugarGramsPer100Ml: number, lowRate: number, highRate: number) {
+  if (sugarGramsPer100Ml < 5) return 0;
+  if (sugarGramsPer100Ml < 9) return lowRate;
+  return highRate;
+}
+
+function calculateLine(
+  product: Product,
+  quantity: number,
+  saleType: "detal" | "mayor" | "especial",
+  discount: number,
+  ibuaLowRate: number,
+  ibuaHighRate: number
+) {
   const unitPrice = roundMoney(product.price * (1 + resolveMargin(product, saleType) / 100));
   const subtotal = roundMoney(unitPrice * quantity - discount);
   const iva = roundMoney(subtotal * ((product.iva ?? 19) / 100));
   const inc = roundMoney(subtotal * ((product.consumptionTaxPercentage ?? 0) / 100));
-  const ibua = roundMoney(subtotal * ((product.ibuaPercentage ?? 0) / 100));
+  const ibuaRate = resolveIbuaRate(product.sugarGramsPer100Ml ?? 0, ibuaLowRate, ibuaHighRate);
+  const ibua = roundMoney(((product.volumeMl ?? 0) * quantity * ibuaRate) / 100);
   const icui = roundMoney(subtotal * ((product.icuiPercentage ?? 0) / 100));
   return {
     unitPrice,
@@ -98,7 +123,10 @@ export default function VentasPage() {
   const [total, setTotal] = useState(0);
   const [saleType, setSaleType] = useState<'detal' | 'mayor' | 'especial'>('detal');
   const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'credito' | 'datafono' | 'tarjeta_credito' | 'transferencia' | 'nequi' | 'daviplata'>('efectivo');
-  const [documentType, setDocumentType] = useState<'POS' | 'FEV'>('POS');
+  const [documentType, setDocumentType] = useState<'POS' | 'FEV'>('FEV');
+  const [incbRate, setIncbRate] = useState(DEFAULT_INCB_RATE);
+  const [ibuaLowRate, setIbuaLowRate] = useState(DEFAULT_IBUA_LOW);
+  const [ibuaHighRate, setIbuaHighRate] = useState(DEFAULT_IBUA_HIGH);
   const [plasticBagCount, setPlasticBagCount] = useState("0");
   const [identificationType, setIdentificationType] = useState<'CC' | 'NIT'>('CC');
   const [identificationNumber, setIdentificationNumber] = useState('');
@@ -180,12 +208,12 @@ export default function VentasPage() {
       return;
     }
 
-    const calculation = calculateLine(selectedProduct, qty, saleType, 0);
+    const calculation = calculateLine(selectedProduct, qty, saleType, 0, ibuaLowRate, ibuaHighRate);
     setUnitValue(calculation.unitPrice);
     setTotal(calculation.total);
 
 
-  }, [quantity, selectedProduct, saleType]);
+  }, [quantity, selectedProduct, saleType, ibuaLowRate, ibuaHighRate]);
 
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -205,7 +233,7 @@ export default function VentasPage() {
   };
 
   const bagCount = Math.max(0, Number(plasticBagCount) || 0);
-  const bagTax = roundMoney(bagCount * INCB_RATE);
+  const bagTax = roundMoney(bagCount * incbRate);
   const grandTotal = items.reduce((sum, item) => sum + item.total, 0) + bagTax;
 
   // Rounding Helper (Updated to Ceiling)
@@ -214,6 +242,18 @@ export default function VentasPage() {
   };
 
   const roundedTotal = roundToNearest50(grandTotal);
+
+  useEffect(() => {
+    apiRequest<TaxConfig>("/api/sales/tax-config", undefined, user.token)
+      .then((config) => {
+        if (config.incbRate > 0) setIncbRate(config.incbRate);
+        if (config.ibuaLowRatePer100Ml > 0) setIbuaLowRate(config.ibuaLowRatePer100Ml);
+        if (config.ibuaHighRatePer100Ml > 0) setIbuaHighRate(config.ibuaHighRatePer100Ml);
+      })
+      .catch(() => {
+        setIncbRate(DEFAULT_INCB_RATE);
+      });
+  }, [user.token]);
 
   const loadProducts = async (search?: string) => {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
@@ -266,13 +306,8 @@ export default function VentasPage() {
     if (items.length === 0) return;
     setError("");
 
-    if (documentType === "FEV" && !identificationNumber.trim()) {
-      setError("La Factura Electrónica de Venta requiere un cliente identificado.");
-      return;
-    }
-
     if (paymentMethod === 'credito') {
-      if (!identificationNumber.trim()) {
+      if (!identificationNumber.trim() || identificationNumber.trim() === "222222222222") {
         setError("Debes ingresar la identificación (CC/NIT) para venta a crédito.");
         return;
       }
@@ -364,7 +399,7 @@ export default function VentasPage() {
         <header className="page-header">
           <h2 className="text-xl font-semibold text-slate-900">Ventas</h2>
           <p className="text-sm text-slate-600">
-            Caja rápida: si no identificas al cliente, la venta queda a consumidor final 222222222222.
+            Caja rápida: el documento por defecto es FEV. Si dejas el cliente en blanco, se emite a consumidor final 222222222222.
           </p>
         </header>
 
@@ -401,8 +436,8 @@ export default function VentasPage() {
                     value={documentType}
                     onChange={(e) => setDocumentType(e.target.value as 'POS' | 'FEV')}
                   >
-                    <option value="POS">Tiquete POS Electrónico</option>
-                    <option value="FEV">Factura Electrónica de Venta (FEV)</option>
+                  <option value="FEV">Factura Electrónica de Venta (FEV)</option>
+                  <option value="POS">Tiquete POS Electrónico</option>
                   </select>
                 </div>
                 <div>
@@ -466,7 +501,7 @@ export default function VentasPage() {
                 </label>
                 <input
                   className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-                  placeholder={documentType === "POS" ? "Consumidor Final 222222222222" : "Número de identificación"}
+                  placeholder="Opcional: Consumidor Final 222222222222"
                   value={identificationNumber}
                   onChange={(e) => setIdentificationNumber(e.target.value)}
                 />
@@ -477,7 +512,7 @@ export default function VentasPage() {
                 </label>
                 <input
                   className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-                  placeholder="Nombre o Consumidor Final"
+                  placeholder="Nombre o Consumidor Final (si se deja vacío)"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                 />
@@ -495,6 +530,10 @@ export default function VentasPage() {
                 </button>
               </div>
             </div>
+            <p className="text-xs text-zinc-600">
+              En ventas de contado, FEV y POS, si no escribes identificación se envía CC 222222222222, CONSUMIDOR FINAL y consumidorfinal@example.com.
+              El cliente identificado solo es obligatorio en venta a crédito.
+            </p>
 
 
             {/* Row 2: Item Inputs */}
