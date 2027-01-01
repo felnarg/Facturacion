@@ -18,6 +18,7 @@ public sealed class SaleRepository : ISaleRepository
     {
         return await _dbContext.Sales
             .Include(sale => sale.Items)
+            .Include(sale => sale.Payments)
             .FirstOrDefaultAsync(sale => sale.Id == id, cancellationToken);
     }
 
@@ -25,6 +26,7 @@ public sealed class SaleRepository : ISaleRepository
     {
         return await _dbContext.Sales
             .Include(sale => sale.Items)
+            .Include(sale => sale.Payments)
             .OrderByDescending(sale => sale.CreatedAt)
             .AsNoTracking()
             .ToListAsync(cancellationToken);

@@ -311,17 +311,33 @@ public sealed class XmlGeneratorService : IXmlGeneratorService
 
     private static string GenerarPaymentMeans(DocumentoElectronico documento)
     {
-        var pago = documento.Pagos.FirstOrDefault();
-        var form = pago?.PaymentForm ?? documento.PaymentForm ?? "1";
-        var means = pago?.PaymentMeansCode ?? documento.PaymentMeansCode ?? "10";
         var due = DianHashCalculator.FormatIssueDate(documento.FechaVencimiento);
-        return $"""
-              <cac:PaymentMeans>
-                <cbc:ID>{EscapeXml(form)}</cbc:ID>
-                <cbc:PaymentMeansCode>{EscapeXml(means)}</cbc:PaymentMeansCode>
-                <cbc:PaymentDueDate>{due}</cbc:PaymentDueDate>
-              </cac:PaymentMeans>
-            """;
+        var pagos = documento.Pagos.Count > 0
+            ? documento.Pagos.ToList()
+            : [];
+
+        if (pagos.Count == 0)
+        {
+            var form = documento.PaymentForm ?? "1";
+            var means = documento.PaymentMeansCode ?? "10";
+            return $"""
+                  <cac:PaymentMeans>
+                    <cbc:ID>{EscapeXml(form)}</cbc:ID>
+                    <cbc:PaymentMeansCode>{EscapeXml(means)}</cbc:PaymentMeansCode>
+                    <cbc:PaymentDueDate>{due}</cbc:PaymentDueDate>
+                  </cac:PaymentMeans>
+                """;
+        }
+
+        return string.Join(
+            Environment.NewLine,
+            pagos.Select(pago => $"""
+                  <cac:PaymentMeans>
+                    <cbc:ID>{EscapeXml(pago.PaymentForm ?? documento.PaymentForm ?? "1")}</cbc:ID>
+                    <cbc:PaymentMeansCode>{EscapeXml(pago.PaymentMeansCode ?? documento.PaymentMeansCode ?? "10")}</cbc:PaymentMeansCode>
+                    <cbc:PaymentDueDate>{due}</cbc:PaymentDueDate>
+                  </cac:PaymentMeans>
+                """));
     }
 
     private static string GenerarTaxTotal(TaxGroup grupo)

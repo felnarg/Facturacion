@@ -7,6 +7,7 @@ namespace Ventas.Domain.Entities;
 public class Sale : ISucursalEntity
 {
     private readonly List<SaleItem> _items = new();
+    private readonly List<SalePayment> _payments = new();
 
     public Guid Id { get; private set; }
     public string TenantId { get; private set; } = string.Empty;
@@ -31,6 +32,7 @@ public class Sale : ISucursalEntity
     public decimal TotalTaxes { get; private set; }
     public decimal GrandTotal { get; private set; }
     public IReadOnlyCollection<SaleItem> Items => _items;
+    public IReadOnlyCollection<SalePayment> Payments => _payments;
 
     private Sale()
     {
@@ -50,7 +52,8 @@ public class Sale : ISucursalEntity
         decimal subtotal,
         decimal totalDiscount,
         decimal totalTaxes,
-        decimal grandTotal)
+        decimal grandTotal,
+        IEnumerable<SalePayment>? payments = null)
     {
         Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
@@ -74,6 +77,7 @@ public class Sale : ISucursalEntity
         TotalDiscount = totalDiscount;
         TotalTaxes = totalTaxes;
         GrandTotal = grandTotal;
+        _payments = payments?.ToList() ?? [];
     }
 
     public void AssignTenant(string tenantId)

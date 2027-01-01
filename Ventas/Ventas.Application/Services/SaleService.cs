@@ -11,6 +11,7 @@ using Ventas.Application.Options;
 using Ventas.Domain.Entities;
 using Ventas.Domain.Repositories;
 using DomainSaleItem = Ventas.Domain.Entities.SaleItem;
+using DomainSalePayment = Ventas.Domain.Entities.SalePayment;
 
 namespace Ventas.Application.Services;
 
@@ -158,18 +159,33 @@ public sealed class SaleService : ISaleService
         var extraBagTax = hasPackagingBagItems ? 0m : bagTax.Amount;
         var totals = ColombianTaxCalculator.Aggregate(calculatedItems.Select(item => item.Calculation), extraBagTax);
 
-        var paymentMeans = request.PaymentMeans ?? request.PaymentMethod ?? "efectivo";
-        var paymentForm = DianPaymentCatalog.ResolvePaymentForm(request.PaymentForm, paymentMeans);
-        var paymentMeansCode = DianPaymentCatalog.ResolvePaymentMeansCode(paymentMeans);
+        var resolvedPayments = SalePaymentSplitter.Resolve(
+            request.Payments?.Select(payment => (payment.Method, payment.Amount)).ToList(),
+            request.PaymentMethod,
+            request.PaymentMeans,
+            request.PaymentForm,
+            totals.GrandTotal);
+        if (SalePaymentSplitter.CoveredAmount(resolvedPayments) + 0.009m < totals.GrandTotal)
+        {
+            throw new InvalidOperationException("Los pagos no cubren el total de la venta.");
+        }
+
+        var paymentForm = SalePaymentSplitter.ResolveSalePaymentForm(resolvedPayments);
+        var primaryPayment = SalePaymentSplitter.Primary(resolvedPayments);
         var customer = ResolveCustomer(request);
+        if (SalePaymentSplitter.HasCredit(resolvedPayments) &&
+            customer is { IdentificationNumber: "222222222222" })
+        {
+            throw new InvalidOperationException("La venta a crédito requiere un cliente identificado (CC o NIT).");
+        }
 
         var sale = new Sale(
             calculatedItems.Select(item => item.Item),
             customer,
             request.RequestedDocumentType ?? "FEV",
             paymentForm,
-            paymentMeans,
-            paymentMeansCode,
+            primaryPayment.Method,
+            primaryPayment.PaymentMeansCode,
             saleType,
             plasticBagCount,
             bagRate,
@@ -177,20 +193,26 @@ public sealed class SaleService : ISaleService
             totals.Subtotal,
             totals.TotalDiscount,
             totals.TotalTaxes,
-            totals.GrandTotal);
+            totals.GrandTotal,
+            resolvedPayments.Select((payment, index) => new DomainSalePayment(
+                payment.Method,
+                payment.Amount,
+                payment.PaymentMeansCode,
+                index)));
 
         await _repository.AddAsync(sale, cancellationToken);
 
         var saleCompleted = BuildEvent(sale);
         await _eventBus.PublishAsync(saleCompleted, "sale.completed", cancellationToken);
 
-        if (paymentForm == DianPaymentCatalog.Credito)
+        var creditAmount = Math.Min(SalePaymentSplitter.CreditAmount(resolvedPayments), totals.GrandTotal);
+        if (creditAmount > 0)
         {
             var creditSaleRequested = new CreditSaleRequested(
                 sale.Id,
                 sale.CustomerIdentificationType,
                 sale.CustomerIdentification,
-                sale.GrandTotal,
+                creditAmount,
                 DateTime.UtcNow);
 
             await _eventBus.PublishAsync(creditSaleRequested, "sale.credit.requested", cancellationToken);
@@ -250,11 +272,22 @@ public sealed class SaleService : ISaleService
                 sale.CustomerIdentification,
                 sale.CustomerName,
                 sale.CustomerEmail),
-            Payment = new SalePayment(
+            Payment = new Facturacion.Shared.Events.SalePayment(
                 sale.PaymentForm,
                 sale.PaymentMeans,
                 sale.PaymentMeansCode,
                 DianPaymentCatalog.ResolvePaymentMeansName(sale.PaymentMeans)),
+            Payments = sale.Payments
+                .OrderBy(payment => payment.SortOrder)
+                .Select(payment => new SalePaymentSplit(
+                    DianPaymentCatalog.ResolvePaymentForm(
+                        SalePaymentSplitter.IsCredit(payment.Method) ? DianPaymentCatalog.Credito : DianPaymentCatalog.Contado,
+                        payment.Method),
+                    payment.Method,
+                    payment.PaymentMeansCode,
+                    DianPaymentCatalog.ResolvePaymentMeansName(payment.Method),
+                    payment.Amount))
+                .ToList(),
             Totals = new SaleTotals(sale.Subtotal, sale.TotalDiscount, sale.TotalTaxes, sale.GrandTotal),
             PlasticBagCount = sale.PlasticBagCount,
             PlasticBagTaxAmount = sale.PlasticBagTaxAmount,
@@ -366,7 +399,11 @@ public sealed class SaleService : ISaleService
                 item.VolumeMl,
                 item.SugarGramsPer100Ml,
                 item.IsPackagingBag
-            )).ToList());
+            )).ToList(),
+            sale.Payments
+                .OrderBy(payment => payment.SortOrder)
+                .Select(payment => new SalePaymentDto(payment.Method, payment.Amount, payment.PaymentMeansCode))
+                .ToList());
     }
 
     private decimal ResolveIncbRate()

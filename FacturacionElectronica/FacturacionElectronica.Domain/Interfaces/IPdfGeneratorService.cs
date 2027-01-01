@@ -38,6 +38,13 @@ public sealed class ThermalReceiptDto
     public decimal TotalImpuestos { get; init; }
     public decimal Total { get; init; }
     public IReadOnlyList<ThermalReceiptLineDto> Lineas { get; init; } = [];
+    public IReadOnlyList<ThermalReceiptPaymentDto> Pagos { get; init; } = [];
+}
+
+public sealed class ThermalReceiptPaymentDto
+{
+    public string MetodoPago { get; init; } = string.Empty;
+    public decimal Valor { get; init; }
 }
 
 public sealed class ThermalReceiptLineDto

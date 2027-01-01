@@ -1,4 +1,5 @@
 using FluentValidation;
+using Facturacion.Shared.Sales;
 using Ventas.Application.DTOs;
 
 namespace Ventas.Application.Validation;
@@ -27,6 +28,16 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
                           type.Equals("FEV", StringComparison.OrdinalIgnoreCase))
             .WithMessage("El tipo de documento debe ser POS o FEV.");
 
+        RuleForEach(request => request.Payments).ChildRules(payment =>
+        {
+            payment.RuleFor(line => line.Method)
+                .Must(method => method is { Length: > 0 })
+                .WithMessage("Cada pago debe indicar el método.");
+            payment.RuleFor(line => line.Amount)
+                .GreaterThan(0)
+                .WithMessage("Cada pago debe tener un valor mayor a cero.");
+        }).When(request => request.Payments is { Count: > 0 });
+
         RuleFor(request => request)
             .Must(HasCreditCustomer)
             .WithMessage("La venta a crédito requiere un cliente identificado (CC o NIT).");
@@ -34,9 +45,11 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
 
     private static bool HasCreditCustomer(CreateSaleRequest request)
     {
-        var isCredit = string.Equals(request.PaymentMethod, "credito", StringComparison.OrdinalIgnoreCase) ||
+        var isCredit = SalePaymentSplitter.IsCredit(request.PaymentMethod) ||
+                       SalePaymentSplitter.IsCredit(request.PaymentMeans) ||
                        string.Equals(request.PaymentForm, "2", StringComparison.OrdinalIgnoreCase) ||
-                       string.Equals(request.PaymentForm, "credito", StringComparison.OrdinalIgnoreCase);
+                       string.Equals(request.PaymentForm, "credito", StringComparison.OrdinalIgnoreCase) ||
+                       (request.Payments ?? []).Any(payment => SalePaymentSplitter.IsCredit(payment.Method));
 
         if (!isCredit)
         {

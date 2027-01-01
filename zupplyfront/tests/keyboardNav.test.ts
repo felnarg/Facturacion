@@ -48,6 +48,23 @@ test("un toque de Alt abre o cierra el menú al soltar la tecla", () => {
   assert.equal(afterUp.toggleMenu, true);
 });
 
+test("Alt+V no dispara el menú hamburguesa de un toque de Alt", () => {
+  const afterAlt = reduceAltTap(createAltTapState(), altDown);
+  const afterV = reduceAltTap(afterAlt.state, {
+    type: "keydown",
+    key: "v",
+    altKey: true,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+  });
+  const afterAltUp = reduceAltTap(afterV.state, altUp);
+
+  assert.equal(afterV.toggleMenu, false);
+  assert.equal(afterV.state.chorded, true);
+  assert.equal(afterAltUp.toggleMenu, false);
+});
+
 test("Alt+Tab o Alt+flecha no disparan el menú hamburguesa", () => {
   const afterAlt = reduceAltTap(createAltTapState(), altDown);
   const afterTab = reduceAltTap(afterAlt.state, {

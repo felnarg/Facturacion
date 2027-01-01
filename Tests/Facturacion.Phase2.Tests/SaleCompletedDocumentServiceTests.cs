@@ -41,6 +41,29 @@ public sealed class SaleCompletedDocumentServiceTests
     }
 
     [Test]
+    public async Task CreateFromSale_PersistsEachSplitPaymentOnTheDocument()
+    {
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+        var sale = CreateSale("FEV", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false) with
+        {
+            Payments =
+            [
+                new SalePaymentSplit("1", "efectivo", DianPaymentCatalog.Efectivo, "Efectivo", 400m),
+                new SalePaymentSplit("2", "credito", DianPaymentCatalog.InstrumentoNoDefinido, "Crédito", 863m)
+            ]
+        };
+
+        var document = await fixture.Service.CreateFromSaleAsync(sale);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.Pagos, Has.Count.EqualTo(2));
+            Assert.That(document.Pagos.Any(pago => pago.MetodoPago == "Efectivo" && pago.Valor.Valor == 400m), Is.True);
+            Assert.That(document.Pagos.Any(pago => pago.MetodoPago == "Crédito" && pago.Valor.Valor == 863m), Is.True);
+        });
+    }
+
+    [Test]
     public async Task CreateFromSale_DefaultsEmptyDocumentTypeToFev()
     {
         var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);

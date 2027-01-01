@@ -150,4 +150,7 @@ export const KEYBOARD_SHORTCUTS = [
   { keys: "/", action: "Enfocar el buscador principal de la pantalla" },
   { keys: "?", action: "Abrir esta ayuda de atajos" },
   { keys: "Tab / Mayús+Tab", action: "Recorrer campos y botones del formulario" },
+  { keys: "Alt + V", action: "En /ventas, abrir la lista de productos de la venta actual" },
+  { keys: "Enter en Identificación", action: "Buscar coincidencia exacta por CC o NIT, sin dígito de verificación" },
+  { keys: "Enter en Cliente", action: "Abrir el buscador de clientes" },
 ] as const;

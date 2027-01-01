@@ -250,6 +250,62 @@ public sealed class SaleServiceTests
     }
 
     [Test]
+    public async Task CreateAsync_SplitPayments_PublishesOnlyCreditPortionToKardex()
+    {
+        var productId = Guid.NewGuid();
+        var eventBus = new CapturingEventBus();
+        var service = new SaleService(
+            new InMemorySaleRepository(),
+            eventBus,
+            new StubCatalogClient(productId),
+            new CreateSaleRequestValidator(),
+            Options.Create(new TaxOptions()));
+
+        var sale = await service.CreateAsync(new CreateSaleRequest(
+            [new CreateSaleItemRequest(productId, 1, 0m)],
+            "efectivo",
+            1m,
+            "CC",
+            "1234567890",
+            CustomerName: "Ana",
+            Payments:
+            [
+                new CreateSalePaymentRequest("efectivo", 400m),
+                new CreateSalePaymentRequest("credito", 5000m)
+            ]));
+
+        var credit = eventBus.Events.OfType<CreditSaleRequested>().Single();
+        var completed = eventBus.Events.OfType<SaleCompleted>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sale.Payments, Has.Count.EqualTo(2));
+            Assert.That(sale.PaymentForm, Is.EqualTo(DianPaymentCatalog.Credito));
+            Assert.That(credit.Amount, Is.EqualTo(sale.GrandTotal));
+            Assert.That(completed.Payments, Has.Count.EqualTo(2));
+            Assert.That(completed.Payments.Any(payment => payment.PaymentMeans == "credito"), Is.True);
+        });
+    }
+
+    [Test]
+    public void Validator_RejectsSplitCreditWithoutIdentifiedCustomer()
+    {
+        var validator = new CreateSaleRequestValidator();
+        var result = validator.Validate(new CreateSaleRequest(
+            [new CreateSaleItemRequest(Guid.NewGuid(), 1, 0m)],
+            "efectivo",
+            1m,
+            "CC",
+            "222222222222",
+            Payments:
+            [
+                new CreateSalePaymentRequest("efectivo", 100m),
+                new CreateSalePaymentRequest("credito", 50m)
+            ]));
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
     public void GetTaxConfig_Returns2027Defaults()
     {
         var service = new SaleService(

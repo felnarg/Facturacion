@@ -13,4 +13,5 @@ public sealed record CreateSaleRequest(
     string? PaymentForm = null,
     string? PaymentMeans = null,
     string? SaleType = "detal",
-    int PlasticBagCount = 0);
+    int PlasticBagCount = 0,
+    IReadOnlyList<CreateSalePaymentRequest>? Payments = null);
