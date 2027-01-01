@@ -4,13 +4,13 @@ namespace FacturacionElectronica.Domain.Entities
 {
     public class PagoDocumento : BaseEntity
     {
-        public string MetodoPago { get; private set; }
+        public string MetodoPago { get; private set; } = string.Empty;
         public string PaymentMeansCode { get; private set; } = "10";
         public string PaymentForm { get; private set; } = "1";
         public ValorMonetario Valor { get; private set; }
         public DateTime FechaPago { get; private set; }
-        public string Referencia { get; private set; }
-        public string Observaciones { get; private set; }
+        public string Referencia { get; private set; } = string.Empty;
+        public string Observaciones { get; private set; } = string.Empty;
         
         // Foreign Key
         public Guid DocumentoId { get; private set; }
@@ -37,6 +37,7 @@ namespace FacturacionElectronica.Domain.Entities
             FechaPago = fechaPago;
             Referencia = referencia;
             DocumentoId = documentoId;
+            Observaciones = string.Empty;
         }
 
         public void AsignarMedioDian(string paymentForm, string paymentMeansCode)
@@ -46,15 +47,15 @@ namespace FacturacionElectronica.Domain.Entities
             ActualizarFechaModificacion();
         }
 
-        public void ActualizarObservaciones(string observaciones)
+        public void ActualizarObservaciones(string? observaciones)
         {
-            Observaciones = observaciones;
+            Observaciones = observaciones ?? string.Empty;
             ActualizarFechaModificacion();
         }
 
         public void ActualizarReferencia(string referencia)
         {
-            Referencia = referencia;
+            Referencia = referencia ?? string.Empty;
             ActualizarFechaModificacion();
         }
     }

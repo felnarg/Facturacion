@@ -1,4 +1,5 @@
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Microsoft.Extensions.Logging;
 using Notificaciones.Application.EventHandlers;
 using RabbitMQ.Client;
@@ -99,8 +100,8 @@ public sealed class RabbitMQConsumer : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[RabbitMQ] Error procesando mensaje. Reencolar.");
-                _channel.BasicNack(ea.DeliveryTag, false, requeue: true);
+                _logger.LogError(ex, "[RabbitMQ] Error procesando mensaje.");
+                RabbitMqConsumerReliability.HandleFailure(_channel, ea, _queueName, _logger, ex);
             }
         };
 

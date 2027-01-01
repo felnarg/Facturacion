@@ -62,27 +62,18 @@ export default function InventarioPage() {
   });
 
   const loadStocks = async () => {
-    const data = await apiRequest<Stock[]>(
-      "/api/inventory/stocks",
-      undefined,
-      user.token
-    );
+    const [data, catalog] = await Promise.all([
+      apiRequest<Stock[]>("/api/inventory/stocks", undefined, user.token),
+      apiRequest<Product[]>("/api/catalog/products", undefined, user.token).catch(
+        () => [] as Product[]
+      ),
+    ]);
 
-    // Fetch product names for each stock
-    const stocksWithNames = await Promise.all(
-      data.map(async (stock) => {
-        try {
-          const product = await apiRequest<Product>(
-            `/api/catalog/products/${stock.productId}`,
-            undefined,
-            user.token
-          );
-          return { ...stock, productName: product.name };
-        } catch {
-          return { ...stock, productName: "Producto desconocido" };
-        }
-      })
-    );
+    const productsById = new Map(catalog.map((product) => [product.id, product]));
+    const stocksWithNames = data.map((stock) => ({
+      ...stock,
+      productName: productsById.get(stock.productId)?.name ?? "Producto desconocido",
+    }));
 
     setStocks(stocksWithNames);
   };

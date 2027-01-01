@@ -61,6 +61,52 @@ public sealed class SaleCompletedDocumentServiceTests
     }
 
     [Test]
+    public void CreateFromSale_NullItems_ThrowsArgumentExceptionWithoutNullReference()
+    {
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+            var sale = CreateSale("POS", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false) with
+            {
+                Items = null!
+            };
+
+            await fixture.Service.CreateFromSaleAsync(sale);
+        });
+    }
+
+    [Test]
+    public void CreateFromSale_EmptyItems_ThrowsArgumentExceptionWithoutNullReference()
+    {
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+            var sale = CreateSale("POS", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false) with
+            {
+                Items = []
+            };
+
+            await fixture.Service.CreateFromSaleAsync(sale);
+        });
+    }
+
+    [Test]
+    public async Task CreateFromSale_PersistsPagoObservacionesAsEmptyString()
+    {
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+        var sale = CreateSale("POS", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false);
+
+        var document = await fixture.Service.CreateFromSaleAsync(sale);
+        var pago = document.Pagos.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pago.Observaciones, Is.EqualTo(string.Empty));
+            Assert.That(pago.Observaciones, Is.Not.Null);
+        });
+    }
+
+    [Test]
     public async Task CreateFromSale_IsIdempotentForSameTenantAndSale()
     {
         var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);

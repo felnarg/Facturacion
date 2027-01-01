@@ -47,6 +47,11 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
             throw new ArgumentException("El evento SaleCompleted es inválido.", nameof(saleCompleted));
         }
 
+        if (saleCompleted.Items is null or { Count: 0 })
+        {
+            throw new ArgumentException("El evento SaleCompleted no contiene ítems.", nameof(saleCompleted));
+        }
+
         saleCompleted.ApplyTo(_tenantContext);
 
         var existing = await _documentoRepository.GetBySaleIdAsync(saleCompleted.SaleId);

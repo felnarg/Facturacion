@@ -347,9 +347,9 @@ namespace FacturacionElectronica.Domain.Entities
             _eventos.Add(new EventoDocumento(Id, tipo, descripcion));
         }
 
-        public void ActualizarObservaciones(string observaciones)
+        public void ActualizarObservaciones(string? observaciones)
         {
-            Observaciones = observaciones;
+            Observaciones = observaciones ?? string.Empty;
             ActualizarFechaModificacion();
         }
 

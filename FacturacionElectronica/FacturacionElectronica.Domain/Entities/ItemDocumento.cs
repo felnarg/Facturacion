@@ -89,15 +89,15 @@ namespace FacturacionElectronica.Domain.Entities
             ActualizarFechaModificacion();
         }
 
-        public void ActualizarCodigoEstandar(string codigoEstandar)
+        public void ActualizarCodigoEstandar(string? codigoEstandar)
         {
-            CodigoEstandar = codigoEstandar;
+            CodigoEstandar = codigoEstandar ?? string.Empty;
             ActualizarFechaModificacion();
         }
 
-        public void ActualizarObservaciones(string observaciones)
+        public void ActualizarObservaciones(string? observaciones)
         {
-            Observaciones = observaciones;
+            Observaciones = observaciones ?? string.Empty;
             ActualizarFechaModificacion();
         }
     }

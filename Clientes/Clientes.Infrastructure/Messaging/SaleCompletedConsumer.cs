@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clientes.Application.Abstractions;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Facturacion.Shared.Tenant;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,7 +30,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var factory = new ConnectionFactory
         {
@@ -41,7 +42,11 @@ public sealed class SaleCompletedConsumer : BackgroundService
             DispatchConsumersAsync = true
         };
 
-        _connection = factory.CreateConnection();
+        _connection = await RabbitMqConsumerReliability.ConnectWithRetryAsync(
+            factory,
+            _logger,
+            stoppingToken,
+            "clientes-consumer");
         _channel = _connection.CreateModel();
 
         _channel.ExchangeDeclare(_options.Exchange, ExchangeType.Topic, durable: true);
@@ -61,7 +66,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
                 if (message is not null)
                 {
                     message.ApplyTo(tenantContext);
-                    var itemsCount = message.Items.Sum(item => item.Quantity);
+                    var itemsCount = (message.Items ?? []).Sum(item => item.Quantity);
                     await saleHistoryService.AddAsync(message.SaleId, itemsCount, message.OccurredOn, stoppingToken);
                 }
 
@@ -70,12 +75,11 @@ public sealed class SaleCompletedConsumer : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando sale.completed");
-                _channel.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                RabbitMqConsumerReliability.HandleFailure(_channel, args, _options.Queue, _logger, ex);
             }
         };
 
         _channel.BasicConsume(_options.Queue, autoAck: false, consumer: consumer);
-        return Task.CompletedTask;
     }
 
     public override void Dispose()

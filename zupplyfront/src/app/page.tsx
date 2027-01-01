@@ -11,48 +11,56 @@ export default function Home() {
   const cards = [
     {
       key: "catalogo",
+      module: "catalogo",
       title: "Catálogo",
       description: "Crear y administrar productos.",
       href: "/catalogo",
     },
     {
       key: "inventario",
+      module: "inventario",
       title: "Inventario",
       description: "Consultar y ajustar stocks.",
       href: "/inventario",
     },
     {
       key: "compras",
+      module: "compras",
       title: "Compras",
       description: "Registrar compras y recepciones.",
       href: "/compras",
     },
     {
       key: "ventas",
+      module: "ventas",
       title: "Ventas",
       description: "Registrar ventas y ver historial.",
       href: "/ventas",
     },
     {
-      key: "ventas",
+      key: "documentos",
+      module: "ventas",
       title: "Documentos electrónicos",
       description: "Consultar, retransmitir y emitir notas DIAN.",
       href: "/documentos",
     },
     {
       key: "kardex",
+      module: "kardex",
       title: "Kardex",
       description: "Gestionar cupos y créditos por cliente.",
       href: "/kardex",
     },
     {
       key: "clientes",
+      module: "clientes",
       title: "Clientes",
       description: "Gestionar clientes y su historial.",
       href: "/clientes",
     },
     {
       key: "usuarios",
+      module: "usuarios",
       title: "Usuarios",
       description: "Administración de usuarios IAM.",
       href: "/usuarios",
@@ -79,7 +87,7 @@ export default function Home() {
       <Protected>
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards
-            .filter((card) => canAccessModule(card.key))
+            .filter((card) => canAccessModule(card.module))
             .map((card) => (
               <ModuleCard
                 key={card.key}

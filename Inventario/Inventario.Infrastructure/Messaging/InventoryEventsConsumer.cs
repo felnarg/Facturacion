@@ -1,6 +1,6 @@
-using System.Text;
 using System.Text.Json;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Messaging;
 using Facturacion.Shared.Tenant;
 using Inventario.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +30,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var factory = new ConnectionFactory
         {
@@ -42,7 +42,11 @@ public sealed class InventoryEventsConsumer : BackgroundService
             DispatchConsumersAsync = true
         };
 
-        _connection = factory.CreateConnection();
+        _connection = await RabbitMqConsumerReliability.ConnectWithRetryAsync(
+            factory,
+            _logger,
+            stoppingToken,
+            "inventario-consumer");
         _channel = _connection.CreateModel();
 
         _channel.ExchangeDeclare(_options.Exchange, ExchangeType.Topic, durable: true);
@@ -63,12 +67,11 @@ public sealed class InventoryEventsConsumer : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error procesando evento {RoutingKey}", args.RoutingKey);
-                _channel.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                RabbitMqConsumerReliability.HandleFailure(_channel, args, _options.Queue, _logger, ex);
             }
         };
 
         _channel.BasicConsume(_options.Queue, autoAck: false, consumer: consumer);
-        return Task.CompletedTask;
     }
 
     private async Task HandleMessageAsync(string routingKey, byte[] body, CancellationToken cancellationToken)
@@ -113,7 +116,7 @@ public sealed class InventoryEventsConsumer : BackgroundService
                 if (message is not null)
                 {
                     message.ApplyTo(tenantContext);
-                    foreach (var item in message.Items)
+                    foreach (var item in message.Items ?? [])
                     {
                         await stockService.DecreaseAsync(item.ProductId, item.Quantity, message.SaleId, cancellationToken);
                     }
