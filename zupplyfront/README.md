@@ -1,3 +1,7 @@
+# Zupply Front
+
+Interfaz web de Zupply. El manual operativo vive en `docs/MANUAL.md` y se publica en `/manual`.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

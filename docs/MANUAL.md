@@ -1,0 +1,352 @@
+# Manual de usuario y operación de Zupply
+
+Zupply es la aplicación web de operación de tienda: catálogo, compras, inventario, clientes, ventas de caja, crédito y facturación electrónica DIAN. Este documento es la fuente única del manual. La pantalla `/manual` de la aplicación lee este mismo archivo, de modo que cada cambio fusionado a la rama principal queda disponible dentro de Zupply.
+
+Última revisión normativa: 1 de enero de 2027.
+
+## 1. Introducción, arquitectura y acceso
+
+### 1.1 Qué hace Zupply
+
+Zupply cubre el ciclo diario de un punto de venta:
+
+1. Crear productos con precio, márgenes e impuestos colombianos.
+2. Registrar proveedores y compras.
+3. Recibir mercancía e impactar inventario.
+4. Vender en caja, de contado o a crédito.
+5. Emitir el documento electrónico correspondiente (tiquete POS o factura de venta).
+6. Imprimir la tirilla de 80 mm o 58 mm.
+7. Administrar usuarios, roles y tickets de soporte.
+
+### 1.2 Arquitectura general
+
+La interfaz `zupplyfront` habla con un API Gateway. Detrás del gateway hay microservicios independientes: catálogo, inventario, compras, ventas, clientes, kardex, usuarios, facturación electrónica y notificaciones. Los servicios se comunican con eventos RabbitMQ. Cada empresa opera aislada por tenant: el token JWT incluye `tenant_id` y `sucursal_id`, y las consultas solo devuelven datos de esa empresa.
+
+### 1.3 Acceso (`/login`)
+
+1. Abre `/login`.
+2. Escribe correo y contraseña.
+3. Pulsa **Entrar**. También puedes enviar el formulario con Enter.
+
+Si ya hay sesión, la pantalla muestra el usuario, el correo, los roles y un resumen de permisos. Desde ahí puedes ir al inicio.
+
+El registro crea una cuenta; los roles y permisos los asigna un administrador. Nadie obtiene módulos extra solo por registrarse.
+
+### 1.4 Roles y permisos
+
+Los roles del sistema incluyen Super Administrador, Administrador de Tienda, Gestor de Inventario, Supervisor de Cajas, Cajero, Recopilador, Repartidor y Cliente. El menú solo muestra los módulos para los que el usuario tiene al menos un permiso.
+
+| Módulo | Permisos típicos |
+| --- | --- |
+| Catálogo | `catalog.read`, `catalog.manage` |
+| Inventario | lectura y ajuste de stock |
+| Compras y proveedores | gestión de proveedores y stock |
+| Ventas y documentos | crear pedidos y cobrar en POS |
+| Clientes | lectura de pedidos propios o de todos |
+| Kardex | `kardex.read`, `kardex.manage` |
+| Usuarios | administración IAM |
+| Tickets | revisión reservada a administradores |
+
+### 1.5 Aislamiento multi-tenant
+
+Cada sesión pertenece a una empresa y a una sucursal. El encabezado muestra el usuario y el identificador de empresa cuando hay sesión. Un usuario de la empresa A no ve productos, ventas, documentos ni tickets de la empresa B.
+
+## 2. Navegación y atajos de teclado
+
+Zupply se puede operar sin mouse.
+
+### 2.1 Barra superior
+
+La barra fija muestra:
+
+- Botón de menú hamburguesa (`☰`) con la insignia **Alt**.
+- Marca Zupply.
+- Título de la sección actual.
+- Insignia de usuario y empresa.
+- Botón **?** de ayuda de atajos.
+- **Salir** o **Entrar**.
+
+La burbuja de tickets permanece abajo a la derecha, salvo al imprimir la tirilla.
+
+### 2.2 Abrir el menú con Alt
+
+1. Toca **Alt** y suéltala, sin pulsar otra tecla.
+2. El menú hamburguesa se abre o se cierra.
+3. El foco pasa a la opción de la ruta actual, o a la primera opción.
+
+`Alt+Tab`, `Alt+Flecha izquierda` y otros atajos del sistema **no** abren el menú. Solo cuenta el toque aislado de Alt: se detecta al soltar la tecla si no hubo otra tecla durante la pulsación.
+
+### 2.3 Moverse dentro del menú
+
+| Tecla | Efecto |
+| --- | --- |
+| Flecha abajo | Siguiente opción; al final vuelve a la primera |
+| Flecha arriba | Opción anterior; al inicio salta a la última |
+| Inicio | Primera opción |
+| Fin | Última opción |
+| Enter o Espacio | Entra a la opción resaltada y cierra el menú |
+| Esc | Cierra el menú y devuelve el foco |
+
+La opción resaltada tiene un borde de alto contraste.
+
+### 2.4 Otros atajos
+
+| Tecla | Efecto |
+| --- | --- |
+| `?` | Abre el modal **Atajos de teclado**, si no estás escribiendo en un campo |
+| `/` | Enfoca el buscador principal de la pantalla, si existe |
+| Tab / Mayús+Tab | Recorre campos y botones |
+| Enter | Envía formularios y confirma búsquedas |
+| Esc | Cierra menú, modal, ayuda o panel de ticket |
+
+### 2.5 Mapa de pantallas
+
+- `/` Dashboard
+- `/login` Acceso
+- `/catalogo` Productos
+- `/proveedores` Proveedores
+- `/compras` Compras y recepciones
+- `/inventario` Existencias
+- `/clientes` Clientes
+- `/kardex` Cupos y crédito
+- `/ventas` Caja
+- `/documentos` Documentos electrónicos
+- `/documentos/[id]/tirilla` Tirilla térmica
+- `/tickets` Bandeja de soporte
+- `/usuarios` Usuarios, roles y permisos
+- `/manual` Este manual
+
+## 3. Catálogo de productos
+
+Ruta: `/catalogo`.
+
+### 3.1 Crear o editar un producto
+
+Completa nombre, descripción, códigos, precio de costo o base, márgenes e impuestos. Guarda con el botón del formulario o con Enter si el foco está en un campo que envía el formulario.
+
+Campos habituales:
+
+- Nombre y descripción
+- Código interno y código de proveedor
+- Precio
+- Porcentaje de venta detal, mayor y especial
+- IVA
+- INC (impuesto al consumo)
+- IBUA (bebidas ultraprocesadas azucaradas)
+- ICUI (comestibles ultraprocesados)
+
+### 3.2 Márgenes
+
+El precio de venta se calcula aplicando el margen correspondiente:
+
+- Detal: margen de venta general
+- Mayor: margen mayorista, si es mayor que cero; si no, usa el de detal
+- Especial: margen especial, si es mayor que cero; si no, usa el de detal
+
+### 3.3 Impuestos colombianos
+
+Zupply trabaja con las tarifas de uso corriente en retail:
+
+| Impuesto | Tarifas o uso |
+| --- | --- |
+| IVA | 0 %, 5 % o 19 %, según el producto |
+| INC | Porcentaje de impuesto al consumo, cuando aplica |
+| IBUA | Bebidas ultraprocesadas azucaradas |
+| ICUI | Productos comestibles ultraprocesados |
+| INCB | Impuesto a bolsas plásticas; tarifa por bolsa configurable (valor de referencia 73 COP) |
+
+En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. Las bolsas se suman aparte con la tarifa INCB.
+
+Un producto con IVA 0 % debe conservar esa tarifa; no se reemplaza por 19 % al vender.
+
+### 3.4 Buscar productos
+
+Pulsa `/` o Enter en el campo de nombre para abrir la búsqueda. En el modal, usa flechas para resaltar y Enter para elegir.
+
+## 4. Proveedores y compras
+
+### 4.1 Proveedores (`/proveedores`)
+
+Registra nombre, contacto, teléfono, correo y dirección. El buscador filtra por nombre, correo, contacto o teléfono. Puedes editar o eliminar un proveedor desde el listado.
+
+### 4.2 Compras (`/compras`)
+
+1. Elige o busca el proveedor.
+2. Indica el número de factura del proveedor.
+3. Agrega productos, cantidades y costos.
+4. Guarda la compra. Queda en estado **pendiente**.
+5. Cuando llega la mercancía, confirma la recepción.
+
+### 4.3 Pendiente frente a recibido
+
+- **Pendiente**: la compra está registrada y todavía no mueve existencias como ingreso definitivo.
+- **Recibido**: la recepción confirma la entrada. El inventario aumenta según las cantidades recibidas.
+
+No uses un ajuste manual de inventario para reemplazar una recepción: la compra recibida es el rastro de origen.
+
+## 5. Inventario
+
+Ruta: `/inventario`.
+
+Consulta existencias por producto. El stock debe coincidir con:
+
+- Entradas por compras recibidas
+- Salidas por ventas
+- Ajustes explícitos de aumento o disminución
+
+Si un producto queda en cero o en un nivel bajo, reponer con una compra o un ajuste justificado. Un desfase entre compras, ventas e inventario es un incidente operativo: repórtalo con la burbuja de tickets.
+
+Los ajustes piden producto, cantidad y sentido (aumentar o disminuir). Confirma solo después de contar físicamente.
+
+## 6. Clientes y kardex / cuentas de crédito
+
+### 6.1 Clientes (`/clientes`)
+
+Registra nombre, correo, ciudad, teléfono, dirección, tipo y número de identificación (CC o NIT). El buscador encuentra por esos datos.
+
+El cliente **consumidor final** no necesita ficha previa: en caja, si no hay identificación, Zupply usa `222222222222` y el nombre `CONSUMIDOR FINAL`.
+
+### 6.2 Kardex (`/kardex`)
+
+El kardex administra cuentas de crédito:
+
+- Cupo aprobado
+- Días de plazo
+- Ventas a crédito
+- Abonos
+- Saldo y trazabilidad
+
+Una venta a crédito exige cliente identificado (CC o NIT). No se puede fiar a consumidor final anónimo.
+
+Antes de fiar, verifica cupo disponible y plazo. Un abono debe quedar asociado al cliente y, si aplica, a la venta.
+
+## 7. Ventas y POS
+
+Ruta: `/ventas`.
+
+### 7.1 Flujo rápido de caja
+
+1. El tipo de documento por defecto es **Tiquete POS Electrónico**.
+2. Si no escribes identificación, la venta se asocia a consumidor final `222222222222`.
+3. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista.
+4. Elige medio de pago: efectivo, crédito, datáfono, tarjeta crédito, transferencia, Nequi o Daviplata.
+5. Pulsa **Registrar venta**.
+6. En pagos de contado, confirma el valor recibido. El sistema calcula la devuelta. El total de cobro se redondea hacia arriba al múltiplo de 50.
+7. Zupply registra la venta y genera el documento electrónico.
+
+### 7.2 Contado frente a crédito
+
+- Contado: abre el modal de pago y exige un valor recibido suficiente.
+- Crédito: exige identificación del cliente y no pide efectivo.
+
+### 7.3 FEV frente a POS DEE
+
+| Documento | Cuándo usarlo | Cliente |
+| --- | --- | --- |
+| POS (documento equivalente electrónico) | Venta de mostrador por defecto | Puede ir a consumidor final `222222222222` |
+| FEV (factura electrónica de venta) | Cuando el comprador pide factura a su nombre | Exige identificación y nombre; no admite `222222222222` |
+
+Validación vigente: las ventas por defecto generan documento electrónico POS relacionado con consumidor final `222222222222` cuando el cajero no identifica al comprador. Eso coincide con la Resolución DIAN 000227 de 2025 para adquirentes que no suministran identificación. Si el cliente pide factura para costos, gastos o IVA descontable, hay que emitir FEV con su identificación real.
+
+El tiquete POS a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
+
+## 8. Facturación electrónica DIAN
+
+### 8.1 Normas de referencia
+
+La operación se alinea con:
+
+- Resolución DIAN 000227 de 23 de septiembre de 2025 (resolución única tributaria), que compiló el régimen de factura electrónica y documentos equivalentes.
+- Estatuto Tributario, artículo 617, sobre requisitos de la factura.
+- Anexo técnico de factura electrónica y anexo del documento equivalente POS.
+- Tarifas de IVA 0 %, 5 % y 19 %, INC, IBUA, ICUI e INCB vigentes.
+
+La identificación `222222222222` con nombre consumidor final está prevista cuando el adquirente no entrega NIT ni identificación.
+
+### 8.2 Documentos (`/documentos`)
+
+La bandeja lista número, tipo, estado, fecha en hora de Colombia, CUFE/CUDE y acciones. Tipos habituales: FEV, nota crédito, nota débito, POS y ajuste POS.
+
+Estados habituales: pendiente, generado, firmado, transmitido, aceptado, rechazado, contingencia, borrador.
+
+Desde un documento puedes emitir, retransmitir, pasar a contingencia o abrir la tirilla, según el estado.
+
+### 8.3 Emisor, numeración y ambiente
+
+Cada tenant tiene emisor, NIT, resolución, prefijo y rango de numeración. El ambiente de pruebas DIAN se configura en el servicio de facturación. No reutilices un número fuera del rango autorizado.
+
+### 8.4 Contingencia
+
+Si la DIAN no responde, el documento puede quedar en contingencia. Hay fecha límite para transmitir. Revisa la bandeja y retransmite antes del vencimiento.
+
+### 8.5 Tirilla 80 mm
+
+La ruta `/documentos/[id]/tirilla` muestra la representación gráfica para impresora térmica. Puedes elegir 58 mm u 80 mm e imprimir. La tirilla incluye emisor, NIT, tipo, número, fecha en hora de Colombia (`America/Bogota`), cliente, resolución, líneas, impuestos, total, CUFE/CUDE y código QR.
+
+Al imprimir se ocultan menú, barra y burbuja de tickets.
+
+## 9. Usuarios, roles y sucursales
+
+Ruta: `/usuarios`. Requiere permiso de lectura de usuarios.
+
+Desde esta pantalla puedes:
+
+- Crear usuarios con nombre, correo y contraseña
+- Activar o desactivar cuentas
+- Asignar roles
+- Consultar y administrar permisos
+- Trabajar con la sucursal asociada a la sesión
+
+Un cajero no debe tener permisos de administración IAM. Un administrador de tienda sí puede crear cajeros de su empresa. El aislamiento por tenant impide administrar usuarios de otra empresa.
+
+## 10. Burbuja de tickets y soporte
+
+### 10.1 Reportar desde cualquier pantalla
+
+La burbuja inferior derecha abre **Reportar un problema**. Debes haber iniciado sesión. Describe el error (mínimo 5 caracteres, máximo 2000). El ticket guarda la ruta de la pantalla. Esc cierra el panel.
+
+### 10.2 Revisar tickets (`/tickets`)
+
+Solo un administrador ve la bandeja. Puede filtrar por estado (abierto, en revisión, resuelto, descartado), dejar notas de resolución y guardar. Las fechas se muestran en hora de Colombia.
+
+## 11. Buenas prácticas contables y operación diaria
+
+### 11.1 Apertura
+
+1. Inicia sesión con tu usuario, no con el de otra persona.
+2. Confirma empresa y sucursal en el encabezado.
+3. Revisa inventario de productos de alta rotación.
+4. Confirma que `/documentos` no tenga rechazos ni contingencias vencidas.
+
+### 11.2 Durante el día
+
+- Identifica al cliente cuando pida factura a su nombre.
+- No uses FEV con `222222222222`.
+- No fíes sin cupo ni identificación.
+- Recibe compras el mismo día en que entra la mercancía.
+- No ajustes inventario para “cuadrar” una venta mal registrada: corrige con el flujo correspondiente y deja rastro.
+
+### 11.3 Cierre
+
+1. Revisa ventas del día y documentos rechazados.
+2. Confirma abonos de crédito.
+3. Imprime o archiva tirillas cuando el cliente las pida.
+4. Cierra sesión.
+
+### 11.4 Conservación y soportes
+
+Conserva XML, representación gráfica, notas crédito/débito y soportes de compra según los plazos tributarios aplicables. Un documento rechazado por la DIAN no es soporte válido hasta corregirlo y obtener aceptación.
+
+### 11.5 Revisión periódica de normas
+
+Las tarifas, anexos técnicos y resoluciones DIAN pueden cambiar. El repositorio incluye una revisión programada que consulta las fuentes oficiales y avisa si el texto de referencia cambió. Cuando eso ocurra, actualiza este manual y el comportamiento fiscal antes de seguir facturando.
+
+## 12. Manual dentro de la aplicación
+
+La opción **Manual** del menú abre `/manual`. Ahí puedes:
+
+- Leer este documento
+- Saltar por la tabla de contenido
+- Buscar un tema con `/` o con el campo de búsqueda
+
+Como `/manual` lee `docs/MANUAL.md`, cualquier PR que actualice el archivo y se fusione a `main` actualiza también la ayuda en la aplicación, sin copiar el texto a otro sitio.

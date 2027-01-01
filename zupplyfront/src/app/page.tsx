@@ -73,20 +73,29 @@ export default function Home() {
       description: "Revisar y resolver problemas reportados por los usuarios.",
       href: "/tickets",
     },
+    {
+      key: "manual",
+      module: "manual",
+      title: "Manual",
+      description: "Consulta la guía completa de operación y atajos de teclado.",
+      href: "/manual",
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <header className="dev-block-container rounded-xl bg-white p-6 shadow-sm">
+      <header className="page-header">
         <DevBlockHeader label="sol" />
-        <h2 className="text-2xl font-semibold text-zinc-900">
-          Panel Operativo Zupply
+        <h2 className="text-2xl font-semibold text-slate-900">
+          Panel operativo Zupply
         </h2>
-        <p className="mt-2 text-sm text-zinc-600">
-          Administra los módulos según tu rol y permisos.
+        <p className="mt-2 text-sm text-slate-600">
+          Administra catálogo, inventario, ventas y facturación según tu rol.
+          Toca <kbd className="kbd-badge">Alt</kbd> para abrir el menú o{" "}
+          <kbd className="kbd-badge">?</kbd> para ver los atajos.
         </p>
         {!isAuthenticated && (
-          <p className="mt-3 text-sm text-amber-700">
+          <p className="mt-3 text-sm text-amber-800">
             Inicia sesión para habilitar más funcionalidades.
           </p>
         )}
@@ -98,7 +107,9 @@ export default function Home() {
             .filter((card) =>
               card.module === "tickets"
                 ? canReviewTickets(user.roles)
-                : canAccessModule(card.module)
+                : card.module === "manual"
+                  ? true
+                  : canAccessModule(card.module)
             )
             .map((card) => (
               <ModuleCard

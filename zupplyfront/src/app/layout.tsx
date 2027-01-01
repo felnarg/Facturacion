@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Zupply - Panel Operativo",
-  description: "Interfaz para microservicios de facturación",
+  title: "Zupply — Operación y facturación",
+  description: "Aplicación web de Zupply para catálogo, inventario, ventas y facturación electrónica",
 };
 
 export default function RootLayout({

@@ -1,0 +1,31 @@
+name: Revisión periódica de normativa
+
+on:
+  schedule:
+    - cron: "0 12 1 * *"
+  workflow_dispatch:
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar fuentes DIAN
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/normativa
+          curl -fsSL "https://www.dian.gov.co/normatividad/Paginas/Resolucion-000227-del-23092025.aspx" -o /tmp/normativa/dian-res-227.html
+          curl -fsSL "https://normograma.dian.gov.co/dian/compilacion/docs/resolucion_dian_0227_2025.htm" -o /tmp/normativa/dian-compilacion.html
+          sha256sum /tmp/normativa/dian-res-227.html /tmp/normativa/dian-compilacion.html | tee /tmp/normativa/hashes.txt
+          if [ -f docs/normativa-hashes.txt ]; then
+            if ! diff -u docs/normativa-hashes.txt /tmp/normativa/hashes.txt; then
+              echo "Cambió el contenido de una fuente normativa. Actualiza docs/MANUAL.md y docs/NORMATIVA.md."
+              exit 1
+            fi
+          else
+            echo "No hay hashes de referencia todavía. Guarda /tmp/normativa/hashes.txt en docs/normativa-hashes.txt tras la primera revisión humana."
+          fi
+      - name: Confirmar que el manual cubre consumidor final
+        run: |
+          grep -q "222222222222" docs/MANUAL.md
+          grep -q "Resolución DIAN 000227" docs/MANUAL.md

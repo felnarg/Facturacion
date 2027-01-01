@@ -297,6 +297,20 @@ services:
     networks:
       - supermercado-network
 
+  zupplyfront:
+    image: zupplyfront-img
+    build:
+      context: .
+      dockerfile: zupplyfront/Dockerfile
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+    networks:
+      - supermercado-network
+
   notificaciones-api:
     image: notificaciones-api-img
     container_name: supermercado-notificaciones-api

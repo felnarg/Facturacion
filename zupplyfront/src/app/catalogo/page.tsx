@@ -213,9 +213,9 @@ export default function CatalogoPage() {
   return (
     <Protected module="catalogo">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Catálogo</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Catálogo</h2>
+          <p className="text-sm text-slate-600">
             Crear, editar y eliminar productos.
           </p>
         </header>
@@ -230,6 +230,7 @@ export default function CatalogoPage() {
           <div className="flex flex-col gap-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Nombre</label>
             <input
+              data-page-search
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               value={form.name}
               onChange={(event) =>

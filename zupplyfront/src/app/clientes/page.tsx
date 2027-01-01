@@ -198,9 +198,9 @@ export default function ClientesPage() {
   return (
     <Protected module="clientes">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Clientes</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Clientes</h2>
+          <p className="text-sm text-slate-600">
             Gestiona los clientes y sus datos básicos.
           </p>
         </header>
@@ -217,6 +217,7 @@ export default function ClientesPage() {
             <input
               id="customer-name"
               ref={nameInputRef}
+              data-page-search
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Nombre del cliente"
               value={form.name}

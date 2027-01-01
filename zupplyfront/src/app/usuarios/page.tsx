@@ -72,11 +72,11 @@ export default function UsuariosPage() {
   return (
     <Protected permission="users.read">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">
             Gestión de Usuarios
           </h2>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-slate-600">
             Administra usuarios, roles y permisos del sistema.
           </p>
         </header>
@@ -273,6 +273,7 @@ function UsersTabContent() {
         >
           <DevBlockHeader label="bruma" />
           <input
+            data-page-search
             className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
             placeholder="Nombre"
             value={form.name}

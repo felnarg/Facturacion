@@ -361,10 +361,10 @@ export default function VentasPage() {
   return (
     <Protected module="ventas">
       <div className="space-y-6 relative">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Ventas</h2>
-          <p className="text-sm text-zinc-500">
-            Registra ventas y revisa el historial.
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Ventas</h2>
+          <p className="text-sm text-slate-600">
+            Caja rápida: si no identificas al cliente, la venta queda a consumidor final 222222222222.
           </p>
         </header>
 
@@ -376,7 +376,7 @@ export default function VentasPage() {
 
           <div className="mt-4 flex flex-col gap-4">
             {/* Row 1: Type of Sale & Payment Method (Global) & Total */}
-            <div className="flex w-full items-end justify-between gap-4">
+            <div className="flex w-full flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-end">
               <div className="grid w-full gap-4 md:grid-cols-4">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-500">
@@ -438,9 +438,9 @@ export default function VentasPage() {
               </div>
 
               {/* Grand Total Display */}
-              <div className="flex flex-col items-end mr-50">
-                <span className="text-xs font-medium uppercase text-zinc-500 tracking-wider">Total Venta</span>
-                <span className="text-3xl font-bold text-zinc-900 drop-shadow-sm">
+              <div className="flex flex-col items-end">
+                <span className="text-xs font-medium uppercase text-slate-600 tracking-wider">Total Venta</span>
+                <span className="tabular-nums text-3xl font-bold text-slate-900">
                   ${grandTotal.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
@@ -508,6 +508,7 @@ export default function VentasPage() {
                   content: (
                     <input
                       ref={productInputRef}
+                      data-page-search
                       className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                       placeholder="Buscar (Enter)"
                       value={productName}

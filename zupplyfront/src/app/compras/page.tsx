@@ -441,9 +441,9 @@ export default function ComprasPage() {
   return (
     <Protected module="compras">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Compras</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Compras</h2>
+          <p className="text-sm text-slate-600">
             Registra compras y confirma recepciones.
           </p>
         </header>
@@ -457,6 +457,7 @@ export default function ComprasPage() {
             <div className="flex items-center gap-2">
               <input
                 ref={supplierInputRef}
+                data-page-search
                 className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                 placeholder="Proveedor"
                 value={form.supplierName}

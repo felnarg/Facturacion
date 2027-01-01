@@ -61,6 +61,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         roles: mergedRoles,
         permissions: mergedPermissions,
         token,
+        tenantId: storedUser.tenantId ?? parsed.tenantId,
+        sucursalId: storedUser.sucursalId ?? parsed.sucursalId,
       });
     }
     setIsHydrated(true);
@@ -79,6 +81,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         response.permissions.length > 0
           ? response.permissions
           : parsed.permissions ?? [],
+      tenantId: parsed.tenantId,
+      sucursalId: parsed.sucursalId,
     });
   }, []);
 

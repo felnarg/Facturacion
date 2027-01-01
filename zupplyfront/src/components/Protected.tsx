@@ -28,7 +28,7 @@ export function Protected({
   if (!isAuthenticated) {
     return (
       fallback ?? (
-        <div className="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-600">
+        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-700">
           Debes iniciar sesión para ver esta sección.
         </div>
       )

@@ -80,10 +80,10 @@ export default function DocumentosPage() {
   return (
     <Protected>
       <div className="space-y-6">
-        <header className="dev-block-container rounded-xl bg-white p-6 shadow-sm">
+        <header className="page-header">
           <DevBlockHeader label="sol" />
-          <h2 className="text-2xl font-semibold text-zinc-900">Documentos electrónicos</h2>
-          <p className="text-sm text-zinc-600">
+          <h2 className="text-2xl font-semibold text-slate-900">Documentos electrónicos</h2>
+          <p className="text-sm text-slate-600">
             Emisión DIAN, retransmisión, contingencia y notas crédito/débito.
           </p>
         </header>
@@ -92,7 +92,7 @@ export default function DocumentosPage() {
           <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
         )}
 
-        <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
+        <div className="surface-card overflow-x-auto rounded-xl">
           <table className="min-w-full text-left text-sm text-zinc-800">
             <thead className="bg-zinc-100 text-zinc-700">
               <tr>
