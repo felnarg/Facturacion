@@ -9,7 +9,7 @@ public sealed record CreateSaleRequest(
     Guid? ClienteId = null,
     string? CustomerName = null,
     string? CustomerEmail = null,
-    string? RequestedDocumentType = "POS",
+    string? RequestedDocumentType = "FEV",
     string? PaymentForm = null,
     string? PaymentMeans = null,
     string? SaleType = "detal",

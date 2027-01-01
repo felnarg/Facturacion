@@ -14,4 +14,7 @@ public sealed class UpdateProductRequest
     public decimal Iva { get; set; } = 19m;
     public decimal IbuaPercentage { get; set; }
     public decimal IcuiPercentage { get; set; }
+    public decimal VolumeMl { get; set; }
+    public decimal SugarGramsPer100Ml { get; set; }
+    public Guid? CategoryId { get; set; }
 }

@@ -11,6 +11,9 @@ namespace FacturacionElectronica.Domain.Entities
         public ValorMonetario Valor { get; private set; }
         public string CodigoTributo { get; private set; }
         public string NombreTributo { get; private set; }
+        public decimal PerUnitAmount { get; private set; }
+        public decimal BaseUnitMeasure { get; private set; }
+        public string UnitCode { get; private set; } = string.Empty;
         
         // Foreign Key
         public Guid DocumentoId { get; private set; }
@@ -52,7 +55,10 @@ namespace FacturacionElectronica.Domain.Entities
             string codigoTributo,
             string nombreTributo,
             Guid documentoId,
-            Guid? itemDocumentoId = null)
+            Guid? itemDocumentoId = null,
+            decimal perUnitAmount = 0m,
+            decimal baseUnitMeasure = 0m,
+            string? unitCode = null)
         {
             var impuesto = new ImpuestoDocumento(
                 tipoImpuesto,
@@ -63,10 +69,19 @@ namespace FacturacionElectronica.Domain.Entities
                 documentoId)
             {
                 Valor = valor,
-                ItemDocumentoId = itemDocumentoId
+                ItemDocumentoId = itemDocumentoId,
+                PerUnitAmount = perUnitAmount,
+                BaseUnitMeasure = baseUnitMeasure,
+                UnitCode = unitCode ?? string.Empty
             };
 
             return impuesto;
+        }
+
+        public bool EsTarifaNominal()
+        {
+            var code = CodigoTributo?.Trim();
+            return code is "22" or "34" || PerUnitAmount > 0;
         }
 
         public void VincularItem(Guid itemDocumentoId)

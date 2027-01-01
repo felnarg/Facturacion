@@ -10,4 +10,10 @@ public interface IStockService
     Task<StockDto?> IncreaseAsync(Guid productId, int quantity, Guid? referenceId = null, CancellationToken cancellationToken = default);
     Task<StockDto?> DecreaseAsync(Guid productId, int quantity, Guid? referenceId = null, CancellationToken cancellationToken = default);
     Task<StockDto?> SetAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StockMovementDto>> GetMovementsAsync(
+        Guid? productId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int limit,
+        CancellationToken cancellationToken = default);
 }

@@ -13,4 +13,10 @@ public interface IStockRepository
     // Atomic operations that ensure consistency
     Task AddStockWithMovementAsync(Stock stock, StockMovement movement, CancellationToken cancellationToken = default);
     Task UpdateStockWithMovementAsync(Stock stock, StockMovement movement, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StockMovement>> GetMovementsAsync(
+        Guid? productId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int limit,
+        CancellationToken cancellationToken = default);
 }

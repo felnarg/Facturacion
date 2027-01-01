@@ -56,7 +56,9 @@ public sealed class CatalogProductClient : ICatalogProductClient
             product.Iva,
             product.ConsumptionTaxPercentage,
             product.IbuaPercentage,
-            product.IcuiPercentage);
+            product.IcuiPercentage,
+            product.VolumeMl,
+            product.SugarGramsPer100Ml);
     }
 
     private sealed record CatalogProductResponse(
@@ -70,5 +72,7 @@ public sealed class CatalogProductClient : ICatalogProductClient
         decimal Iva,
         decimal ConsumptionTaxPercentage,
         decimal IbuaPercentage,
-        decimal IcuiPercentage);
+        decimal IcuiPercentage,
+        decimal VolumeMl = 0m,
+        decimal SugarGramsPer100Ml = 0m);
 }

@@ -86,17 +86,35 @@ namespace Inventario.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Quantity")
+                    b.Property<int>("QuantityDelta")
                         .HasColumnType("int");
 
                     b.Property<Guid?>("ReferenceId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReferenceType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("SucursalId")
                         .IsRequired()
@@ -108,9 +126,8 @@ namespace Inventario.API.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
@@ -118,28 +135,38 @@ namespace Inventario.API.Migrations
 
                     b.HasIndex("ReferenceId");
 
+                    b.HasIndex("TenantId", "SucursalId", "CreatedAtUtc");
+
                     b.ToTable("StockMovements", (string)null);
 
                     b.HasData(
                         new
                         {
                             Id = new Guid("f67a8b9c-3333-4444-8888-c75b5b9e0f01"),
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            BalanceAfter = 100,
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            MovementType = "PurchaseIn",
+                            Notes = "Saldo inicial de inventario",
                             ProductId = new Guid("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
-                            Quantity = 100,
+                            QuantityDelta = 100,
+                            ReferenceType = "Seed",
                             SucursalId = "001",
                             TenantId = "901632266",
-                            Type = "Creation"
+                            UnitCost = 0m
                         },
                         new
                         {
                             Id = new Guid("a89b7c6d-4444-4444-8888-1f8b6f3e4e02"),
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            BalanceAfter = 50,
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            MovementType = "PurchaseIn",
+                            Notes = "Saldo inicial de inventario",
                             ProductId = new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
-                            Quantity = 50,
+                            QuantityDelta = 50,
+                            ReferenceType = "Seed",
                             SucursalId = "001",
                             TenantId = "901632266",
-                            Type = "Creation"
+                            UnitCost = 0m
                         });
                 });
 #pragma warning restore 612, 618

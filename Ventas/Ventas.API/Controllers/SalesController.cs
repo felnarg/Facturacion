@@ -16,6 +16,12 @@ public sealed class SalesController : ControllerBase
         _saleService = saleService;
     }
 
+    [HttpGet("tax-config")]
+    public ActionResult<TaxConfigDto> GetTaxConfig()
+    {
+        return Ok(_saleService.GetTaxConfig());
+    }
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<SaleDto>>> GetAll(CancellationToken cancellationToken)
     {

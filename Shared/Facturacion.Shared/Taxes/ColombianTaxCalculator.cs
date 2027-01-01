@@ -7,7 +7,10 @@ public sealed record TaxLineCalculation(
     string Name,
     decimal Rate,
     decimal BaseAmount,
-    decimal Amount);
+    decimal Amount,
+    decimal PerUnitAmount = 0m,
+    decimal BaseUnitMeasure = 0m,
+    string? UnitCode = null);
 
 public sealed record SaleLineCalculation(
     decimal UnitPrice,
@@ -27,6 +30,12 @@ public sealed record SaleTotalsCalculation(
 public static class ColombianTaxCalculator
 {
     public const decimal DefaultIncbRatePerBag = 73m;
+    public const decimal DefaultUvtValue = 55673m;
+    public const decimal DefaultIbuaLowRatePer100Ml = 42m;
+    public const decimal DefaultIbuaHighRatePer100Ml = 73m;
+    public const decimal IbuaLowSugarThreshold = 5m;
+    public const decimal IbuaHighSugarThreshold = 9m;
+    public const decimal IbuaBaseUnitMeasureMl = 100m;
 
     public static decimal ResolveMargin(
         string? saleType,
@@ -52,6 +61,63 @@ public static class ColombianTaxCalculator
         return Round(cost * (1 + (marginPercentage / 100m)));
     }
 
+    public static decimal ResolveIbuaRatePer100Ml(
+        decimal sugarGramsPer100Ml,
+        decimal lowRatePer100Ml = DefaultIbuaLowRatePer100Ml,
+        decimal highRatePer100Ml = DefaultIbuaHighRatePer100Ml)
+    {
+        if (sugarGramsPer100Ml < IbuaLowSugarThreshold)
+        {
+            return 0m;
+        }
+
+        if (sugarGramsPer100Ml < IbuaHighSugarThreshold)
+        {
+            return lowRatePer100Ml;
+        }
+
+        return highRatePer100Ml;
+    }
+
+    public static TaxLineCalculation CalculateIbua(
+        decimal volumeMl,
+        decimal sugarGramsPer100Ml,
+        decimal quantity,
+        decimal lowRatePer100Ml = DefaultIbuaLowRatePer100Ml,
+        decimal highRatePer100Ml = DefaultIbuaHighRatePer100Ml)
+    {
+        if (volumeMl < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(volumeMl), "El volumen no puede ser negativo.");
+        }
+
+        if (sugarGramsPer100Ml < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sugarGramsPer100Ml), "Los gramos de azúcar no pueden ser negativos.");
+        }
+
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "La cantidad debe ser mayor a cero.");
+        }
+
+        var rate = ResolveIbuaRatePer100Ml(sugarGramsPer100Ml, lowRatePer100Ml, highRatePer100Ml);
+        var totalMl = Round(volumeMl * quantity);
+        var amount = rate == 0m || volumeMl == 0m
+            ? 0m
+            : Round((totalMl / IbuaBaseUnitMeasureMl) * rate);
+
+        return new TaxLineCalculation(
+            DianTaxCodes.Ibua,
+            DianTaxCodes.IbuaNombre,
+            rate,
+            totalMl,
+            amount,
+            rate,
+            IbuaBaseUnitMeasureMl,
+            "MLT");
+    }
+
     public static SaleLineCalculation CalculateLine(
         decimal unitPrice,
         decimal quantity,
@@ -59,7 +125,11 @@ public static class ColombianTaxCalculator
         decimal ivaRate,
         decimal incRate,
         decimal ibuaRate,
-        decimal icuiRate)
+        decimal icuiRate,
+        decimal volumeMl = 0m,
+        decimal sugarGramsPer100Ml = 0m,
+        decimal ibuaLowRatePer100Ml = DefaultIbuaLowRatePer100Ml,
+        decimal ibuaHighRatePer100Ml = DefaultIbuaHighRatePer100Ml)
     {
         if (quantity <= 0)
         {
@@ -87,7 +157,13 @@ public static class ColombianTaxCalculator
 
         AddPercentageTax(taxes, DianTaxCodes.Iva, DianTaxCodes.IvaNombre, ivaRate, subtotal);
         AddPercentageTax(taxes, DianTaxCodes.Inc, DianTaxCodes.IncNombre, incRate, subtotal);
-        AddPercentageTax(taxes, DianTaxCodes.Ibua, DianTaxCodes.IbuaNombre, ibuaRate, subtotal);
+
+        var ibua = CalculateIbua(volumeMl, sugarGramsPer100Ml, quantity, ibuaLowRatePer100Ml, ibuaHighRatePer100Ml);
+        if (ibua.Amount > 0)
+        {
+            taxes.Add(ibua);
+        }
+
         AddPercentageTax(taxes, DianTaxCodes.Icui, DianTaxCodes.IcuiNombre, icuiRate, subtotal);
 
         var totalTaxes = Round(taxes.Sum(tax => tax.Amount));
@@ -119,7 +195,10 @@ public static class ColombianTaxCalculator
             DianTaxCodes.IncBolsasNombre,
             ratePerBag,
             bagCount,
-            amount);
+            amount,
+            ratePerBag,
+            1m,
+            "94");
     }
 
     public static SaleTotalsCalculation Aggregate(

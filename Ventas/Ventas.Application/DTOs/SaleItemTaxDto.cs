@@ -5,4 +5,7 @@ public sealed record SaleItemTaxDto(
     string Name,
     decimal Rate,
     decimal BaseAmount,
-    decimal Amount);
+    decimal Amount,
+    decimal PerUnitAmount = 0m,
+    decimal BaseUnitMeasure = 0m,
+    string? UnitCode = null);

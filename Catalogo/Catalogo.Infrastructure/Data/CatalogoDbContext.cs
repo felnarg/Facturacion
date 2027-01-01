@@ -22,11 +22,13 @@ public sealed class CatalogoDbContext : DbContext
     public string CurrentTenantId => TenantPersistence.ResolveTenantId(_tenantContext);
 
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Category> Categories => Set<Category>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogoDbContext).Assembly);
         modelBuilder.Entity<Product>().HasQueryFilter(product => product.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Category>().HasQueryFilter(category => category.TenantId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 

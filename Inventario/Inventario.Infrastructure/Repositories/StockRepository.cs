@@ -59,4 +59,34 @@ public sealed class StockRepository : IStockRepository
         _dbContext.StockMovements.Add(movement);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<StockMovement>> GetMovementsAsync(
+        Guid? productId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.StockMovements.AsNoTracking().AsQueryable();
+        if (productId is { } id && id != Guid.Empty)
+        {
+            query = query.Where(movement => movement.ProductId == id);
+        }
+
+        if (fromUtc is { } from)
+        {
+            query = query.Where(movement => movement.CreatedAtUtc >= from);
+        }
+
+        if (toUtc is { } to)
+        {
+            query = query.Where(movement => movement.CreatedAtUtc <= to);
+        }
+
+        var take = limit <= 0 ? 100 : Math.Min(limit, 500);
+        return await query
+            .OrderByDescending(movement => movement.CreatedAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
 }

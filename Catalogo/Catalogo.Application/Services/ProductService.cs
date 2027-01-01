@@ -3,18 +3,30 @@ using Catalogo.Application.DTOs;
 using Catalogo.Domain.Entities;
 using Catalogo.Domain.Repositories;
 using Facturacion.Shared.Events;
+using FluentValidation;
 
 namespace Catalogo.Application.Services;
 
 public sealed class ProductService : IProductService
 {
     private readonly IProductRepository _repository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly IEventBus _eventBus;
+    private readonly IValidator<CreateProductRequest> _createValidator;
+    private readonly IValidator<UpdateProductRequest> _updateValidator;
 
-    public ProductService(IProductRepository repository, IEventBus eventBus)
+    public ProductService(
+        IProductRepository repository,
+        ICategoryRepository categoryRepository,
+        IEventBus eventBus,
+        IValidator<CreateProductRequest> createValidator,
+        IValidator<UpdateProductRequest> updateValidator)
     {
         _repository = repository;
+        _categoryRepository = categoryRepository;
         _eventBus = eventBus;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
 
     public async Task<ProductDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -39,6 +51,14 @@ public sealed class ProductService : IProductService
 
     public async Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken = default)
     {
+        if (request is null)
+        {
+            throw new ValidationException("La solicitud de producto es obligatoria.");
+        }
+
+        await ValidateAsync(_createValidator, request, cancellationToken);
+        await EnsureCategoryAsync(request.CategoryId, cancellationToken);
+
         var product = new Product(
             request.Name,
             request.Description,
@@ -51,7 +71,10 @@ public sealed class ProductService : IProductService
             request.SpecialSalePercentage,
             request.Iva,
             request.IbuaPercentage,
-            request.IcuiPercentage);
+            request.IcuiPercentage,
+            request.VolumeMl,
+            request.SugarGramsPer100Ml,
+            request.CategoryId);
         await _repository.AddAsync(product, cancellationToken);
 
         var createdEvent = new ProductCreated(
@@ -66,6 +89,14 @@ public sealed class ProductService : IProductService
 
     public async Task<ProductDto?> UpdateAsync(Guid id, UpdateProductRequest request, CancellationToken cancellationToken = default)
     {
+        if (request is null)
+        {
+            throw new ValidationException("La solicitud de producto es obligatoria.");
+        }
+
+        await ValidateAsync(_updateValidator, request, cancellationToken);
+        await EnsureCategoryAsync(request.CategoryId, cancellationToken);
+
         var product = await _repository.GetByIdAsync(id, cancellationToken);
         if (product is null)
         {
@@ -84,7 +115,10 @@ public sealed class ProductService : IProductService
             request.SpecialSalePercentage,
             request.Iva,
             request.IbuaPercentage,
-            request.IcuiPercentage);
+            request.IcuiPercentage,
+            request.VolumeMl,
+            request.SugarGramsPer100Ml,
+            request.CategoryId);
         await _repository.UpdateAsync(product, cancellationToken);
 
         var updatedEvent = new ProductUpdated(
@@ -113,6 +147,29 @@ public sealed class ProductService : IProductService
         return true;
     }
 
+    private async Task EnsureCategoryAsync(Guid? categoryId, CancellationToken cancellationToken)
+    {
+        if (categoryId is not { } id || id == Guid.Empty)
+        {
+            return;
+        }
+
+        var exists = await _categoryRepository.ExistsAsync(id, cancellationToken);
+        if (!exists)
+        {
+            throw new ValidationException("La categoría no existe para el tenant autenticado.");
+        }
+    }
+
+    private static async Task ValidateAsync<T>(IValidator<T> validator, T request, CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            throw new ValidationException(validation.Errors);
+        }
+    }
+
     private static ProductDto Map(Product product)
     {
         return new ProductDto(
@@ -130,6 +187,9 @@ public sealed class ProductService : IProductService
             product.IbuaPercentage,
             product.IcuiPercentage,
             product.CreatedAt,
-            product.UpdatedAt);
+            product.UpdatedAt,
+            product.VolumeMl,
+            product.SugarGramsPer100Ml,
+            product.CategoryId);
     }
 }

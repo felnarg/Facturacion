@@ -23,6 +23,8 @@ public class SaleItem : ISucursalEntity
     public decimal IbuaAmount { get; private set; }
     public decimal IcuiRate { get; private set; }
     public decimal IcuiAmount { get; private set; }
+    public decimal VolumeMl { get; private set; }
+    public decimal SugarGramsPer100Ml { get; private set; }
     public decimal TotalTaxes { get; private set; }
     public decimal LineTotal { get; private set; }
 
@@ -47,7 +49,9 @@ public class SaleItem : ISucursalEntity
         decimal icuiRate,
         decimal icuiAmount,
         decimal totalTaxes,
-        decimal lineTotal)
+        decimal lineTotal,
+        decimal volumeMl = 0m,
+        decimal sugarGramsPer100Ml = 0m)
     {
         if (quantity <= 0)
         {
@@ -70,6 +74,8 @@ public class SaleItem : ISucursalEntity
         IbuaAmount = ibuaAmount;
         IcuiRate = icuiRate;
         IcuiAmount = icuiAmount;
+        VolumeMl = volumeMl;
+        SugarGramsPer100Ml = sugarGramsPer100Ml;
         TotalTaxes = totalTaxes;
         LineTotal = lineTotal;
     }

@@ -28,26 +28,8 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
             .WithMessage("El tipo de documento debe ser POS o FEV.");
 
         RuleFor(request => request)
-            .Must(HasIdentifiedCustomerForInvoice)
-            .WithMessage("La Factura Electrónica de Venta requiere identificación del cliente.");
-
-        RuleFor(request => request)
             .Must(HasCreditCustomer)
-            .WithMessage("La venta a crédito requiere CC o NIT.");
-    }
-
-    private static bool HasIdentifiedCustomerForInvoice(CreateSaleRequest request)
-    {
-        if (!string.Equals(request.RequestedDocumentType, "FEV", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return request is
-        {
-            CustomerIdentification: { Length: > 0 },
-            CustomerName: { Length: > 0 }
-        } && request.CustomerIdentification != "222222222222";
+            .WithMessage("La venta a crédito requiere un cliente identificado (CC o NIT).");
     }
 
     private static bool HasCreditCustomer(CreateSaleRequest request)
@@ -65,6 +47,6 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
         {
             CustomerIdentificationType: { Length: > 0 },
             CustomerIdentification: { Length: > 0 }
-        };
+        } && request.CustomerIdentification != "222222222222";
     }
 }

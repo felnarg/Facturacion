@@ -18,4 +18,6 @@ public sealed record SaleItemDto(
     decimal IcuiAmount,
     decimal TotalTaxes,
     decimal LineTotal,
-    IReadOnlyList<SaleItemTaxDto> Taxes);
+    IReadOnlyList<SaleItemTaxDto> Taxes,
+    decimal VolumeMl = 0m,
+    decimal SugarGramsPer100Ml = 0m);

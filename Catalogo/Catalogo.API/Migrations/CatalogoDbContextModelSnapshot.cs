@@ -22,10 +22,49 @@ namespace Catalogo.API.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Catalogo.Domain.Entities.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("11111111-1111-4111-8111-111111111111"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "General",
+                            TenantId = "901632266"
+                        });
+                });
+
             modelBuilder.Entity("Catalogo.Domain.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CategoryId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("ConsumptionTaxPercentage")
@@ -71,6 +110,11 @@ namespace Catalogo.API.Migrations
                     b.Property<decimal>("SpecialSalePercentage")
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<decimal>("SugarGramsPer100Ml")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<int>("SupplierProductCode")
                         .HasColumnType("int");
 
@@ -81,6 +125,11 @@ namespace Catalogo.API.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("VolumeMl")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<decimal>("WholesaleSalePercentage")
                         .HasColumnType("decimal(5,2)");
@@ -107,9 +156,11 @@ namespace Catalogo.API.Migrations
                             Price = 19.99m,
                             SalePercentage = 30m,
                             SpecialSalePercentage = 20m,
+                            SugarGramsPer100Ml = 0m,
                             SupplierProductCode = 11001,
                             TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            VolumeMl = 0m,
                             WholesaleSalePercentage = 25m
                         },
                         new
@@ -126,9 +177,11 @@ namespace Catalogo.API.Migrations
                             Price = 79.99m,
                             SalePercentage = 25m,
                             SpecialSalePercentage = 20m,
+                            SugarGramsPer100Ml = 0m,
                             SupplierProductCode = 11002,
                             TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            VolumeMl = 0m,
                             WholesaleSalePercentage = 25m
                         });
                 });

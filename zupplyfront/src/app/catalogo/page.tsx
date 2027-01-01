@@ -21,6 +21,8 @@ type Product = {
   iva: number;
   ibuaPercentage: number;
   icuiPercentage: number;
+  volumeMl: number;
+  sugarGramsPer100Ml: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -38,6 +40,8 @@ const emptyForm = {
   iva: "",
   ibuaPercentage: "",
   icuiPercentage: "",
+  volumeMl: "",
+  sugarGramsPer100Ml: "",
 };
 
 
@@ -138,6 +142,8 @@ export default function CatalogoPage() {
       iva: safeNumber(form.iva),
       ibuaPercentage: safeNumber(form.ibuaPercentage),
       icuiPercentage: safeNumber(form.icuiPercentage),
+      volumeMl: safeNumber(form.volumeMl),
+      sugarGramsPer100Ml: safeNumber(form.sugarGramsPer100Ml),
     };
 
     try {
@@ -185,6 +191,8 @@ export default function CatalogoPage() {
       iva: String(product.iva),
       ibuaPercentage: String(product.ibuaPercentage ?? 0),
       icuiPercentage: String(product.icuiPercentage ?? 0),
+      volumeMl: String(product.volumeMl ?? 0),
+      sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
     });
   };
 
@@ -323,17 +331,31 @@ export default function CatalogoPage() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">% IBUA (34)</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Volumen (ml)</label>
             <input
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               type="number"
               min={0}
-              max={100}
-              value={form.ibuaPercentage}
+              value={form.volumeMl}
               onChange={(event) =>
-                setForm((prev) => ({ ...prev, ibuaPercentage: event.target.value }))
+                setForm((prev) => ({ ...prev, volumeMl: event.target.value }))
               }
             />
+            <p className="text-[11px] text-zinc-600">IBUA 2027 se liquida por cada 100 ml. Si el volumen es 0, el impuesto es $0.</p>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Azúcar (g / 100 ml)</label>
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+              type="number"
+              min={0}
+              value={form.sugarGramsPer100Ml}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, sugarGramsPer100Ml: event.target.value }))
+              }
+            />
+            <p className="text-[11px] text-zinc-600">Menos de 5 g: $0. De 5 g a menos de 9 g: $42 / 100 ml. 9 g o más: $73 / 100 ml.</p>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -348,6 +370,9 @@ export default function CatalogoPage() {
                 setForm((prev) => ({ ...prev, icuiPercentage: event.target.value }))
               }
             />
+            <p className="text-[11px] text-zinc-600">
+              El ICUI del 20 % aplica a productores e importadores. En reventa al detal el valor por defecto es 0 %.
+            </p>
           </div>
 
           {/* 8. % venta */}
@@ -498,6 +523,8 @@ export default function CatalogoPage() {
                           iva: String(product.iva),
                           ibuaPercentage: String(product.ibuaPercentage ?? 0),
                           icuiPercentage: String(product.icuiPercentage ?? 0),
+                          volumeMl: String(product.volumeMl ?? 0),
+                          sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
                           supplierProductCode: String(product.supplierProductCode),
                           internalProductCode: String(product.internalProductCode),
                         });
@@ -529,6 +556,8 @@ export default function CatalogoPage() {
                         iva: String(product.iva),
                         ibuaPercentage: String(product.ibuaPercentage ?? 0),
                         icuiPercentage: String(product.icuiPercentage ?? 0),
+                        volumeMl: String(product.volumeMl ?? 0),
+                        sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
                         supplierProductCode: String(product.supplierProductCode),
                         internalProductCode: String(product.internalProductCode),
                       });

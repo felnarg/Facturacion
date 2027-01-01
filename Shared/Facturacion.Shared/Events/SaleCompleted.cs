@@ -6,7 +6,7 @@ public record SaleCompleted(Guid SaleId, IReadOnlyList<SaleItem> Items)
     : IntegrationEvent(Guid.NewGuid(), DateTime.UtcNow)
 {
     public DateTimeOffset SoldAt { get; init; }
-    public string RequestedDocumentType { get; init; } = "POS";
+    public string RequestedDocumentType { get; init; } = "FEV";
     public SaleCustomer Customer { get; init; } = SaleCustomer.ConsumidorFinal();
     public SalePayment Payment { get; init; } = SalePayment.Cash();
     public SaleTotals Totals { get; init; } = new(0, 0, 0, 0);
@@ -24,6 +24,8 @@ public record SaleItem(Guid ProductId, int Quantity)
     public decimal Subtotal { get; init; }
     public decimal TotalTaxes { get; init; }
     public decimal LineTotal { get; init; }
+    public decimal VolumeMl { get; init; }
+    public decimal SugarGramsPer100Ml { get; init; }
     public IReadOnlyList<SaleItemTax> Taxes { get; init; } = [];
 }
 
@@ -32,7 +34,12 @@ public record SaleItemTax(
     string Name,
     decimal Rate,
     decimal BaseAmount,
-    decimal Amount);
+    decimal Amount)
+{
+    public decimal PerUnitAmount { get; init; }
+    public decimal BaseUnitMeasure { get; init; }
+    public string? UnitCode { get; init; }
+}
 
 public record SaleCustomer(
     Guid? ClienteId,

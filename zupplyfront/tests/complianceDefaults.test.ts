@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "ventas", "page.tsx"), "utf8");
+  assert.equal(source.includes("useState<'POS' | 'FEV'>('FEV')"), true);
+  assert.equal(source.includes("/api/sales/tax-config"), true);
+  assert.equal(source.includes("const INCB_RATE = 73"), false);
+  assert.equal(source.includes("222222222222"), true);
+});
+
+test("catalogo captura volumen y azucar para IBUA 2027", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "catalogo", "page.tsx"), "utf8");
+  assert.equal(source.includes("volumeMl"), true);
+  assert.equal(source.includes("sugarGramsPer100Ml"), true);
+  assert.equal(source.includes("productores e importadores"), true);
+});
+
+test("inventario muestra el kardex inmutable", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "inventario", "page.tsx"), "utf8");
+  assert.equal(source.includes("Movimientos de inventario (Kardex)"), true);
+  assert.equal(source.includes("/api/inventory/movements"), true);
+  assert.equal(source.includes("formatColombiaDateTime"), true);
+});

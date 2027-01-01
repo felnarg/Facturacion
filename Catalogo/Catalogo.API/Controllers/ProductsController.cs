@@ -1,5 +1,6 @@
 using Catalogo.Application.Abstractions;
 using Catalogo.Application.DTOs;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Catalogo.API.Controllers;
@@ -43,22 +44,54 @@ public sealed class ProductsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductRequest dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductRequest? dto, CancellationToken cancellationToken)
     {
-        var product = await _productService.CreateAsync(dto, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
+        if (dto is null)
+        {
+            return BadRequest(new { error = "La solicitud de producto es obligatoria." });
+        }
+
+        try
+        {
+            var product = await _productService.CreateAsync(dto, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = "El producto no es válido.", details = ex.Errors.Select(error => error.ErrorMessage).DefaultIfEmpty(ex.Message) });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<ProductDto>> Update(Guid id, [FromBody] UpdateProductRequest dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<ProductDto>> Update(Guid id, [FromBody] UpdateProductRequest? dto, CancellationToken cancellationToken)
     {
-        var product = await _productService.UpdateAsync(id, dto, cancellationToken);
-        if (product is null)
+        if (dto is null)
         {
-            return NotFound();
+            return BadRequest(new { error = "La solicitud de producto es obligatoria." });
         }
 
-        return Ok(product);
+        try
+        {
+            var product = await _productService.UpdateAsync(id, dto, cancellationToken);
+            if (product is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(product);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = "El producto no es válido.", details = ex.Errors.Select(error => error.ErrorMessage).DefaultIfEmpty(ex.Message) });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpDelete("{id:guid}")]
