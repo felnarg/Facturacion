@@ -452,12 +452,18 @@ export default function VentasPage() {
     }
   };
 
+  const clearMatchedCustomer = () => {
+    setSelectedCustomer(null);
+    setCustomerName("");
+    setCustomerEmail("");
+  };
+
   const lookupCustomerByIdentification = async () => {
     const normalized = normalizeIdentification(identificationNumber);
     setCustomerLookupNotice("");
     setError("");
     if (!normalized) {
-      setSelectedCustomer(null);
+      clearMatchedCustomer();
       setCustomerLookupNotice("Sin identificación: la venta queda a consumidor final 222222222222 y tarifa Detal.");
       return;
     }
@@ -470,7 +476,7 @@ export default function VentasPage() {
       );
       applyCustomer(customer);
     } catch {
-      setSelectedCustomer(null);
+      clearMatchedCustomer();
       setCustomerLookupNotice(`No se encontró un cliente con identificación exacta ${normalized}. El carrito se conserva.`);
     }
   };
@@ -821,7 +827,7 @@ export default function VentasPage() {
                       normalizeIdentification(next) !==
                         normalizeIdentification(selectedCustomer.identificationNumber)
                     ) {
-                      setSelectedCustomer(null);
+                      clearMatchedCustomer();
                       setCustomerLookupNotice("");
                     }
                   }}
@@ -1071,9 +1077,10 @@ export default function VentasPage() {
                       setSelectedCustomerIndex((prev) =>
                         prev > 0 ? prev - 1 : customers.length - 1
                       );
-                    } else if (e.key === "Enter" && selectedCustomerIndex >= 0) {
+                    } else if (e.key === "Enter") {
                       e.preventDefault();
-                      const customer = customers[selectedCustomerIndex];
+                      const index = selectedCustomerIndex >= 0 ? selectedCustomerIndex : 0;
+                      const customer = customers[index];
                       if (customer) applyCustomer(customer);
                     }
                   }}

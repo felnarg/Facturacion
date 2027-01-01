@@ -27,6 +27,7 @@ test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
   assert.equal(source.includes("isPaymentModalOpen"), false);
   assert.equal(source.includes("Agregar método de pago"), true);
   assert.equal(source.includes("payments: toSalePayments"), true);
+  assert.equal(source.includes("clearMatchedCustomer"), true);
 });
 
 test("catalogo captura volumen y azucar para IBUA 2027", async () => {
