@@ -104,4 +104,20 @@ public sealed class ColombianTaxCalculatorTests
             Assert.That(ColombianTaxCalculator.DefaultUvtValue, Is.EqualTo(55673m));
         });
     }
+
+    [Test]
+    public void AttachPlasticBagTax_AddsIncbOnce()
+    {
+        var line = ColombianTaxCalculator.CalculateLine(80m, 2, 0, 0m, 0, 0, 0);
+        var withBags = ColombianTaxCalculator.AttachPlasticBagTax(line, 73m);
+        var again = ColombianTaxCalculator.AttachPlasticBagTax(withBags, 73m);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withBags.Taxes.Count(t => t.Code == "22"), Is.EqualTo(1));
+            Assert.That(withBags.Taxes.Single(t => t.Code == "22").Amount, Is.EqualTo(146m));
+            Assert.That(again.Taxes.Count(t => t.Code == "22"), Is.EqualTo(1));
+            Assert.That(withBags.LineTotal, Is.EqualTo(306m));
+        });
+    }
 }

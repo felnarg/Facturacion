@@ -17,6 +17,7 @@ type Customer = {
   type: "Natural" | "Juridica";
   identificationType: "CC" | "NIT";
   identificationNumber: string;
+  priceTier: "Detal" | "Mayor" | "Especial";
   isCreditApproved: boolean;
   approvedCreditLimit: number;
   approvedPaymentTermDays: number;
@@ -41,6 +42,7 @@ export default function ClientesPage() {
     type: "Natural" as Customer["type"],
     identificationType: "CC" as Customer["identificationType"],
     identificationNumber: "",
+    priceTier: "Detal" as Customer["priceTier"],
     isCreditApproved: false,
     approvedCreditLimit: "",
     approvedPaymentTermDays: "",
@@ -102,6 +104,7 @@ export default function ClientesPage() {
       type: "Natural",
       identificationType: "CC",
       identificationNumber: "",
+      priceTier: "Detal",
       isCreditApproved: false,
       approvedCreditLimit: "",
       approvedPaymentTermDays: "",
@@ -167,6 +170,7 @@ export default function ClientesPage() {
       type: customer.type,
       identificationType: customer.identificationType,
       identificationNumber: customer.identificationNumber,
+      priceTier: customer.priceTier === "Mayor" || customer.priceTier === "Especial" ? customer.priceTier : "Detal",
       isCreditApproved: customer.isCreditApproved ?? false,
       approvedCreditLimit: String(customer.approvedCreditLimit ?? 0),
       approvedPaymentTermDays: String(customer.approvedPaymentTermDays ?? 0),
@@ -351,6 +355,26 @@ export default function ClientesPage() {
               }
               required
             />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs text-zinc-500" htmlFor="customer-price-tier">
+              Tarifa de venta
+            </label>
+            <select
+              id="customer-price-tier"
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              value={form.priceTier}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  priceTier: event.target.value as Customer["priceTier"],
+                }))
+              }
+            >
+              <option value="Detal">Detal</option>
+              <option value="Mayor">Mayor</option>
+              <option value="Especial">Especial</option>
+            </select>
           </div>
           <div className="space-y-1">
             <label className="text-xs text-zinc-500" htmlFor="customer-credit">

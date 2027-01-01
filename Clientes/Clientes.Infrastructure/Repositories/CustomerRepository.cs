@@ -1,6 +1,7 @@
 using Clientes.Domain.Entities;
 using Clientes.Domain.Repositories;
 using Clientes.Infrastructure.Data;
+using Facturacion.Shared.Customers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clientes.Infrastructure.Repositories;
@@ -17,6 +18,23 @@ public sealed class CustomerRepository : ICustomerRepository
     public async Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Customers.FirstOrDefaultAsync(customer => customer.Id == id, cancellationToken);
+    }
+
+    public async Task<Customer?> GetByIdentificationAsync(
+        string identificationNumber,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = IdentificationNormalizer.Normalize(identificationNumber);
+        if (normalized.Length == 0)
+        {
+            return null;
+        }
+
+        var customers = await _dbContext.Customers.AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return customers.FirstOrDefault(customer =>
+            IdentificationNormalizer.ExactEquals(customer.IdentificationNumber, normalized));
     }
 
     public async Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken = default)

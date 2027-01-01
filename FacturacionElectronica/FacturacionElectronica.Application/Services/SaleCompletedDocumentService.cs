@@ -1,3 +1,4 @@
+using Facturacion.Shared.Catalog;
 using Facturacion.Shared.Dian;
 using Facturacion.Shared.Events;
 using Facturacion.Shared.Tenant;
@@ -133,7 +134,11 @@ public sealed class SaleCompletedDocumentService : ISaleCompletedDocumentService
             }
         }
 
-        if (saleCompleted.PlasticBagCount > 0)
+        var bagsAlreadyOnItems = saleCompleted.Items.Any(item =>
+            PlasticBagCatalog.IsPlasticBag(item.ProductCode, item.ProductName) ||
+            (item.Taxes ?? []).Any(tax => DianTaxCodes.Normalize(tax.Code) == DianTaxCodes.IncBolsas));
+
+        if (saleCompleted.PlasticBagCount > 0 && !bagsAlreadyOnItems)
         {
             var bagItem = new ItemDocumento(
                 orden,

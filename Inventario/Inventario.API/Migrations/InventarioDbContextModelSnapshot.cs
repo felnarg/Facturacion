@@ -77,6 +77,26 @@ namespace Inventario.API.Migrations
                             SucursalId = "001",
                             TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("b015a000-0001-4444-8888-c75b5b9e0f01"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProductId = new Guid("7c0a1b2c-3d4e-4f50-8a61-b015a0000001"),
+                            Quantity = 1000,
+                            SucursalId = "001",
+                            TenantId = "901632266",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("b015a000-0002-4444-8888-c75b5b9e0f02"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProductId = new Guid("7c0a1b2c-3d4e-4f50-8a61-b015a0000002"),
+                            Quantity = 1000,
+                            SucursalId = "001",
+                            TenantId = "901632266",
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 
@@ -163,6 +183,34 @@ namespace Inventario.API.Migrations
                             Notes = "Saldo inicial de inventario",
                             ProductId = new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
                             QuantityDelta = 50,
+                            ReferenceType = "Seed",
+                            SucursalId = "001",
+                            TenantId = "901632266",
+                            UnitCost = 0m
+                        },
+                        new
+                        {
+                            Id = new Guid("b015a000-0003-4444-8888-c75b5b9e0f03"),
+                            BalanceAfter = 1000,
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            MovementType = "PurchaseIn",
+                            Notes = "Saldo inicial de bolsas plásticas pequeñas",
+                            ProductId = new Guid("7c0a1b2c-3d4e-4f50-8a61-b015a0000001"),
+                            QuantityDelta = 1000,
+                            ReferenceType = "Seed",
+                            SucursalId = "001",
+                            TenantId = "901632266",
+                            UnitCost = 0m
+                        },
+                        new
+                        {
+                            Id = new Guid("b015a000-0004-4444-8888-c75b5b9e0f04"),
+                            BalanceAfter = 1000,
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            MovementType = "PurchaseIn",
+                            Notes = "Saldo inicial de bolsas plásticas grandes",
+                            ProductId = new Guid("7c0a1b2c-3d4e-4f50-8a61-b015a0000002"),
+                            QuantityDelta = 1000,
                             ReferenceType = "Seed",
                             SucursalId = "001",
                             TenantId = "901632266",

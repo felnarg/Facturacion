@@ -156,7 +156,7 @@ Zupply trabaja con las tarifas de uso corriente en retail:
 | INCB | Impuesto a bolsas plásticas; tarifa por bolsa configurable (valor de referencia 73 COP). La caja lee `incbRate` desde `/api/sales/tax-config` |
 | UVT 2027 | $55.673 (Resolución DIAN 000045 del 23 de diciembre de 2026), configurable en `TaxOptions` |
 
-En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. El IBUA ya no se calcula como porcentaje del precio: usa volumen y azúcar del producto. Las bolsas se suman aparte con la tarifa INCB vigente.
+En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. El IBUA ya no se calcula como porcentaje del precio: usa volumen y azúcar del producto. Las bolsas plásticas pequeña (`BOLSA-PEQ`) y grande (`BOLSA-GRA`) son productos de catálogo: su precio se suma en el modal de cobro y el INCB se liquida una sola vez por bolsa.
 
 Un producto con IVA 0 % debe conservar esa tarifa; no se reemplaza por 19 % al vender.
 
@@ -209,6 +209,8 @@ La misma pantalla muestra **Movimientos de inventario (Kardex)**. Cada compra re
 
 Registra nombre, correo, ciudad, teléfono, dirección, tipo y número de identificación (CC o NIT). El buscador encuentra por esos datos.
 
+La tarifa del cliente es **Detal** por defecto. Solo se marca **Mayor** o **Especial** cuando el cliente tiene esa condición explícita. El NIT se guarda sin dígito de verificación.
+
 El cliente **consumidor final** no necesita ficha previa: en caja, si no hay identificación, Zupply usa `222222222222` y el nombre `CONSUMIDOR FINAL`.
 
 ### 6.2 Kardex (`/kardex`)
@@ -231,29 +233,36 @@ Ruta: `/ventas`.
 
 ### 7.1 Flujo rápido de caja
 
-1. El tipo de documento por defecto es **Factura Electrónica de Venta (FEV)**.
-2. Si no escribes identificación en una venta de contado (FEV o POS), la venta se asocia a consumidor final `CC 222222222222`, nombre `CONSUMIDOR FINAL` y correo `consumidorfinal@example.com`.
-3. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista.
-4. Elige medio de pago: efectivo, crédito, datáfono, tarjeta crédito, transferencia, Nequi o Daviplata.
-5. Pulsa **Registrar venta**.
-6. En pagos de contado, confirma el valor recibido. El sistema calcula la devuelta. El total de cobro se redondea hacia arriba al múltiplo de 50.
-7. Zupply registra la venta y genera el documento electrónico.
+1. `/ventas` emite siempre **Factura Electrónica de Venta (FEV)**. No hay selector de tipo de documento.
+2. Si no escribes identificación, la venta se asocia a consumidor final `CC 222222222222`, nombre `CONSUMIDOR FINAL` y correo `consumidorfinal@example.com`.
+3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT sin dígito de verificación. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial). Si no existe, aparece un aviso y el carrito se conserva.
+4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**.
+5. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista.
+6. La tarifa de la venta es **Detal** por defecto. Si eliges o cargas un cliente Mayor o Especial, o cambias el tipo de venta, el módulo completo cambia de color y muestra un banner de supervisión.
+7. Pulsa **Registrar venta**. Se abre el modal de cobro con resumen, método de pago y cantidades de bolsa pequeña y grande.
+8. En pagos de contado, confirma el valor recibido. El sistema calcula la devuelta. El total de cobro se redondea hacia arriba al múltiplo de 50.
+9. Zupply registra la venta y genera la FEV.
 
 ### 7.2 Contado frente a crédito
 
-- Contado: abre el modal de pago y exige un valor recibido suficiente.
+- Contado: después del modal de cobro se pide el valor recibido.
 - Crédito: exige identificación del cliente y no pide efectivo.
 
-### 7.3 FEV frente a POS DEE
+### 7.3 Tarifa Detal, Mayor y Especial
 
-| Documento | Cuándo usarlo | Cliente |
+| Tarifa | Color de `/ventas` | Banner |
 | --- | --- | --- |
-| FEV (factura electrónica de venta) | Documento por defecto de caja | Puede ir a consumidor final `222222222222` cuando el comprador no se identifica |
-| POS (documento equivalente electrónico) | Cuando el cajero elige tiquete POS | También admite consumidor final `222222222222` en contado |
+| Detal | Colores normales de caja | Ninguno |
+| Mayor | Superficie ámbar y borde naranja | `MODO VENTA AL POR MAYOR — VISIBLE PARA SUPERVISIÓN` |
+| Especial | Superficie rosa y borde carmesí | `MODO VENTA ESPECIAL — VISIBLE PARA SUPERVISIÓN` |
 
-Validación vigente: las ventas por defecto generan FEV a consumidor final `222222222222` cuando el cajero no identifica al comprador. El cliente identificado solo es obligatorio en venta a crédito. Si el cliente pide factura a su nombre para costos, gastos o IVA descontable, hay que capturar su identificación real.
+Un cliente sin marca Mayor o Especial se atiende como Detal.
 
-Una FEV o un tiquete POS a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
+### 7.4 FEV en caja y POS en el backend
+
+`/ventas` siempre envía FEV. El backend conserva soporte POS para otros consumidores o tenants que lo necesiten. FEV y POS de contado admiten consumidor final `222222222222`. El cliente identificado solo es obligatorio en venta a crédito.
+
+Si el cliente pide factura a su nombre para costos, gastos o IVA descontable, hay que capturar su identificación real. Una FEV a consumidor final no sirve como soporte de costos, gastos ni impuestos descontables.
 
 ## 8. Facturación electrónica DIAN
 

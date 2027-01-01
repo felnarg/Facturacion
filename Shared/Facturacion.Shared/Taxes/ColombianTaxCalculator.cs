@@ -201,6 +201,27 @@ public static class ColombianTaxCalculator
             "94");
     }
 
+    public static SaleLineCalculation AttachPlasticBagTax(
+        SaleLineCalculation line,
+        decimal ratePerBag = DefaultIncbRatePerBag)
+    {
+        if (line.Taxes.Any(tax => tax.Code == DianTaxCodes.IncBolsas))
+        {
+            return line;
+        }
+
+        var bagCount = (int)decimal.Truncate(line.Quantity);
+        var bagTax = CalculatePlasticBagTax(bagCount, ratePerBag);
+        var taxes = line.Taxes.Concat([bagTax]).ToList();
+        var totalTaxes = Round(taxes.Sum(tax => tax.Amount));
+        return line with
+        {
+            Taxes = taxes,
+            TotalTaxes = totalTaxes,
+            LineTotal = Round(line.Subtotal + totalTaxes)
+        };
+    }
+
     public static SaleTotalsCalculation Aggregate(
         IEnumerable<SaleLineCalculation> lines,
         decimal plasticBagTax = 0m)

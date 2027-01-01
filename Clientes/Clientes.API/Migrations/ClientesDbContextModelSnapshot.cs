@@ -84,6 +84,13 @@ namespace Clientes.API.Migrations
                     b.Property<int>("Points")
                         .HasColumnType("int");
 
+                    b.Property<string>("PriceTier")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Detal");
+
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(20)

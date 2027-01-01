@@ -27,6 +27,9 @@
     <ProjectReference Include="..\..\Catalogo\Catalogo.Infrastructure\Catalogo.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Catalogo\Catalogo.Application\Catalogo.Application.csproj" />
     <ProjectReference Include="..\..\Catalogo\Catalogo.Domain\Catalogo.Domain.csproj" />
+    <ProjectReference Include="..\..\Clientes\Clientes.Infrastructure\Clientes.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Clientes\Clientes.Application\Clientes.Application.csproj" />
+    <ProjectReference Include="..\..\Clientes\Clientes.Domain\Clientes.Domain.csproj" />
     <ProjectReference Include="..\..\Inventario\Inventario.Infrastructure\Inventario.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Inventario\Inventario.Application\Inventario.Application.csproj" />
     <ProjectReference Include="..\..\Inventario\Inventario.Domain\Inventario.Domain.csproj" />

@@ -80,6 +80,15 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(product => product.CategoryId);
 
+        builder.Property(product => product.Barcode)
+            .HasMaxLength(40)
+            .HasDefaultValue(string.Empty)
+            .IsRequired();
+
+        builder.HasIndex(product => new { product.TenantId, product.Barcode })
+            .IsUnique()
+            .HasFilter("[Barcode] <> ''");
+
         builder.Property(product => product.Price)
             .HasColumnType("decimal(18,2)")
             .IsRequired();
@@ -110,6 +119,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 IcuiPercentage = 0m,
                 VolumeMl = 0m,
                 SugarGramsPer100Ml = 0m,
+                Barcode = string.Empty,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             },
@@ -131,6 +141,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 IcuiPercentage = 0m,
                 VolumeMl = 0m,
                 SugarGramsPer100Ml = 0m,
+                Barcode = string.Empty,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             });

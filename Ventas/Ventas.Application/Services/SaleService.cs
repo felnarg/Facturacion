@@ -1,5 +1,7 @@
+using Facturacion.Shared.Catalog;
 using Facturacion.Shared.Dian;
 using Facturacion.Shared.Events;
+using Facturacion.Shared.Sales;
 using Facturacion.Shared.Taxes;
 using FluentValidation;
 using Microsoft.Extensions.Options;
@@ -54,8 +56,10 @@ public sealed class SaleService : ISaleService
             throw new ValidationException(validation.Errors);
         }
 
-        var saleType = string.IsNullOrWhiteSpace(request.SaleType) ? "detal" : request.SaleType;
+        var saleType = SalePriceTier.Normalize(request.SaleType);
         var calculatedItems = new List<(DomainSaleItem Item, SaleLineCalculation Calculation)>();
+        var bagRate = ResolveIncbRate();
+        var bagItemsCount = 0;
 
         foreach (var requestedItem in request.Items)
         {
@@ -65,11 +69,14 @@ public sealed class SaleService : ISaleService
                 throw new InvalidOperationException($"No se encontró el producto {requestedItem.ProductId} en catálogo.");
             }
 
-            var margin = ColombianTaxCalculator.ResolveMargin(
-                saleType,
-                product.SalePercentage,
-                product.WholesaleSalePercentage,
-                product.SpecialSalePercentage);
+            var isBag = PlasticBagCatalog.IsPlasticBag(product.Barcode, product.Name, product.InternalProductCode);
+            var margin = isBag
+                ? 0m
+                : ColombianTaxCalculator.ResolveMargin(
+                    saleType,
+                    product.SalePercentage,
+                    product.WholesaleSalePercentage,
+                    product.SpecialSalePercentage);
             var unitPrice = ColombianTaxCalculator.CalculateUnitPrice(product.Price, margin);
             var calculation = ColombianTaxCalculator.CalculateLine(
                 unitPrice,
@@ -84,11 +91,20 @@ public sealed class SaleService : ISaleService
                 ResolveIbuaLowRate(),
                 ResolveIbuaHighRate());
 
+            if (isBag)
+            {
+                calculation = ColombianTaxCalculator.AttachPlasticBagTax(calculation, bagRate);
+                bagItemsCount += requestedItem.Quantity;
+            }
+
             var ibuaTax = calculation.Taxes.FirstOrDefault(tax => tax.Code == DianTaxCodes.Ibua);
+            var productCode = string.IsNullOrWhiteSpace(product.Barcode)
+                ? product.InternalProductCode.ToString()
+                : product.Barcode;
             calculatedItems.Add((
                 new DomainSaleItem(
                     product.Id,
-                    product.InternalProductCode.ToString(),
+                    productCode,
                     product.Name,
                     requestedItem.Quantity,
                     calculation.UnitPrice,
@@ -109,9 +125,12 @@ public sealed class SaleService : ISaleService
                 calculation));
         }
 
-        var bagRate = ResolveIncbRate();
-        var bagTax = ColombianTaxCalculator.CalculatePlasticBagTax(request.PlasticBagCount, bagRate);
-        var totals = ColombianTaxCalculator.Aggregate(calculatedItems.Select(item => item.Calculation), bagTax.Amount);
+        var plasticBagCount = bagItemsCount > 0 ? bagItemsCount : request.PlasticBagCount;
+        var bagTax = bagItemsCount > 0
+            ? ColombianTaxCalculator.CalculatePlasticBagTax(plasticBagCount, bagRate)
+            : ColombianTaxCalculator.CalculatePlasticBagTax(request.PlasticBagCount, bagRate);
+        var extraBagTax = bagItemsCount > 0 ? 0m : bagTax.Amount;
+        var totals = ColombianTaxCalculator.Aggregate(calculatedItems.Select(item => item.Calculation), extraBagTax);
 
         var paymentMeans = request.PaymentMeans ?? request.PaymentMethod ?? "efectivo";
         var paymentForm = DianPaymentCatalog.ResolvePaymentForm(request.PaymentForm, paymentMeans);
@@ -126,7 +145,7 @@ public sealed class SaleService : ISaleService
             paymentMeans,
             paymentMeansCode,
             saleType,
-            request.PlasticBagCount,
+            plasticBagCount,
             bagRate,
             bagTax.Amount,
             totals.Subtotal,
@@ -241,6 +260,22 @@ public sealed class SaleService : ISaleService
         if (item.IcuiAmount > 0 || item.IcuiRate > 0)
         {
             taxes.Add(new SaleItemTax(DianTaxCodes.Icui, DianTaxCodes.IcuiNombre, item.IcuiRate, item.Subtotal, item.IcuiAmount));
+        }
+
+        var incbAmount = ColombianTaxCalculator.Round(
+            item.TotalTaxes - item.IvaAmount - item.IncAmount - item.IbuaAmount - item.IcuiAmount);
+        if (incbAmount > 0 && PlasticBagCatalog.IsPlasticBag(item.ProductCode, item.ProductName))
+        {
+            var rate = item.Quantity > 0
+                ? ColombianTaxCalculator.Round(incbAmount / item.Quantity)
+                : ColombianTaxCalculator.DefaultIncbRatePerBag;
+            var bagTax = ColombianTaxCalculator.CalculatePlasticBagTax(item.Quantity, rate);
+            taxes.Add(new SaleItemTax(DianTaxCodes.IncBolsas, DianTaxCodes.IncBolsasNombre, bagTax.Rate, bagTax.BaseAmount, incbAmount)
+            {
+                PerUnitAmount = bagTax.PerUnitAmount,
+                BaseUnitMeasure = bagTax.BaseUnitMeasure,
+                UnitCode = bagTax.UnitCode
+            });
         }
 
         return taxes;

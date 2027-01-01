@@ -13,7 +13,8 @@ public sealed record CatalogProductSnapshot(
     decimal IbuaPercentage,
     decimal IcuiPercentage,
     decimal VolumeMl = 0m,
-    decimal SugarGramsPer100Ml = 0m);
+    decimal SugarGramsPer100Ml = 0m,
+    string Barcode = "");
 
 public interface ICatalogProductClient
 {

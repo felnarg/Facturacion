@@ -34,7 +34,7 @@ public static class SeedCustomers
                 "Carrera 45 # 30-12",
                 CustomerType.Juridica,
                 IdentificationType.NIT,
-                "900123456-7",
+                "900123456",
                 true,
                 5000000,
                 30)

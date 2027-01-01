@@ -1,3 +1,4 @@
+using Facturacion.Shared.Customers;
 using Facturacion.Shared.Tenant;
 
 namespace Clientes.Domain.Entities;
@@ -26,6 +27,7 @@ public class Customer : ITenantEntity
     public CustomerType Type { get; private set; }
     public IdentificationType IdentificationType { get; private set; }
     public string IdentificationNumber { get; private set; } = string.Empty;
+    public PriceTier PriceTier { get; private set; } = PriceTier.Detal;
     public bool IsCreditApproved { get; private set; }
     public decimal ApprovedCreditLimit { get; private set; }
     public int ApprovedPaymentTermDays { get; private set; }
@@ -48,7 +50,8 @@ public class Customer : ITenantEntity
         string identificationNumber,
         bool isCreditApproved = false,
         decimal approvedCreditLimit = 0,
-        int approvedPaymentTermDays = 0)
+        int approvedPaymentTermDays = 0,
+        PriceTier priceTier = PriceTier.Detal)
     {
         ValidateRequired(name, "El nombre es obligatorio.", nameof(name));
         ValidateRequired(email, "El email es obligatorio.", nameof(email));
@@ -65,7 +68,8 @@ public class Customer : ITenantEntity
         Address = address.Trim();
         Type = type;
         IdentificationType = identificationType;
-        IdentificationNumber = identificationNumber.Trim();
+        IdentificationNumber = IdentificationNormalizer.Normalize(identificationNumber);
+        SetPriceTier(priceTier);
         SetCreditApproval(isCreditApproved, approvedCreditLimit, approvedPaymentTermDays);
         Points = 0;
         CreatedAt = DateTime.UtcNow;
@@ -101,7 +105,15 @@ public class Customer : ITenantEntity
         Address = address.Trim();
         Type = type;
         IdentificationType = identificationType;
-        IdentificationNumber = identificationNumber.Trim();
+        IdentificationNumber = IdentificationNormalizer.Normalize(identificationNumber);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetPriceTier(PriceTier priceTier)
+    {
+        PriceTier = priceTier is PriceTier.Mayor or PriceTier.Especial
+            ? priceTier
+            : PriceTier.Detal;
         UpdatedAt = DateTime.UtcNow;
     }
 

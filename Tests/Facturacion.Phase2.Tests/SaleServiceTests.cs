@@ -120,6 +120,40 @@ public sealed class SaleServiceTests
     }
 
     [Test]
+    public async Task CreateAsync_ChargesIncbOnceWhenBagsAreCatalogProducts()
+    {
+        var productId = Guid.NewGuid();
+        var smallBagId = Guid.NewGuid();
+        var service = new SaleService(
+            new InMemorySaleRepository(),
+            new CapturingEventBus(),
+            new StubCatalogClient(productId, smallBagId),
+            new CreateSaleRequestValidator(),
+            Options.Create(new TaxOptions { IncbTarifaPorBolsa = 73m }));
+
+        var sale = await service.CreateAsync(new CreateSaleRequest(
+            [
+                new CreateSaleItemRequest(productId, 1, 0m),
+                new CreateSaleItemRequest(smallBagId, 2, 0m)
+            ],
+            "efectivo",
+            1m,
+            "CC",
+            "222222222222",
+            RequestedDocumentType: "FEV",
+            PlasticBagCount: 2));
+
+        var bagLine = sale.Items.Single(item => item.ProductCode == "BOLSA-PEQ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(sale.PlasticBagCount, Is.EqualTo(2));
+            Assert.That(sale.PlasticBagTaxAmount, Is.EqualTo(146m));
+            Assert.That(bagLine.TotalTaxes, Is.EqualTo(146m));
+            Assert.That(sale.GrandTotal, Is.EqualTo(sale.Items.Sum(item => item.LineTotal)));
+        });
+    }
+
+    [Test]
     public void GetTaxConfig_Returns2027Defaults()
     {
         var service = new SaleService(
@@ -142,11 +176,22 @@ public sealed class SaleServiceTests
     private sealed class StubCatalogClient : ICatalogProductClient
     {
         private readonly Guid _productId;
+        private readonly Guid? _smallBagId;
 
-        public StubCatalogClient(Guid productId) => _productId = productId;
+        public StubCatalogClient(Guid productId, Guid? smallBagId = null)
+        {
+            _productId = productId;
+            _smallBagId = smallBagId;
+        }
 
         public Task<CatalogProductSnapshot?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
         {
+            if (_smallBagId is { } bagId && productId == bagId)
+            {
+                return Task.FromResult<CatalogProductSnapshot?>(new CatalogProductSnapshot(
+                    bagId, "Bolsa plástica pequeña", 90001, 80m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, "BOLSA-PEQ"));
+            }
+
             if (productId != _productId)
             {
                 return Task.FromResult<CatalogProductSnapshot?>(null);

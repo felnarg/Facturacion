@@ -13,4 +13,5 @@ public sealed record CreateCustomerRequest(
     string IdentificationNumber,
     bool IsCreditApproved,
     decimal ApprovedCreditLimit,
-    int ApprovedPaymentTermDays);
+    int ApprovedPaymentTermDays,
+    PriceTier PriceTier = PriceTier.Detal);
