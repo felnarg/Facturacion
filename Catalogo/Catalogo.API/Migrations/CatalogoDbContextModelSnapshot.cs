@@ -116,7 +116,7 @@ namespace Catalogo.API.Migrations
                             SalePercentage = 30m,
                             SpecialSalePercentage = 20m,
                             SupplierProductCode = 11001,
-                            TenantId = "9001234567",
+                            TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             WholesaleSalePercentage = 25m
                         },
@@ -135,7 +135,7 @@ namespace Catalogo.API.Migrations
                             SalePercentage = 25m,
                             SpecialSalePercentage = 20m,
                             SupplierProductCode = 11002,
-                            TenantId = "9001234567",
+                            TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             WholesaleSalePercentage = 25m
                         });

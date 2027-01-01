@@ -14,12 +14,13 @@ namespace FacturacionElectronica.Infrastructure.Data
         {
             try
             {
-                var tieneEmisores = await context.Emisores.AnyAsync();
+                var tieneEmisores = await context.Emisores.IgnoreQueryFilters().AnyAsync();
                 LogMessage(logger, $"Seed: Verificando datos... Emisores: {tieneEmisores}");
 
                 if (tieneEmisores)
                 {
                     LogMessage(logger, "Seed: Ya existen datos. Verificando numeración POS.");
+                    await AlignPilotTenantAsync(context, logger);
                     await EnsurePosNumeracionAsync(context, logger);
                     await EnsureClaveTecnicaAsync(context, logger);
                     return;
@@ -29,21 +30,21 @@ namespace FacturacionElectronica.Infrastructure.Data
 
                 // ── Emisor ──────────────────────────────────────────────────────────
                 var direccionEmisor = new Direccion(
-                    calle: "Carrera 10",
-                    numero: "25-30",
-                    ciudad: "Bogotá",
-                    departamento: "Bogotá D.C.",
+                    calle: "CR 2",
+                    numero: "7-13",
+                    ciudad: "Ginebra",
+                    departamento: "Valle del Cauca",
                     pais: "Colombia"
-                ).WithComplemento("Edificio Principal").WithCodigoPostal("110011");
+                ).WithComplemento("NARANJO & S S.A.S.").WithCodigoPostal("762550");
 
                 var contactoEmisor = new InformacionContacto(
-                    telefono: "6011234567",
-                    email: "contacto@empresadeprueba.com"
-                ).WithPaginaWeb("www.empresadeprueba.com");
+                    telefono: "6021234567",
+                    email: "contacto@naranjoysas.com"
+                ).WithPaginaWeb("www.naranjoysas.com");
 
                 var emisor = new Emisor(
-                    nit: "9001234567",
-                    razonSocial: "EMPRESA DE PRUEBA SAS",
+                    nit: TenantDefaults.DefaultTenantId,
+                    razonSocial: "NARANJO & S S.A.S.",
                     tipoPersona: TipoPersona.PersonaJuridica,
                     responsabilidadFiscal: TipoResponsabilidadFiscal.ResponsableIVA,
                     direccion: direccionEmisor,
@@ -55,12 +56,22 @@ namespace FacturacionElectronica.Infrastructure.Data
                 );
 
                 emisor.ActualizarInformacion(
-                    razonSocial: "EMPRESA DE PRUEBA SAS",
-                    nombreComercial: "EPRUEBA",
+                    razonSocial: "NARANJO & S S.A.S.",
+                    nombreComercial: "NARANJO & S",
                     direccion: direccionEmisor,
                     contacto: contactoEmisor,
-                    registroMercantil: "123456-1"
+                    registroMercantil: "901632266-2"
                 );
+
+                emisor.ActualizarSoftwareOperacion(
+                    softwareId: "SW123456789",
+                    pinSoftware: "PIN123456",
+                    softwareNombre: "Zupply FE",
+                    fabricanteNombre: "Zupply",
+                    fabricanteNit: TenantDefaults.DefaultTenantId,
+                    cajaCodigo: "CAJA01",
+                    cajeroNombre: "ORLANDO NARANJO FANDIÑO",
+                    puntoVentaNombre: "Ginebra");
 
                 emisor.AssignTenant(TenantDefaults.DefaultTenantId);
                 emisor.ActualizarCertificado(
@@ -229,6 +240,20 @@ namespace FacturacionElectronica.Infrastructure.Data
                 if (ex.InnerException != null)
                     LogError(logger, $"Inner: {ex.InnerException.Message}");
                 throw;
+            }
+        }
+
+        private static async Task AlignPilotTenantAsync(ApplicationDbContext context, ILogger? logger)
+        {
+            var piloto = await context.Emisores
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(e => e.Codigo == TenantDefaults.DefaultTenantId);
+
+            if (piloto is { Codigo: { Length: > 0 } } && piloto.TenantId != TenantDefaults.DefaultTenantId)
+            {
+                piloto.AssignTenant(TenantDefaults.DefaultTenantId);
+                await context.SaveChangesAsync();
+                LogMessage(logger, $"Seed: Tenant del emisor piloto alineado a {TenantDefaults.DefaultTenantId}.");
             }
         }
 

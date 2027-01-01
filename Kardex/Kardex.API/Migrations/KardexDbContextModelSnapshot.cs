@@ -87,7 +87,7 @@ namespace Kardex.API.Migrations
                             IdentificationType = "NIT",
                             PaymentTermDays = 30,
                             SucursalId = "001",
-                            TenantId = "9001234567",
+                            TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -101,7 +101,7 @@ namespace Kardex.API.Migrations
                             IdentificationType = "CC",
                             PaymentTermDays = 20,
                             SucursalId = "001",
-                            TenantId = "9001234567",
+                            TenantId = "901632266",
                             UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });

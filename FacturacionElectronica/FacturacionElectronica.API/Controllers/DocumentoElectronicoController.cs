@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FacturacionElectronica.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/documentoselectronicos")]
 public class DocumentoElectronicoController : ControllerBase
 {
     private readonly IDocumentoElectronicoRepository _documentoRepository;

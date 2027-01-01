@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FacturacionElectronica.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/numeracion")]
 public class NumeracionController : ControllerBase
 {
     private readonly INumeracionDocumentoRepository _numeracionRepository;

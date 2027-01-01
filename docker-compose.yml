@@ -8,6 +8,14 @@ services:
     environment:
       - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     networks:
       - supermercado-network
 
@@ -19,6 +27,14 @@ services:
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
     networks:
       - supermercado-network
 
@@ -41,8 +57,10 @@ services:
     ports:
       - "8080:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -66,8 +84,10 @@ services:
     ports:
       - "8081:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -90,8 +110,10 @@ services:
     ports:
       - "8082:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -116,8 +138,10 @@ services:
     ports:
       - "8083:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -141,8 +165,10 @@ services:
     ports:
       - "8084:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -166,8 +192,10 @@ services:
     ports:
       - "8086:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -187,7 +215,8 @@ services:
     ports:
       - "8085:80"
     depends_on:
-      - sqlserver
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -216,8 +245,10 @@ services:
     ports:
       - "8087:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
     networks:
       - supermercado-network
 
@@ -232,6 +263,16 @@ services:
       - Jwt__Key=${JWT_KEY}
       - Jwt__Issuer=${JWT_ISSUER}
       - Jwt__Audience=${JWT_AUDIENCE}
+      - ReverseProxy__Clusters__catalog-cluster__Destinations__destination1__Address=http://catalogo-api
+      - ReverseProxy__Clusters__identity-cluster__Destinations__destination1__Address=http://usuarios-api
+      - ReverseProxy__Clusters__inventory-cluster__Destinations__destination1__Address=http://inventario-api
+      - ReverseProxy__Clusters__purchases-cluster__Destinations__destination1__Address=http://compras-api
+      - ReverseProxy__Clusters__sales-cluster__Destinations__destination1__Address=http://ventas-api
+      - ReverseProxy__Clusters__customers-cluster__Destinations__destination1__Address=http://clientes-api
+      - ReverseProxy__Clusters__kardex-cluster__Destinations__destination1__Address=http://kardex-api
+      - ReverseProxy__Clusters__users-cluster__Destinations__destination1__Address=http://usuarios-api
+      - ReverseProxy__Clusters__notificaciones-cluster__Destinations__destination1__Address=http://notificaciones-api
+      - ReverseProxy__Clusters__facturacion-electronica-cluster__Destinations__destination1__Address=http://facturacion-electronica-api
     ports:
       - "5000:80"
     depends_on:
@@ -282,12 +323,19 @@ services:
     ports:
       - "8088:80"
     depends_on:
-      - rabbitmq
-      - sqlserver
-      - mailhog
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
     networks:
       - supermercado-network
 
 networks:
   supermercado-network:
     driver: bridge
+
+volumes:
+  sqlserver-data:
+  rabbitmq-data:
