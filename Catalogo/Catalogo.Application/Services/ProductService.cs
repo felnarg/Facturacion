@@ -75,7 +75,8 @@ public sealed class ProductService : IProductService
             request.VolumeMl,
             request.SugarGramsPer100Ml,
             request.CategoryId,
-            request.Barcode);
+            request.Barcode,
+            isIncbExempt: request.IsIncbExempt);
         await _repository.AddAsync(product, cancellationToken);
 
         var createdEvent = new ProductCreated(
@@ -120,7 +121,8 @@ public sealed class ProductService : IProductService
             request.VolumeMl,
             request.SugarGramsPer100Ml,
             request.CategoryId,
-            request.Barcode);
+            request.Barcode,
+            request.IsIncbExempt);
         await _repository.UpdateAsync(product, cancellationToken);
 
         var updatedEvent = new ProductUpdated(
@@ -193,6 +195,7 @@ public sealed class ProductService : IProductService
             product.VolumeMl,
             product.SugarGramsPer100Ml,
             product.CategoryId,
-            product.Barcode);
+            product.Barcode,
+            product.IsIncbExempt);
     }
 }

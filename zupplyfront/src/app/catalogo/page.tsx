@@ -23,6 +23,7 @@ type Product = {
   icuiPercentage: number;
   volumeMl: number;
   sugarGramsPer100Ml: number;
+  isIncbExempt?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -42,6 +43,7 @@ const emptyForm = {
   icuiPercentage: "",
   volumeMl: "",
   sugarGramsPer100Ml: "",
+  isIncbExempt: false,
 };
 
 
@@ -144,6 +146,7 @@ export default function CatalogoPage() {
       icuiPercentage: safeNumber(form.icuiPercentage),
       volumeMl: safeNumber(form.volumeMl),
       sugarGramsPer100Ml: safeNumber(form.sugarGramsPer100Ml),
+      isIncbExempt: Boolean(form.isIncbExempt),
     };
 
     try {
@@ -193,6 +196,7 @@ export default function CatalogoPage() {
       icuiPercentage: String(product.icuiPercentage ?? 0),
       volumeMl: String(product.volumeMl ?? 0),
       sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
+      isIncbExempt: Boolean(product.isIncbExempt),
     });
   };
 
@@ -356,6 +360,22 @@ export default function CatalogoPage() {
               }
             />
             <p className="text-[11px] text-zinc-600">Menos de 5 g: $0. De 5 g a menos de 9 g: $42 / 100 ml. 9 g o más: $73 / 100 ml.</p>
+          </div>
+
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                checked={Boolean(form.isIncbExempt)}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, isIncbExempt: event.target.checked }))
+                }
+              />
+              Exenta de INCB
+            </label>
+            <p className="text-[11px] text-zinc-600">
+              Exenta de INCB Art. 512-16 ET: reutilizable certificada ANLA o biodegradable certificada.
+            </p>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -525,6 +545,7 @@ export default function CatalogoPage() {
                           icuiPercentage: String(product.icuiPercentage ?? 0),
                           volumeMl: String(product.volumeMl ?? 0),
                           sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
+                          isIncbExempt: Boolean(product.isIncbExempt),
                           supplierProductCode: String(product.supplierProductCode),
                           internalProductCode: String(product.internalProductCode),
                         });
@@ -558,6 +579,7 @@ export default function CatalogoPage() {
                         icuiPercentage: String(product.icuiPercentage ?? 0),
                         volumeMl: String(product.volumeMl ?? 0),
                         sugarGramsPer100Ml: String(product.sugarGramsPer100Ml ?? 0),
+                        isIncbExempt: Boolean(product.isIncbExempt),
                         supplierProductCode: String(product.supplierProductCode),
                         internalProductCode: String(product.internalProductCode),
                       });

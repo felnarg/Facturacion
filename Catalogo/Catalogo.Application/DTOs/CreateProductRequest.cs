@@ -18,4 +18,5 @@ public sealed class CreateProductRequest
     public decimal SugarGramsPer100Ml { get; set; }
     public Guid? CategoryId { get; set; }
     public string? Barcode { get; set; }
+    public bool IsIncbExempt { get; set; }
 }

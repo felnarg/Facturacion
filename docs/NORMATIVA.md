@@ -10,6 +10,7 @@ Este archivo registra las fuentes que Zupply debe revisar de forma periódica. E
 | Página DIAN de la Resolución 000227 | https://www.dian.gov.co/normatividad/Paginas/Resolucion-000227-del-23092025.aspx | Control de vigencia y reemplazos |
 | Resolución DIAN 000045 del 23-dic-2026 | https://www.dian.gov.co/ | UVT 2027 = $55.673 |
 | Ley 2277 de 2022 / ET arts. 513-4 y 512-15 | https://normograma.dian.gov.co/dian/ | IBUA por 100 ml e INCB por bolsa |
+| ET arts. 420, 512-15 y 512-16; Oficio DIAN 015172; Conceptos 1940/2024 y 536/2026 | https://normograma.dian.gov.co/dian/ | Distinción entre bolsa mercancía y bolsa de empaque; IVA e INCB |
 | ET arts. 62, 65 y 774; NIIF PYMES secc. 13 | https://www.dian.gov.co/ | Kardex inmutable de inventarios (`StockMovements`) |
 | Normograma DIAN | https://normograma.dian.gov.co/dian/ | Índice de cambios posteriores |
 
@@ -22,6 +23,9 @@ Este archivo registra las fuentes que Zupply debe revisar de forma periódica. E
 - IVA 0 %, 5 % y 19 % se conservan por producto.
 - IBUA 2027 se liquida por cada 100 ml (`$0` / `$42` / `$73`) y el XML usa `BaseUnitMeasure unitCode="MLT"` + `PerUnitAmount`, no `Percent`.
 - INCB se informa con `BaseUnitMeasure unitCode="94"` + `PerUnitAmount`.
+- Una bolsa vendida como mercancía en el carrito no genera INCB: solo precio + IVA.
+- Una bolsa entregada para empacar la compra genera INCB si hay productos distintos de bolsa, el emisor es responsable de IVA y la bolsa no está exenta por Art. 512-16.
+- Si la bolsa de empaque se entrega a `$0`, el IVA es `$0` y solo se discrimina INCB. Si se cobra, se discriminan IVA e INCB por separado.
 - ICUI queda en 0 % por defecto en reventa; el 20 % corresponde a productores e importadores.
 - UVT 2027 configurable: `$55.673`.
 - El inventario registra un Kardex inmutable en `StockMovements`.

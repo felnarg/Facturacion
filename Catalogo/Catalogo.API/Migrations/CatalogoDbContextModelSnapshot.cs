@@ -100,6 +100,11 @@ namespace Catalogo.API.Migrations
                     b.Property<int>("InternalProductCode")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsIncbExempt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal>("Iva")
                         .HasColumnType("decimal(5,2)");
 
@@ -163,6 +168,7 @@ namespace Catalogo.API.Migrations
                             IbuaPercentage = 0m,
                             IcuiPercentage = 0m,
                             InternalProductCode = 50001,
+                            IsIncbExempt = false,
                             Iva = 19m,
                             Name = "Producto base",
                             Price = 19.99m,
@@ -185,6 +191,7 @@ namespace Catalogo.API.Migrations
                             IbuaPercentage = 0m,
                             IcuiPercentage = 0m,
                             InternalProductCode = 50002,
+                            IsIncbExempt = false,
                             Iva = 19m,
                             Name = "Producto premium",
                             Price = 79.99m,

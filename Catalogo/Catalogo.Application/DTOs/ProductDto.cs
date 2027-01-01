@@ -19,4 +19,5 @@ public sealed record ProductDto(
     decimal VolumeMl = 0m,
     decimal SugarGramsPer100Ml = 0m,
     Guid? CategoryId = null,
-    string Barcode = "");
+    string Barcode = "",
+    bool IsIncbExempt = false);

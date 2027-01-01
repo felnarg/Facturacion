@@ -70,7 +70,7 @@ public static class SeedPlasticBagProducts
 
         var product = new Product(
             name,
-            "Bolsa plástica gravada con INCB. Producto de migración para caja.",
+            "Bolsa plástica de catálogo. El INCB solo aplica si se entrega para empacar la compra.",
             price,
             supplierCode,
             internalCode,
@@ -78,9 +78,10 @@ public static class SeedPlasticBagProducts
             0m,
             0m,
             0m,
-            0m,
+            19m,
             barcode: barcode,
-            id: productId);
+            id: productId,
+            isIncbExempt: false);
         product.AssignTenant(tenantId);
         dbContext.Products.Add(product);
     }

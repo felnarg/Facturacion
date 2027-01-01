@@ -134,7 +134,7 @@ public sealed class SaleServiceTests
         var sale = await service.CreateAsync(new CreateSaleRequest(
             [
                 new CreateSaleItemRequest(productId, 1, 0m),
-                new CreateSaleItemRequest(smallBagId, 2, 0m)
+                new CreateSaleItemRequest(smallBagId, 2, 0m, IsPackagingBag: true)
             ],
             "efectivo",
             1m,
@@ -148,9 +148,105 @@ public sealed class SaleServiceTests
         {
             Assert.That(sale.PlasticBagCount, Is.EqualTo(2));
             Assert.That(sale.PlasticBagTaxAmount, Is.EqualTo(146m));
-            Assert.That(bagLine.TotalTaxes, Is.EqualTo(146m));
+            Assert.That(bagLine.TotalTaxes, Is.EqualTo(146m + bagLine.IvaAmount));
+            Assert.That(bagLine.IsPackagingBag, Is.True);
             Assert.That(sale.GrandTotal, Is.EqualTo(sale.Items.Sum(item => item.LineTotal)));
         });
+    }
+
+    [Test]
+    public async Task CreateAsync_BagSoldAsMerchandise_DoesNotChargeIncb()
+    {
+        var productId = Guid.NewGuid();
+        var smallBagId = Guid.NewGuid();
+        var sale = await CreateBagSaleAsync(productId, smallBagId, bagPrice: 80m, bagIva: 19m, packaging: false, exempt: false);
+
+        var bagLine = sale.Items.Single(item => item.ProductCode == "BOLSA-PEQ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(bagLine.IsPackagingBag, Is.False);
+            Assert.That(bagLine.IvaAmount, Is.EqualTo(30.4m));
+            Assert.That(bagLine.Taxes.Any(tax => tax.Code == "22"), Is.False);
+            Assert.That(sale.PlasticBagTaxAmount, Is.EqualTo(0m));
+            Assert.That(bagLine.LineTotal, Is.EqualTo(190.4m));
+        });
+    }
+
+    [Test]
+    public async Task CreateAsync_FreePackagingBag_ChargesOnlyIncb()
+    {
+        var productId = Guid.NewGuid();
+        var smallBagId = Guid.NewGuid();
+        var sale = await CreateBagSaleAsync(productId, smallBagId, bagPrice: 0m, bagIva: 19m, packaging: true, exempt: false);
+
+        var bagLine = sale.Items.Single(item => item.ProductCode == "BOLSA-PEQ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(bagLine.IvaAmount, Is.EqualTo(0m));
+            Assert.That(bagLine.Taxes.Single(tax => tax.Code == "22").Amount, Is.EqualTo(146m));
+            Assert.That(sale.PlasticBagTaxAmount, Is.EqualTo(146m));
+            Assert.That(bagLine.LineTotal, Is.EqualTo(146m));
+        });
+    }
+
+    [Test]
+    public async Task CreateAsync_PaidPackagingBag_ChargesIvaAndIncbSeparately()
+    {
+        var productId = Guid.NewGuid();
+        var smallBagId = Guid.NewGuid();
+        var sale = await CreateBagSaleAsync(productId, smallBagId, bagPrice: 80m, bagIva: 19m, packaging: true, exempt: false);
+
+        var bagLine = sale.Items.Single(item => item.ProductCode == "BOLSA-PEQ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(bagLine.IvaAmount, Is.EqualTo(30.4m));
+            Assert.That(bagLine.Taxes.Single(tax => tax.Code == "22").Amount, Is.EqualTo(146m));
+            Assert.That(bagLine.TotalTaxes, Is.EqualTo(176.4m));
+            Assert.That(bagLine.LineTotal, Is.EqualTo(336.4m));
+        });
+    }
+
+    [Test]
+    public async Task CreateAsync_ExemptPackagingBag_DoesNotChargeIncb()
+    {
+        var productId = Guid.NewGuid();
+        var smallBagId = Guid.NewGuid();
+        var sale = await CreateBagSaleAsync(productId, smallBagId, bagPrice: 80m, bagIva: 19m, packaging: true, exempt: true);
+
+        var bagLine = sale.Items.Single(item => item.ProductCode == "BOLSA-PEQ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(bagLine.Taxes.Any(tax => tax.Code == "22"), Is.False);
+            Assert.That(sale.PlasticBagTaxAmount, Is.EqualTo(0m));
+            Assert.That(bagLine.IvaAmount, Is.EqualTo(30.4m));
+        });
+    }
+
+    private static async Task<SaleDto> CreateBagSaleAsync(
+        Guid productId,
+        Guid smallBagId,
+        decimal bagPrice,
+        decimal bagIva,
+        bool packaging,
+        bool exempt)
+    {
+        var service = new SaleService(
+            new InMemorySaleRepository(),
+            new CapturingEventBus(),
+            new StubCatalogClient(productId, smallBagId, bagPrice, bagIva, exempt),
+            new CreateSaleRequestValidator(),
+            Options.Create(new TaxOptions { IncbTarifaPorBolsa = 73m, IssuerIsIvaResponsible = true }));
+
+        return await service.CreateAsync(new CreateSaleRequest(
+            [
+                new CreateSaleItemRequest(productId, 1, 0m),
+                new CreateSaleItemRequest(smallBagId, 2, 0m, IsPackagingBag: packaging)
+            ],
+            "efectivo",
+            1m,
+            "CC",
+            "222222222222",
+            RequestedDocumentType: "FEV"));
     }
 
     [Test]
@@ -177,11 +273,22 @@ public sealed class SaleServiceTests
     {
         private readonly Guid _productId;
         private readonly Guid? _smallBagId;
+        private readonly decimal _bagPrice;
+        private readonly decimal _bagIva;
+        private readonly bool _bagExempt;
 
-        public StubCatalogClient(Guid productId, Guid? smallBagId = null)
+        public StubCatalogClient(
+            Guid productId,
+            Guid? smallBagId = null,
+            decimal bagPrice = 80m,
+            decimal bagIva = 19m,
+            bool bagExempt = false)
         {
             _productId = productId;
             _smallBagId = smallBagId;
+            _bagPrice = bagPrice;
+            _bagIva = bagIva;
+            _bagExempt = bagExempt;
         }
 
         public Task<CatalogProductSnapshot?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
@@ -189,7 +296,7 @@ public sealed class SaleServiceTests
             if (_smallBagId is { } bagId && productId == bagId)
             {
                 return Task.FromResult<CatalogProductSnapshot?>(new CatalogProductSnapshot(
-                    bagId, "Bolsa plástica pequeña", 90001, 80m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, "BOLSA-PEQ"));
+                    bagId, "Bolsa plástica pequeña", 90001, _bagPrice, 0m, 0m, 0m, _bagIva, 0m, 0m, 0m, 0m, 0m, "BOLSA-PEQ", _bagExempt));
             }
 
             if (productId != _productId)

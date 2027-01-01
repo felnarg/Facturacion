@@ -9,8 +9,8 @@ import { ResizableInputGroup } from "@/components/ResizableInputGroup";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { normalizeIdentification } from "@/lib/identification";
 import {
-  bagLineTotal,
   isPlasticBagProduct,
+  packagingBagBreakdown,
   LARGE_BAG_BARCODE,
   SMALL_BAG_BARCODE,
 } from "@/lib/plasticBags";
@@ -37,6 +37,7 @@ type Product = {
   icuiPercentage?: number;
   volumeMl?: number;
   sugarGramsPer100Ml?: number;
+  isIncbExempt?: boolean;
 };
 
 type TaxConfig = {
@@ -44,6 +45,7 @@ type TaxConfig = {
   uvtValue: number;
   ibuaLowRatePer100Ml: number;
   ibuaHighRatePer100Ml: number;
+  issuerIsIvaResponsible?: boolean;
 };
 
 type Customer = {
@@ -144,6 +146,8 @@ export default function VentasPage() {
   const [ibuaHighRate, setIbuaHighRate] = useState(DEFAULT_IBUA_HIGH);
   const [smallBagQty, setSmallBagQty] = useState("0");
   const [largeBagQty, setLargeBagQty] = useState("0");
+  const [bagsAreForPacking, setBagsAreForPacking] = useState(true);
+  const [issuerIsIvaResponsible, setIssuerIsIvaResponsible] = useState(true);
   const [smallBag, setSmallBag] = useState<Product | null>(null);
   const [largeBag, setLargeBag] = useState<Product | null>(null);
   const [identificationType, setIdentificationType] = useState<'CC' | 'NIT'>('CC');
@@ -288,9 +292,32 @@ export default function VentasPage() {
   const smallQty = Math.max(0, Number(smallBagQty) || 0);
   const largeQty = Math.max(0, Number(largeBagQty) || 0);
   const bagCount = smallQty + largeQty;
-  const bagsTotal =
-    (smallBag ? bagLineTotal(smallBag.price, smallQty, incbRate) : 0) +
-    (largeBag ? bagLineTotal(largeBag.price, largeQty, incbRate) : 0);
+  const saleHasNonBagProduct = items.some((item) => !isPlasticBagProduct({ name: item.productName }));
+  const smallBagBreakdown = smallBag
+    ? packagingBagBreakdown({
+        unitPrice: smallBag.price,
+        quantity: smallQty,
+        ivaRate: smallBag.iva ?? 19,
+        incbRate,
+        isPackagingBag: bagsAreForPacking,
+        isIncbExempt: Boolean(smallBag.isIncbExempt),
+        issuerIsIvaResponsible,
+        saleHasNonBagProduct,
+      })
+    : { subtotal: 0, iva: 0, incb: 0, total: 0 };
+  const largeBagBreakdown = largeBag
+    ? packagingBagBreakdown({
+        unitPrice: largeBag.price,
+        quantity: largeQty,
+        ivaRate: largeBag.iva ?? 19,
+        incbRate,
+        isPackagingBag: bagsAreForPacking,
+        isIncbExempt: Boolean(largeBag.isIncbExempt),
+        issuerIsIvaResponsible,
+        saleHasNonBagProduct,
+      })
+    : { subtotal: 0, iva: 0, incb: 0, total: 0 };
+  const bagsTotal = smallBagBreakdown.total + largeBagBreakdown.total;
   const itemsTotal = items.reduce((sum, item) => sum + item.total, 0);
   const itemsSubtotal = items.reduce((sum, item) => sum + item.unitValue * item.quantity, 0);
   const grandTotal = itemsTotal + bagsTotal;
@@ -311,6 +338,9 @@ export default function VentasPage() {
         if (config.incbRate > 0) setIncbRate(config.incbRate);
         if (config.ibuaLowRatePer100Ml > 0) setIbuaLowRate(config.ibuaLowRatePer100Ml);
         if (config.ibuaHighRatePer100Ml > 0) setIbuaHighRate(config.ibuaHighRatePer100Ml);
+        if (typeof config.issuerIsIvaResponsible === "boolean") {
+          setIssuerIsIvaResponsible(config.issuerIsIvaResponsible);
+        }
       })
       .catch(() => {
         setIncbRate(DEFAULT_INCB_RATE);
@@ -336,7 +366,7 @@ export default function VentasPage() {
       undefined,
       user.token
     );
-    setProducts(data.filter((product) => !isPlasticBagProduct(product)));
+    setProducts(data);
   };
 
   const addItem = () => {
@@ -404,11 +434,20 @@ export default function VentasPage() {
   };
 
   const saleItemsPayload = useMemo(() => {
-    const payload = items.map((item) => ({ productId: item.productId, quantity: item.quantity, discount: item.discount }));
-    if (smallBag && smallQty > 0) payload.push({ productId: smallBag.id, quantity: smallQty, discount: 0 });
-    if (largeBag && largeQty > 0) payload.push({ productId: largeBag.id, quantity: largeQty, discount: 0 });
+    const payload = items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      discount: item.discount,
+      isPackagingBag: false,
+    }));
+    if (smallBag && smallQty > 0) {
+      payload.push({ productId: smallBag.id, quantity: smallQty, discount: 0, isPackagingBag: bagsAreForPacking });
+    }
+    if (largeBag && largeQty > 0) {
+      payload.push({ productId: largeBag.id, quantity: largeQty, discount: 0, isPackagingBag: bagsAreForPacking });
+    }
     return payload;
-  }, [items, smallBag, largeBag, smallQty, largeQty]);
+  }, [items, smallBag, largeBag, smallQty, largeQty, bagsAreForPacking]);
 
   const handleCreateSale = () => {
     if (items.length === 0) return;
@@ -450,7 +489,7 @@ export default function VentasPage() {
             totalAmount: grandTotal,
             requestedDocumentType: REQUESTED_DOCUMENT_TYPE,
             saleType,
-            plasticBagCount: bagCount,
+            plasticBagCount: bagsAreForPacking ? bagCount : 0,
             clienteId: selectedCustomer?.id ?? null,
             customerIdentificationType: identificationNumber.trim() ? identificationType : "CC",
             customerIdentification: identificationNumber.trim() || "222222222222",
@@ -473,6 +512,7 @@ export default function VentasPage() {
       setSelectedCustomer(null);
       setSmallBagQty("0");
       setLargeBagQty("0");
+      setBagsAreForPacking(true);
       setSaleType("detal");
       setCustomerLookupNotice("");
     } catch (err) {
@@ -880,32 +920,49 @@ export default function VentasPage() {
                 </select>
               </div>
 
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-zinc-700">Bolsa plástica pequeña</label>
+              <div className="mt-4 rounded-md border border-zinc-200 p-3">
+                <p className="text-sm font-semibold text-zinc-900">Bolsas para empacar la compra (generan INCB)</p>
+                <label className="mt-2 flex items-center gap-2 text-sm text-zinc-800">
                   <input
-                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
-                    type="number"
-                    min="0"
-                    value={smallBagQty}
-                    onChange={(e) => setSmallBagQty(e.target.value)}
+                    type="checkbox"
+                    checked={bagsAreForPacking}
+                    onChange={(e) => setBagsAreForPacking(e.target.checked)}
                   />
-                  <p className="mt-1 text-xs text-zinc-600">
-                    Precio ${ (smallBag?.price ?? 0).toLocaleString("es-CO") } + INCB ${incbRate} c/u
-                  </p>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-zinc-700">Bolsa plástica grande</label>
-                  <input
-                    className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
-                    type="number"
-                    min="0"
-                    value={largeBagQty}
-                    onChange={(e) => setLargeBagQty(e.target.value)}
-                  />
-                  <p className="mt-1 text-xs text-zinc-600">
-                    Precio ${ (largeBag?.price ?? 0).toLocaleString("es-CO") } + INCB ${incbRate} c/u
-                  </p>
+                  Entregar estas bolsas para empacar la compra
+                </label>
+                <p className="mt-1 text-xs text-zinc-600">
+                  Si desmarcas la casilla, las bolsas se cobran como mercancía: precio + IVA y sin INCB.
+                  Las bolsas exentas Art. 512-16 no generan INCB.
+                </p>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-zinc-700">Bolsa plástica pequeña</label>
+                    <input
+                      className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                      type="number"
+                      min="0"
+                      value={smallBagQty}
+                      onChange={(e) => setSmallBagQty(e.target.value)}
+                    />
+                    <p className="mt-1 text-xs text-zinc-600">
+                      Precio ${smallBagBreakdown.subtotal.toLocaleString("es-CO")} · IVA ${smallBagBreakdown.iva.toLocaleString("es-CO")} · INCB ${smallBagBreakdown.incb.toLocaleString("es-CO")}
+                      {smallBag?.isIncbExempt ? " · Exenta Art. 512-16" : ""}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-zinc-700">Bolsa plástica grande</label>
+                    <input
+                      className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                      type="number"
+                      min="0"
+                      value={largeBagQty}
+                      onChange={(e) => setLargeBagQty(e.target.value)}
+                    />
+                    <p className="mt-1 text-xs text-zinc-600">
+                      Precio ${largeBagBreakdown.subtotal.toLocaleString("es-CO")} · IVA ${largeBagBreakdown.iva.toLocaleString("es-CO")} · INCB ${largeBagBreakdown.incb.toLocaleString("es-CO")}
+                      {largeBag?.isIncbExempt ? " · Exenta Art. 512-16" : ""}
+                    </p>
+                  </div>
                 </div>
               </div>
 

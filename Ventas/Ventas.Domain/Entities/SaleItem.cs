@@ -27,6 +27,7 @@ public class SaleItem : ISucursalEntity
     public decimal SugarGramsPer100Ml { get; private set; }
     public decimal TotalTaxes { get; private set; }
     public decimal LineTotal { get; private set; }
+    public bool IsPackagingBag { get; private set; }
 
     private SaleItem()
     {
@@ -51,7 +52,8 @@ public class SaleItem : ISucursalEntity
         decimal totalTaxes,
         decimal lineTotal,
         decimal volumeMl = 0m,
-        decimal sugarGramsPer100Ml = 0m)
+        decimal sugarGramsPer100Ml = 0m,
+        bool isPackagingBag = false)
     {
         if (quantity <= 0)
         {
@@ -78,6 +80,7 @@ public class SaleItem : ISucursalEntity
         SugarGramsPer100Ml = sugarGramsPer100Ml;
         TotalTaxes = totalTaxes;
         LineTotal = lineTotal;
+        IsPackagingBag = isPackagingBag;
     }
 
     public void AssignTenant(string tenantId)

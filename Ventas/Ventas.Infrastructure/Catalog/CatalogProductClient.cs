@@ -59,7 +59,8 @@ public sealed class CatalogProductClient : ICatalogProductClient
             product.IcuiPercentage,
             product.VolumeMl,
             product.SugarGramsPer100Ml,
-            product.Barcode ?? string.Empty);
+            product.Barcode ?? string.Empty,
+            product.IsIncbExempt);
     }
 
     private sealed record CatalogProductResponse(
@@ -76,5 +77,6 @@ public sealed class CatalogProductClient : ICatalogProductClient
         decimal IcuiPercentage,
         decimal VolumeMl = 0m,
         decimal SugarGramsPer100Ml = 0m,
-        string? Barcode = null);
+        string? Barcode = null,
+        bool IsIncbExempt = false);
 }

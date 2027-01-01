@@ -14,7 +14,8 @@ public sealed record CatalogProductSnapshot(
     decimal IcuiPercentage,
     decimal VolumeMl = 0m,
     decimal SugarGramsPer100Ml = 0m,
-    string Barcode = "");
+    string Barcode = "",
+    bool IsIncbExempt = false);
 
 public interface ICatalogProductClient
 {

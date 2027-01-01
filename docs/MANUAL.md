@@ -156,7 +156,9 @@ Zupply trabaja con las tarifas de uso corriente en retail:
 | INCB | Impuesto a bolsas plásticas; tarifa por bolsa configurable (valor de referencia 73 COP). La caja lee `incbRate` desde `/api/sales/tax-config` |
 | UVT 2027 | $55.673 (Resolución DIAN 000045 del 23 de diciembre de 2026), configurable en `TaxOptions` |
 
-En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. El IBUA ya no se calcula como porcentaje del precio: usa volumen y azúcar del producto. Las bolsas plásticas pequeña (`BOLSA-PEQ`) y grande (`BOLSA-GRA`) son productos de catálogo: su precio se suma en el modal de cobro y el INCB se liquida una sola vez por bolsa.
+En caja, el total de cada línea suma subtotal + IVA + INC + IBUA + ICUI. El IBUA ya no se calcula como porcentaje del precio: usa volumen y azúcar del producto.
+
+Las bolsas plásticas pequeña (`BOLSA-PEQ`) y grande (`BOLSA-GRA`) son productos de catálogo. Si el cajero las agrega al carrito como mercancía, se cobra precio + IVA y **no** hay INCB. Si se entregan en el modal **Registrar venta** para empacar la compra, aplica INCB según el Art. 512-15 ET, salvo exención del Art. 512-16.
 
 Un producto con IVA 0 % debe conservar esa tarifa; no se reemplaza por 19 % al vender.
 
@@ -237,9 +239,9 @@ Ruta: `/ventas`.
 2. Si no escribes identificación, la venta se asocia a consumidor final `CC 222222222222`, nombre `CONSUMIDOR FINAL` y correo `consumidorfinal@example.com`.
 3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT sin dígito de verificación. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial). Si no existe, aparece un aviso y el carrito se conserva.
 4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**.
-5. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista.
+5. Busca el producto (Enter), indica cantidad (Enter o Tab) y se agrega a la lista. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
 6. La tarifa de la venta es **Detal** por defecto. Si eliges o cargas un cliente Mayor o Especial, o cambias el tipo de venta, el módulo completo cambia de color y muestra un banner de supervisión.
-7. Pulsa **Registrar venta**. Se abre el modal de cobro con resumen, método de pago y cantidades de bolsa pequeña y grande.
+7. Pulsa **Registrar venta**. Se abre el modal de cobro con resumen, método de pago y la sección **Bolsas para empacar la compra (generan INCB)**.
 8. En pagos de contado, confirma el valor recibido. El sistema calcula la devuelta. El total de cobro se redondea hacia arriba al múltiplo de 50.
 9. Zupply registra la venta y genera la FEV.
 
@@ -258,7 +260,18 @@ Ruta: `/ventas`.
 
 Un cliente sin marca Mayor o Especial se atiende como Detal.
 
-### 7.4 FEV en caja y POS en el backend
+### 7.4 Bolsas plásticas: mercancía frente a empaque
+
+| Uso | IVA | INCB |
+| --- | --- | --- |
+| Bolsa vendida en el carrito, no usada para empacar | Precio + IVA configurado | `$0` |
+| Bolsa de empaque con precio `$0` | `$0` | `$73` × cantidad, si aplica Art. 512-15 |
+| Bolsa de empaque con precio mayor a `$0` | Precio + IVA | `$73` × cantidad, discriminado aparte |
+| Bolsa exenta Art. 512-16 (reutilizable ANLA o biodegradable certificada) | Según precio | `$0` |
+
+El INCB de empaque solo aplica si hay al menos un producto distinto de bolsa en la venta y el emisor es responsable de IVA. En `/catalogo` se marca **Exenta de INCB**. Inventario descuenta stock y deja `SaleOut` en ambos usos.
+
+### 7.5 FEV en caja y POS en el backend
 
 `/ventas` siempre envía FEV. El backend conserva soporte POS para otros consumidores o tenants que lo necesiten. FEV y POS de contado admiten consumidor final `222222222222`. El cliente identificado solo es obligatorio en venta a crédito.
 
@@ -273,6 +286,7 @@ La operación se alinea con:
 - Resolución DIAN 000227 de 23 de septiembre de 2025 (resolución única tributaria), que compiló el régimen de factura electrónica y documentos equivalentes.
 - Resolución DIAN 000045 del 23 de diciembre de 2026, que fija la UVT 2027 en $55.673.
 - Estatuto Tributario, artículos 62, 65, 617 y 774, y NIIF para PYMES sección 13, sobre inventarios y soportes.
+- Estatuto Tributario, artículos 420, 512-15 y 512-16; Oficio DIAN 015172; Conceptos DIAN 1940 de 2024 y 536 de 2026, sobre IVA e INCB de bolsas plásticas.
 - Ley 2277 de 2022, artículo 513-4 del Estatuto Tributario (IBUA) y artículo 512-15 (INCB).
 - Anexo técnico de factura electrónica UBL 2.1 y anexo del documento equivalente POS.
 - Tarifas de IVA 0 %, 5 % y 19 %, INC, IBUA 2027 por 100 ml, ICUI e INCB vigentes.

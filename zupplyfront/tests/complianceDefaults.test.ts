@@ -19,6 +19,7 @@ test("catalogo captura volumen y azucar para IBUA 2027", async () => {
   assert.equal(source.includes("volumeMl"), true);
   assert.equal(source.includes("sugarGramsPer100Ml"), true);
   assert.equal(source.includes("productores e importadores"), true);
+  assert.equal(source.includes("Exenta de INCB Art. 512-16 ET"), true);
 });
 
 test("inventario muestra el kardex inmutable", async () => {

@@ -85,6 +85,10 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasDefaultValue(string.Empty)
             .IsRequired();
 
+        builder.Property(product => product.IsIncbExempt)
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.HasIndex(product => new { product.TenantId, product.Barcode })
             .IsUnique()
             .HasFilter("[Barcode] <> ''");
@@ -120,6 +124,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 VolumeMl = 0m,
                 SugarGramsPer100Ml = 0m,
                 Barcode = string.Empty,
+                IsIncbExempt = false,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             },
@@ -142,6 +147,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 VolumeMl = 0m,
                 SugarGramsPer100Ml = 0m,
                 Barcode = string.Empty,
+                IsIncbExempt = false,
                 CreatedAt = seedDate,
                 UpdatedAt = seedDate
             });

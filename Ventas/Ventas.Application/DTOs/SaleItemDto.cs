@@ -20,4 +20,5 @@ public sealed record SaleItemDto(
     decimal LineTotal,
     IReadOnlyList<SaleItemTaxDto> Taxes,
     decimal VolumeMl = 0m,
-    decimal SugarGramsPer100Ml = 0m);
+    decimal SugarGramsPer100Ml = 0m,
+    bool IsPackagingBag = false);

@@ -49,5 +49,6 @@ public sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.Property(item => item.SugarGramsPer100Ml).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
         builder.Property(item => item.TotalTaxes).HasColumnType("decimal(18,2)");
         builder.Property(item => item.LineTotal).HasColumnType("decimal(18,2)");
+        builder.Property(item => item.IsPackagingBag).HasDefaultValue(false).IsRequired();
     }
 }

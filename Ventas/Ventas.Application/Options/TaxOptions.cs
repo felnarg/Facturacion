@@ -8,4 +8,5 @@ public sealed class TaxOptions
     public decimal UvtValue { get; set; } = 55673m;
     public decimal IbuaLowRatePer100Ml { get; set; } = 42m;
     public decimal IbuaHighRatePer100Ml { get; set; } = 73m;
+    public bool IssuerIsIvaResponsible { get; set; } = true;
 }

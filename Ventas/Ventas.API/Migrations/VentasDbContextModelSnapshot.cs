@@ -147,6 +147,11 @@ namespace Ventas.API.Migrations
                     b.Property<decimal>("IncRate")
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<bool>("IsPackagingBag")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal>("IvaAmount")
                         .HasColumnType("decimal(18,2)");
 

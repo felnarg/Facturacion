@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { identificationsMatch, normalizeIdentification } from "../src/lib/identification.ts";
-import { bagLineTotal, isPlasticBagProduct } from "../src/lib/plasticBags.ts";
+import { bagLineTotal, isPlasticBagProduct, packagingBagBreakdown } from "../src/lib/plasticBags.ts";
 import {
   isSupervisedSale,
   saleTypeFromCustomerTier,
@@ -30,4 +30,55 @@ test("las bolsas se reconocen por código y suman precio más INCB", () => {
   assert.equal(isPlasticBagProduct({ name: "Bolsa plástica grande" }), true);
   assert.equal(isPlasticBagProduct({ name: "Gaseosa" }), false);
   assert.equal(bagLineTotal(80, 2, 73), 306);
+});
+
+test("distingue bolsa mercancía, empaque gratis, empaque cobrado y exenta", () => {
+  const merchandise = packagingBagBreakdown({
+    unitPrice: 80,
+    quantity: 2,
+    ivaRate: 19,
+    incbRate: 73,
+    isPackagingBag: false,
+    isIncbExempt: false,
+    issuerIsIvaResponsible: true,
+    saleHasNonBagProduct: true,
+  });
+  const freePack = packagingBagBreakdown({
+    unitPrice: 0,
+    quantity: 2,
+    ivaRate: 19,
+    incbRate: 73,
+    isPackagingBag: true,
+    isIncbExempt: false,
+    issuerIsIvaResponsible: true,
+    saleHasNonBagProduct: true,
+  });
+  const paidPack = packagingBagBreakdown({
+    unitPrice: 80,
+    quantity: 2,
+    ivaRate: 19,
+    incbRate: 73,
+    isPackagingBag: true,
+    isIncbExempt: false,
+    issuerIsIvaResponsible: true,
+    saleHasNonBagProduct: true,
+  });
+  const exempt = packagingBagBreakdown({
+    unitPrice: 80,
+    quantity: 2,
+    ivaRate: 19,
+    incbRate: 73,
+    isPackagingBag: true,
+    isIncbExempt: true,
+    issuerIsIvaResponsible: true,
+    saleHasNonBagProduct: true,
+  });
+
+  assert.equal(merchandise.incb, 0);
+  assert.equal(merchandise.iva, 30.4);
+  assert.equal(freePack.iva, 0);
+  assert.equal(freePack.incb, 146);
+  assert.equal(paidPack.iva, 30.4);
+  assert.equal(paidPack.incb, 146);
+  assert.equal(exempt.incb, 0);
 });
