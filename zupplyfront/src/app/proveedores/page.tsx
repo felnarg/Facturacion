@@ -129,9 +129,9 @@ export default function ProveedoresPage() {
   return (
     <Protected module="compras">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Proveedores</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Proveedores</h2>
+          <p className="text-sm text-slate-600">
             Gestiona el catálogo de proveedores.
           </p>
         </header>
@@ -139,6 +139,7 @@ export default function ProveedoresPage() {
         <div className="dev-block-container rounded-xl bg-white p-4 shadow-sm">
           <DevBlockHeader label="delta" />
           <input
+            data-page-search
             className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
             placeholder="Buscar por nombre, email, contacto o teléfono"
             value={search}

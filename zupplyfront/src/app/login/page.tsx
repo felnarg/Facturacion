@@ -24,9 +24,9 @@ export default function LoginPage() {
   if (isAuthenticated) {
     return (
       <div className="mx-auto flex min-h-[80vh] max-w-lg flex-col justify-center">
-        <div className="dev-block-container rounded-xl bg-white p-6 shadow-sm">
+        <div className="page-header">
           <DevBlockHeader label="aurora" />
-          <h2 className="text-xl font-semibold text-zinc-900">
+          <h2 className="text-xl font-semibold text-slate-900">
             Sesión activa
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
@@ -131,13 +131,13 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-lg flex-col justify-center">
-      <div className="dev-block-container rounded-xl bg-white p-6 shadow-sm">
+      <div className="page-header">
         <DevBlockHeader label="aurora" />
-        <h2 className="text-xl font-semibold text-zinc-900">
+        <h2 className="text-xl font-semibold text-slate-900">
           {mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
         </h2>
-        <p className="mt-1 text-sm text-zinc-500">
-          Los roles y permisos se asignan desde el servidor.
+        <p className="mt-1 text-sm text-slate-600">
+          Entra con tu correo corporativo. Los roles y permisos los asigna el servidor.
         </p>
 
         <div className="mt-4 flex gap-2 text-xs">
@@ -145,8 +145,8 @@ export default function LoginPage() {
             type="button"
             onClick={() => setMode("login")}
             className={`rounded-full px-3 py-1 ${mode === "login"
-                ? "bg-zinc-900 text-white"
-                : "bg-zinc-100 text-zinc-700"
+                ? "bg-teal-700 text-white"
+                : "bg-slate-100 text-slate-700"
               }`}
           >
             Login
@@ -155,8 +155,8 @@ export default function LoginPage() {
             type="button"
             onClick={() => setMode("register")}
             className={`rounded-full px-3 py-1 ${mode === "register"
-                ? "bg-zinc-900 text-white"
-                : "bg-zinc-100 text-zinc-700"
+                ? "bg-teal-700 text-white"
+                : "bg-slate-100 text-slate-700"
               }`}
           >
             Registro

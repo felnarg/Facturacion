@@ -163,9 +163,9 @@ export default function InventarioPage() {
   return (
     <Protected module="inventario">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Inventario</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Inventario</h2>
+          <p className="text-sm text-slate-600">
             Consulta stocks y ajusta cantidades.
           </p>
         </header>
@@ -182,6 +182,7 @@ export default function InventarioPage() {
             </label>
             <input
               ref={productNameInputRef}
+              data-page-search
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               placeholder="Nombre del producto"
               value={productName}

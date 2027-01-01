@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import {
@@ -39,6 +39,14 @@ export function SupportTicketBubble() {
     [pathname]
   );
   const needsLogin = pathname === "/login" && !isAuthenticated;
+
+  useEffect(() => {
+    function onEscape() {
+      setOpen(false);
+    }
+    window.addEventListener("zupply:escape", onEscape);
+    return () => window.removeEventListener("zupply:escape", onEscape);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,13 +100,13 @@ export function SupportTicketBubble() {
 
   return (
     <div
-      className={`fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3 ${
+      className={`ticket-bubble fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3 ${
         isTirilla ? "print:hidden" : ""
       }`}
     >
       {open && (
         <section
-          className="w-[min(100vw-2.5rem,22rem)] rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl"
+          className="ticket-panel w-[min(100vw-2.5rem,22rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
           role="dialog"
           aria-labelledby="support-ticket-title"
         >
@@ -179,7 +187,7 @@ export function SupportTicketBubble() {
           setOpen((prev) => !prev);
           setError("");
         }}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-white shadow-lg transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:ring-offset-2"
         aria-label="Reportar problema / Ticket"
         title="Reportar problema / Ticket"
         aria-expanded={open}

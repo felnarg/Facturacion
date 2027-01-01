@@ -132,12 +132,12 @@ export default function TicketsPage() {
   return (
     <Protected>
       <div className="space-y-6">
-        <header className="dev-block-container rounded-xl bg-white p-6 shadow-sm">
+        <header className="page-header">
           <DevBlockHeader label="ticket" />
-          <h2 className="text-xl font-semibold text-zinc-900">
+          <h2 className="text-xl font-semibold text-slate-900">
             Tickets de soporte
           </h2>
-          <p className="mt-1 text-sm text-zinc-600">
+          <p className="mt-1 text-sm text-slate-600">
             Revisa los problemas reportados por los usuarios, cambia el estado y
             deja notas de resolución.
           </p>
@@ -249,6 +249,7 @@ export default function TicketsPage() {
                           ))}
                         </select>
                         <input
+                          data-page-search
                           value={draft.resolutionNotes}
                           onChange={(event) =>
                             setDrafts((prev) => ({

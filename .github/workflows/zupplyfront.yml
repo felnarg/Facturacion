@@ -1,0 +1,30 @@
+name: Zupply front y manual
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zupplyfront
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: zupplyfront/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Verificar manual
+        working-directory: .
+        run: node zupplyfront/scripts/check-manual.mjs
+      - name: Pruebas
+        run: npm test
+      - name: Build
+        run: npm run build

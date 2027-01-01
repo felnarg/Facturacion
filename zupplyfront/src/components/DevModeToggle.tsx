@@ -20,7 +20,7 @@ export function DevModeToggle() {
     if (!mounted) return null;
 
     return (
-        <div className="fixed top-24 right-6 z-[9999]">
+        <div className="fixed bottom-5 left-5 z-[40] print:hidden">
             <button
                 onClick={toggleDevMode}
                 className={`group flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-xl border backdrop-blur-md transition-all duration-300 hover:scale-105 active:scale-95 ${isDevMode

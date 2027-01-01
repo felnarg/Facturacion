@@ -187,9 +187,9 @@ export default function KardexPage() {
   return (
     <Protected module="kardex">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold text-zinc-900">Kardex</h2>
-          <p className="text-sm text-zinc-500">
+        <header className="page-header">
+          <h2 className="text-xl font-semibold text-slate-900">Kardex</h2>
+          <p className="text-sm text-slate-600">
             Gestiona cupos, periodos de pago y ventas a crédito.
           </p>
         </header>
@@ -197,6 +197,7 @@ export default function KardexPage() {
         <div className="dev-block-container rounded-xl bg-white p-4 shadow-sm">
           <DevBlockHeader label="cobalto" />
           <input
+            data-page-search
             className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
             placeholder="Buscar por cliente o identificación"
             value={search}

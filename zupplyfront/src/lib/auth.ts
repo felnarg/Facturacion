@@ -24,6 +24,8 @@ export type AuthUser = {
   email?: string;
   name?: string;
   token?: string;
+  tenantId?: string;
+  sucursalId?: string;
   roles: Role[];
   permissions: Permission[];
 };
@@ -106,6 +108,8 @@ export function parseJwt(token: string): Partial<AuthUser> {
       // Los roles y permisos también vienen en el JWT
       roles: Array.isArray(payload.role) ? payload.role : payload.role ? [payload.role] : [],
       permissions: payload.permissions ?? [],
+      tenantId: payload.tenant_id,
+      sucursalId: payload.sucursal_id,
     };
   } catch {
     return {};

@@ -1,0 +1,21 @@
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY zupplyfront/package.json zupplyfront/package-lock.json ./
+RUN npm ci
+
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY zupplyfront ./
+COPY docs /docs
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app ./
+COPY --from=build /docs /docs
+EXPOSE 3000
+CMD ["npm", "run", "start"]
