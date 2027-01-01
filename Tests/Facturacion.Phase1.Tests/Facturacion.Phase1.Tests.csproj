@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\Catalogo\Catalogo.Infrastructure\Catalogo.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Catalogo\Catalogo.Domain\Catalogo.Domain.csproj" />
     <ProjectReference Include="..\..\Usuarios\Usuarios.Infrastructure\Usuarios.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Usuarios\Usuarios.Application\Usuarios.Application.csproj" />
+    <ProjectReference Include="..\..\Usuarios\Usuarios.Domain\Usuarios.Domain.csproj" />
   </ItemGroup>
 
 </Project>

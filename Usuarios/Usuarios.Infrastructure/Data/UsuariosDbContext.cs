@@ -26,11 +26,13 @@ public sealed class UsuariosDbContext : DbContext
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(UsuariosDbContext).Assembly);
         modelBuilder.Entity<User>().HasQueryFilter(user => user.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SupportTicket>().HasQueryFilter(ticket => ticket.TenantId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 
