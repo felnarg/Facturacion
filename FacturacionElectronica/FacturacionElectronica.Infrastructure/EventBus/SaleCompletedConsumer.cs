@@ -14,6 +14,9 @@ namespace FacturacionElectronica.Infrastructure.EventBus;
 
 public sealed class SaleCompletedConsumer : BackgroundService
 {
+    public const string EventsQueueName = "facturacion.electronica.events";
+    public const string SaleCompletedRoutingKey = "sale.completed";
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<SaleCompletedConsumer> _logger;
@@ -40,7 +43,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
         }
 
         var exchange = _configuration["RabbitMQ:Exchange"] ?? "facturacion.events";
-        var queue = _configuration["RabbitMQ:Queue"] ?? "facturacion.electronica.events";
+        var queue = _configuration["RabbitMQ:Queue"] ?? EventsQueueName;
 
         var factory = new ConnectionFactory
         {
@@ -58,7 +61,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
         _channel = _connection.CreateModel();
         _channel.ExchangeDeclare(exchange, ExchangeType.Topic, durable: true);
         _channel.QueueDeclare(queue, durable: true, exclusive: false, autoDelete: false);
-        _channel.QueueBind(queue, exchange, "sale.completed");
+        _channel.QueueBind(queue, exchange, SaleCompletedRoutingKey);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.Received += async (_, args) =>
@@ -68,7 +71,7 @@ public sealed class SaleCompletedConsumer : BackgroundService
                 using var scope = _scopeFactory.CreateScope();
                 var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
                 var service = scope.ServiceProvider.GetRequiredService<ISaleCompletedDocumentService>();
-                var message = JsonSerializer.Deserialize<SaleCompleted>(args.Body.ToArray());
+                var message = ParseSaleCompleted(args.Body.ToArray());
                 if (message is { SaleId: var saleId } && saleId != Guid.Empty)
                 {
                     message.ApplyTo(tenantContext);
@@ -85,6 +88,12 @@ public sealed class SaleCompletedConsumer : BackgroundService
         };
 
         _channel.BasicConsume(queue, autoAck: false, consumer: consumer);
+    }
+
+    public static SaleCompleted? ParseSaleCompleted(ReadOnlySpan<byte> body)
+    {
+        var message = JsonSerializer.Deserialize<SaleCompleted>(body);
+        return message is { SaleId: var saleId } && saleId != Guid.Empty ? message : null;
     }
 
     public override void Dispose()

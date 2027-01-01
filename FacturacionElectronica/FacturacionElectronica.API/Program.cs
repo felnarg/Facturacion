@@ -1,5 +1,6 @@
 using Facturacion.Shared.Crypto;
 using Facturacion.Shared.Security;
+using Facturacion.Shared.Serialization;
 using Facturacion.Shared.Tenant;
 using FacturacionElectronica.Application.Services;
 using FacturacionElectronica.Domain.Interfaces;
@@ -16,7 +17,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 RequiredSecrets.ValidateApi(builder.Configuration, builder.Environment, requireCertificateEncryption: true);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new UtcNullableDateTimeJsonConverter());
+    });
 builder.Services.AddValidatorsFromAssemblyContaining<IssueNoteRequestValidator>();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
@@ -59,6 +65,7 @@ builder.Services.AddHttpClient("DianSoap", client =>
     AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
 });
 
+// Publisher-only: SaleCompletedConsumer es el único consumidor de facturacion.electronica.events.
 builder.Services.AddSingleton<IEventBus>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
@@ -75,7 +82,7 @@ builder.Services.AddSingleton<IEventBus>(sp =>
         userName:     userName,
         password:     password,
         exchangeName: config["RabbitMQ:Exchange"]  ?? "facturacion.events",
-        queueName:    config["RabbitMQ:Queue"]     ?? "facturacion.electronica.events",
+        queueName:    config["RabbitMQ:Queue"]     ?? SaleCompletedConsumer.EventsQueueName,
         tenantContext: tenantContext
     );
 });
