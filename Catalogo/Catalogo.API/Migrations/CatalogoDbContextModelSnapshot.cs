@@ -64,6 +64,13 @@ namespace Catalogo.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Barcode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("");
+
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uniqueidentifier");
 
@@ -92,6 +99,11 @@ namespace Catalogo.API.Migrations
 
                     b.Property<int>("InternalProductCode")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsIncbExempt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<decimal>("Iva")
                         .HasColumnType("decimal(5,2)");
@@ -136,6 +148,10 @@ namespace Catalogo.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "Barcode")
+                        .IsUnique()
+                        .HasFilter("[Barcode] <> ''");
+
                     b.HasIndex("TenantId", "InternalProductCode")
                         .IsUnique();
 
@@ -145,12 +161,14 @@ namespace Catalogo.API.Migrations
                         new
                         {
                             Id = new Guid("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01"),
+                            Barcode = "",
                             ConsumptionTaxPercentage = 0m,
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Producto de ejemplo para el catalogo",
                             IbuaPercentage = 0m,
                             IcuiPercentage = 0m,
                             InternalProductCode = 50001,
+                            IsIncbExempt = false,
                             Iva = 19m,
                             Name = "Producto base",
                             Price = 19.99m,
@@ -166,12 +184,14 @@ namespace Catalogo.API.Migrations
                         new
                         {
                             Id = new Guid("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02"),
+                            Barcode = "",
                             ConsumptionTaxPercentage = 0m,
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Producto premium de ejemplo",
                             IbuaPercentage = 0m,
                             IcuiPercentage = 0m,
                             InternalProductCode = 50002,
+                            IsIncbExempt = false,
                             Iva = 19m,
                             Name = "Producto premium",
                             Price = 79.99m,

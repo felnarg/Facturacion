@@ -34,6 +34,9 @@ public sealed class UpdateCustomerRequestValidator : AbstractValidator<UpdateCus
         RuleFor(x => x.IdentificationType)
             .IsInEnum().WithMessage("El tipo de identificación no es válido.");
 
+        RuleFor(x => x.PriceTier)
+            .IsInEnum().WithMessage("La tarifa del cliente debe ser Detal, Mayor o Especial.");
+
         RuleFor(x => x.IdentificationNumber)
             .NotEmpty().WithMessage("El número de identificación es obligatorio.")
             .MaximumLength(50);

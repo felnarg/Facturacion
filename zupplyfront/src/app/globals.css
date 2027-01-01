@@ -615,6 +615,43 @@ main .overflow-x-auto,
   }
 }
 
+.sales-module {
+  border-radius: 1rem;
+}
+
+.sales-module-mayor {
+  background: #fff7ed;
+  border: 4px solid #c2410c;
+  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.18);
+  padding: 1rem;
+}
+
+.sales-module-especial {
+  background: #fff1f2;
+  border: 4px solid #be123c;
+  box-shadow: 0 0 0 4px rgba(190, 18, 60, 0.18);
+  padding: 1rem;
+}
+
+.sales-supervisor-banner {
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.sales-supervisor-banner-mayor {
+  background: #c2410c;
+  color: #fff7ed;
+}
+
+.sales-supervisor-banner-especial {
+  background: #be123c;
+  color: #fff1f2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

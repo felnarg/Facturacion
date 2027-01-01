@@ -21,6 +21,8 @@ public class Product : ITenantEntity
     public decimal VolumeMl { get; private set; }
     public decimal SugarGramsPer100Ml { get; private set; }
     public Guid? CategoryId { get; private set; }
+    public string Barcode { get; private set; } = string.Empty;
+    public bool IsIncbExempt { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -43,9 +45,12 @@ public class Product : ITenantEntity
         decimal icuiPercentage = 0m,
         decimal volumeMl = 0m,
         decimal sugarGramsPer100Ml = 0m,
-        Guid? categoryId = null)
+        Guid? categoryId = null,
+        string? barcode = null,
+        Guid? id = null,
+        bool isIncbExempt = false)
     {
-        Id = Guid.NewGuid();
+        Id = id is { } seedId && seedId != Guid.Empty ? seedId : Guid.NewGuid();
         SetCoreFields(
             name,
             description,
@@ -61,7 +66,9 @@ public class Product : ITenantEntity
             icuiPercentage,
             volumeMl,
             sugarGramsPer100Ml,
-            categoryId);
+            categoryId,
+            barcode,
+            isIncbExempt);
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
     }
@@ -86,7 +93,9 @@ public class Product : ITenantEntity
         decimal icuiPercentage = 0m,
         decimal volumeMl = 0m,
         decimal sugarGramsPer100Ml = 0m,
-        Guid? categoryId = null)
+        Guid? categoryId = null,
+        string? barcode = null,
+        bool isIncbExempt = false)
     {
         SetCoreFields(
             name,
@@ -103,7 +112,9 @@ public class Product : ITenantEntity
             icuiPercentage,
             volumeMl,
             sugarGramsPer100Ml,
-            categoryId);
+            categoryId,
+            barcode,
+            isIncbExempt);
         UpdatedAt = DateTime.UtcNow;
     }
 
@@ -129,7 +140,9 @@ public class Product : ITenantEntity
         decimal icuiPercentage,
         decimal volumeMl,
         decimal sugarGramsPer100Ml,
-        Guid? categoryId)
+        Guid? categoryId,
+        string? barcode,
+        bool isIncbExempt)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -184,6 +197,8 @@ public class Product : ITenantEntity
         VolumeMl = volumeMl;
         SugarGramsPer100Ml = sugarGramsPer100Ml;
         CategoryId = categoryId is { } id && id != Guid.Empty ? id : null;
+        Barcode = string.IsNullOrWhiteSpace(barcode) ? string.Empty : barcode.Trim().ToUpperInvariant();
+        IsIncbExempt = isIncbExempt;
     }
 
     private static void ValidatePercentage(decimal value, string paramName)

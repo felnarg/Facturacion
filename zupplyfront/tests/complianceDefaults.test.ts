@@ -5,10 +5,13 @@ import test from "node:test";
 
 test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
   const source = await readFile(path.join(process.cwd(), "src", "app", "ventas", "page.tsx"), "utf8");
-  assert.equal(source.includes("useState<'POS' | 'FEV'>('FEV')"), true);
+  assert.equal(source.includes('const REQUESTED_DOCUMENT_TYPE = "FEV"'), true);
+  assert.equal(source.includes("Tiquete POS Electrónico"), false);
   assert.equal(source.includes("/api/sales/tax-config"), true);
   assert.equal(source.includes("const INCB_RATE = 73"), false);
   assert.equal(source.includes("222222222222"), true);
+  assert.equal(/>\s*Buscar cliente\s*</.test(source), false);
+  assert.equal(source.includes("Tipo identificación"), false);
 });
 
 test("catalogo captura volumen y azucar para IBUA 2027", async () => {
@@ -16,6 +19,7 @@ test("catalogo captura volumen y azucar para IBUA 2027", async () => {
   assert.equal(source.includes("volumeMl"), true);
   assert.equal(source.includes("sugarGramsPer100Ml"), true);
   assert.equal(source.includes("productores e importadores"), true);
+  assert.equal(source.includes("Exenta de INCB Art. 512-16 ET"), true);
 });
 
 test("inventario muestra el kardex inmutable", async () => {

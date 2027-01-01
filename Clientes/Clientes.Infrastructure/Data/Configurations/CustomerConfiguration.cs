@@ -55,6 +55,12 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(customer => customer.PriceTier)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(PriceTier.Detal)
+            .IsRequired();
+
         builder.Property(customer => customer.IsCreditApproved)
             .IsRequired()
             .HasDefaultValue(false);

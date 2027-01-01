@@ -1,3 +1,4 @@
+using Facturacion.Shared.Catalog;
 using Facturacion.Shared.Tenant;
 using Inventario.Domain.Entities;
 
@@ -7,6 +8,8 @@ public static class SeedStocks
 {
     private static readonly Guid Product1Id = Guid.Parse("2b6d7b3f-7c3c-4f6d-a9f5-7c5b5b9e0f01");
     private static readonly Guid Product2Id = Guid.Parse("9a2e8f9a-6d6d-4b6a-9c5f-1f8b6f3e4e02");
+    private static readonly Guid SmallBagId = PlasticBagCatalog.SmallProductId;
+    private static readonly Guid LargeBagId = PlasticBagCatalog.LargeProductId;
 
     public static IEnumerable<object> GetStocks()
     {
@@ -31,6 +34,26 @@ public static class SeedStocks
                 SucursalId = "001",
                 ProductId = Product2Id,
                 Quantity = 50,
+                CreatedAt = createdAt,
+                UpdatedAt = createdAt
+            },
+            new
+            {
+                Id = Guid.Parse("b015a000-0001-4444-8888-c75b5b9e0f01"),
+                TenantId = TenantDefaults.DefaultTenantId,
+                SucursalId = "001",
+                ProductId = SmallBagId,
+                Quantity = 1000,
+                CreatedAt = createdAt,
+                UpdatedAt = createdAt
+            },
+            new
+            {
+                Id = Guid.Parse("b015a000-0002-4444-8888-c75b5b9e0f02"),
+                TenantId = TenantDefaults.DefaultTenantId,
+                SucursalId = "001",
+                ProductId = LargeBagId,
+                Quantity = 1000,
                 CreatedAt = createdAt,
                 UpdatedAt = createdAt
             }
@@ -71,6 +94,36 @@ public static class SeedStocks
                 UnitCost = 0m,
                 BalanceAfter = 50,
                 Notes = "Saldo inicial de inventario",
+                CreatedAtUtc = createdAt
+            },
+            new
+            {
+                Id = Guid.Parse("b015a000-0003-4444-8888-c75b5b9e0f03"),
+                TenantId = TenantDefaults.DefaultTenantId,
+                SucursalId = "001",
+                ProductId = SmallBagId,
+                MovementType = StockMovementTypes.PurchaseIn,
+                ReferenceType = "Seed",
+                ReferenceId = (Guid?)null,
+                QuantityDelta = 1000,
+                UnitCost = 0m,
+                BalanceAfter = 1000,
+                Notes = "Saldo inicial de bolsas plásticas pequeñas",
+                CreatedAtUtc = createdAt
+            },
+            new
+            {
+                Id = Guid.Parse("b015a000-0004-4444-8888-c75b5b9e0f04"),
+                TenantId = TenantDefaults.DefaultTenantId,
+                SucursalId = "001",
+                ProductId = LargeBagId,
+                MovementType = StockMovementTypes.PurchaseIn,
+                ReferenceType = "Seed",
+                ReferenceId = (Guid?)null,
+                QuantityDelta = 1000,
+                UnitCost = 0m,
+                BalanceAfter = 1000,
+                Notes = "Saldo inicial de bolsas plásticas grandes",
                 CreatedAtUtc = createdAt
             }
         };

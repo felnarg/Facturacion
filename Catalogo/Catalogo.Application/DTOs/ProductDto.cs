@@ -18,4 +18,6 @@ public sealed record ProductDto(
     DateTime UpdatedAt,
     decimal VolumeMl = 0m,
     decimal SugarGramsPer100Ml = 0m,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    string Barcode = "",
+    bool IsIncbExempt = false);

@@ -56,6 +56,58 @@ public sealed class SaleCompletedDocumentServiceTests
     }
 
     [Test]
+    public async Task CreateFromSale_DoesNotDuplicateBagLineWhenItemsAlreadyIncludeBags()
+    {
+        var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);
+        var sale = CreateSale("FEV", DianPaymentCatalog.Efectivo, includeHealthyTaxes: false) with
+        {
+            Items =
+            [
+                new SaleItem(Guid.NewGuid(), 1)
+                {
+                    ProductCode = "50001",
+                    ProductName = "Gaseosa",
+                    UnitPrice = 1000m,
+                    Subtotal = 1000m,
+                    TotalTaxes = 190m,
+                    LineTotal = 1190m,
+                    Taxes = [new SaleItemTax(DianTaxCodes.Iva, DianTaxCodes.IvaNombre, 19m, 1000m, 190m)]
+                },
+                new SaleItem(Guid.NewGuid(), 2)
+                {
+                    ProductCode = "BOLSA-PEQ",
+                    ProductName = "Bolsa plástica pequeña",
+                    UnitPrice = 80m,
+                    Subtotal = 160m,
+                    TotalTaxes = 146m,
+                    LineTotal = 306m,
+                    Taxes =
+                    [
+                        new SaleItemTax(DianTaxCodes.Iva, DianTaxCodes.IvaNombre, 0m, 160m, 0m),
+                        new SaleItemTax(DianTaxCodes.IncBolsas, DianTaxCodes.IncBolsasNombre, 73m, 2m, 146m)
+                        {
+                            PerUnitAmount = 73m,
+                            BaseUnitMeasure = 1m,
+                            UnitCode = "94"
+                        }
+                    ]
+                }
+            ],
+            PlasticBagCount = 2,
+            PlasticBagRate = 73m,
+            PlasticBagTaxAmount = 146m
+        };
+
+        var document = await fixture.Service.CreateFromSaleAsync(sale);
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.Items, Has.Count.EqualTo(2));
+            Assert.That(document.Items.Count(item => item.Codigo == "BOLSA"), Is.EqualTo(0));
+            Assert.That(document.Impuestos.Count(i => i.CodigoTributo == DianTaxCodes.IncBolsas), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task CreateFromSale_CreatesFevDocumentForIdentifiedCustomer()
     {
         var fixture = await TestFixture.CreateAsync(TenantDefaults.DefaultTenantId);

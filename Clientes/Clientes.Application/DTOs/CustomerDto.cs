@@ -12,6 +12,7 @@ public sealed record CustomerDto(
     CustomerType Type,
     IdentificationType IdentificationType,
     string IdentificationNumber,
+    PriceTier PriceTier,
     bool IsCreditApproved,
     decimal ApprovedCreditLimit,
     int ApprovedPaymentTermDays,

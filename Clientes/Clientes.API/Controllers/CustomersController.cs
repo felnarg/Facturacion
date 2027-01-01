@@ -27,6 +27,20 @@ public sealed class CustomersController : ControllerBase
         return Ok(customers);
     }
 
+    [HttpGet("by-identification")]
+    public async Task<ActionResult<CustomerDto>> GetByIdentification(
+        [FromQuery] string number,
+        CancellationToken cancellationToken)
+    {
+        var customer = await _customerService.GetByIdentificationAsync(number, cancellationToken);
+        if (customer is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(customer);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<CustomerDto>> GetById(Guid id, CancellationToken cancellationToken)
     {

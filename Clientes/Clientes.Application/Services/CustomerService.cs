@@ -35,6 +35,14 @@ public sealed class CustomerService : ICustomerService
         return customer is null ? null : Map(customer);
     }
 
+    public async Task<CustomerDto?> GetByIdentificationAsync(
+        string identificationNumber,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await _repository.GetByIdentificationAsync(identificationNumber, cancellationToken);
+        return customer is null ? null : Map(customer);
+    }
+
     public async Task<bool?> GetCreditApprovalAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var customer = await _repository.GetByIdAsync(id, cancellationToken);
@@ -54,7 +62,8 @@ public sealed class CustomerService : ICustomerService
             request.IdentificationNumber,
             request.IsCreditApproved,
             request.ApprovedCreditLimit,
-            request.ApprovedPaymentTermDays);
+            request.ApprovedPaymentTermDays,
+            request.PriceTier);
         await _repository.AddAsync(customer, cancellationToken);
 
         await PublishCreditApprovalIfNeeded(customer, cancellationToken);
@@ -85,6 +94,7 @@ public sealed class CustomerService : ICustomerService
             request.IsCreditApproved,
             request.ApprovedCreditLimit,
             request.ApprovedPaymentTermDays);
+        customer.SetPriceTier(request.PriceTier);
 
         await _repository.UpdateAsync(customer, cancellationToken);
         await PublishCreditApprovalIfNeeded(customer, cancellationToken);
@@ -115,6 +125,7 @@ public sealed class CustomerService : ICustomerService
             customer.Type,
             customer.IdentificationType,
             customer.IdentificationNumber,
+            customer.PriceTier is PriceTier.Mayor or PriceTier.Especial ? customer.PriceTier : PriceTier.Detal,
             customer.IsCreditApproved,
             customer.ApprovedCreditLimit,
             customer.ApprovedPaymentTermDays,

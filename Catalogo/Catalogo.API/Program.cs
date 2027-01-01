@@ -1,5 +1,6 @@
 using Catalogo.Application;
 using Catalogo.Infrastructure;
+using Catalogo.Infrastructure.Data.Seed;
 using Facturacion.Shared.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,7 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<Catalogo.Infrastructure.Data.CatalogoDbContext>();
     dbContext.Database.Migrate();
+    await SeedPlasticBagProducts.SeedAsync(dbContext);
 }
 
 app.Run();
