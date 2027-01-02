@@ -7,7 +7,31 @@ import { formatColombiaDateTime } from "@/lib/colombiaDate";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 
-type Tax = { codigo: string; nombre: string; porcentaje: number; valor: number };
+type Tax = {
+  codigo: string;
+  nombre: string;
+  porcentaje: number;
+  valor: number;
+  perUnitAmount?: number;
+  baseUnitMeasure?: number;
+  esTarifaNominal?: boolean;
+  rateLabel?: string;
+};
+
+function taxRateLabel(tax: Tax): string {
+  if (tax.rateLabel) {
+    return tax.rateLabel;
+  }
+  if (tax.codigo === "34" || tax.codigo === "10") {
+    const amount = tax.perUnitAmount && tax.perUnitAmount > 0 ? tax.perUnitAmount : tax.porcentaje;
+    return `$${amount} / 100 ml`;
+  }
+  if (tax.codigo === "22") {
+    const amount = tax.perUnitAmount && tax.perUnitAmount > 0 ? tax.perUnitAmount : tax.porcentaje;
+    return `$${amount} / bolsa`;
+  }
+  return `${tax.porcentaje} %`;
+}
 type Line = {
   descripcion: string;
   cantidad: number;
@@ -103,7 +127,7 @@ export default function TirillaPage() {
                 </p>
                 {line.impuestos.map((tax, taxIndex) => (
                   <p key={taxIndex}>
-                    {tax.nombre} {tax.codigo} {tax.porcentaje}%: {tax.valor.toFixed(2)}
+                    {tax.nombre} {tax.codigo} {taxRateLabel(tax)}: {tax.valor.toFixed(2)}
                   </p>
                 ))}
               </div>

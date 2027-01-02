@@ -8,4 +8,5 @@ public sealed record CreatePurchaseRequest(
     Guid SupplierId,
     string SupplierInvoiceNumber,
     decimal SalePercentage,
-    decimal? OriginalSalePercentage);
+    decimal? OriginalSalePercentage,
+    decimal UnitCost = 0m);

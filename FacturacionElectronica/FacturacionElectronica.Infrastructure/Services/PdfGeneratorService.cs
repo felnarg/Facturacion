@@ -77,7 +77,7 @@ public sealed class PdfGeneratorService : IPdfGeneratorService
                             foreach (var tax in documento.Impuestos.Where(t => t.ItemDocumentoId == item.Id))
                             {
                                 table.Cell().ColumnSpan(4).PaddingLeft(8).Text(
-                                    $"{tax.NombreTributo} ({tax.CodigoTributo}) {tax.Porcentaje:0.##}%: {tax.Valor.Valor:N2}");
+                                    $"{tax.NombreTributo} ({tax.CodigoTributo}) {Facturacion.Shared.Taxes.ThermalReceiptTaxFormatter.FormatRateLabel(tax.CodigoTributo, tax.Porcentaje, tax.PerUnitAmount, tax.BaseUnitMeasure)}: {tax.Valor.Valor:N2}");
                             }
                         }
                     });
@@ -144,7 +144,16 @@ public sealed class PdfGeneratorService : IPdfGeneratorService
                     Codigo = t.CodigoTributo,
                     Nombre = t.NombreTributo,
                     Porcentaje = t.Porcentaje,
-                    Valor = t.Valor.Valor
+                    Valor = t.Valor.Valor,
+                    PerUnitAmount = t.PerUnitAmount,
+                    BaseUnitMeasure = t.BaseUnitMeasure,
+                    UnitCode = t.UnitCode,
+                    EsTarifaNominal = t.EsTarifaNominal(),
+                    RateLabel = Facturacion.Shared.Taxes.ThermalReceiptTaxFormatter.FormatRateLabel(
+                        t.CodigoTributo,
+                        t.Porcentaje,
+                        t.PerUnitAmount,
+                        t.BaseUnitMeasure)
                 }).ToList()
             }).ToList()
         };

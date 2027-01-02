@@ -153,6 +153,18 @@ export function cancelSaleItemEdit(state: SaleItemsListState): SaleItemsListStat
   return { ...state, editing: false, draftQuantity: "" };
 }
 
+export function committedQuantityFromInput(
+  inputValue: string | null | undefined,
+  fallbackQuantity: string
+): string {
+  const live = (inputValue ?? "").trim();
+  if (live) {
+    return live;
+  }
+
+  return fallbackQuantity;
+}
+
 export function applyDraftQuantity(draft: string): DraftQuantityResult {
   const trimmed = draft.trim();
   if (!trimmed) {

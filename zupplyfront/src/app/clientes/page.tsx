@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, lookupElectronicDocumentBySale } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
@@ -164,12 +164,15 @@ export default function ClientesPage() {
 
   const openSaleTirilla = async (saleId: string) => {
     try {
-      const document = await apiRequest<{ id: string }>(
-        `/api/documentoselectronicos/by-sale/${saleId}`,
-        undefined,
-        user.token
-      );
-      window.open(`/documentos/${document.id}/tirilla`, "_blank", "noopener,noreferrer");
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const lookup = await lookupElectronicDocumentBySale<{ id: string }>(saleId, user.token);
+        if (lookup.status === "ready") {
+          window.open(`/documentos/${lookup.document.id}/tirilla`, "_blank", "noopener,noreferrer");
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 750));
+      }
+      setHistoryError("El documento electrónico todavía se está generando. Intenta de nuevo en unos segundos.");
     } catch (err) {
       setHistoryError(err instanceof Error ? err.message : "No se encontró la tirilla de esa venta");
     }

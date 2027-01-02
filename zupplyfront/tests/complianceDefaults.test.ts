@@ -77,3 +77,35 @@ test("inventario muestra el kardex inmutable", async () => {
   assert.equal(source.includes("/api/inventory/movements"), true);
   assert.equal(source.includes("formatColombiaDateTime"), true);
 });
+
+test("compras abre selector cuando el codigo interno esta duplicado y envia el costo", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "compras", "page.tsx"), "utf8");
+  assert.equal(source.includes("resolveExactCodeLookup"), true);
+  assert.equal(source.includes("codeMatchModalOpen"), true);
+  assert.equal(source.includes("/api/catalog/products/by-code?code="), true);
+  assert.equal(source.includes("unitCost: item.cost"), true);
+  assert.equal(source.includes("result.find("), false);
+});
+
+test("ventas confirma cantidades y consulta el documento sin tratar 202 como error", async () => {
+  const ventas = await readFile(path.join(process.cwd(), "src", "app", "ventas", "page.tsx"), "utf8");
+  const api = await readFile(path.join(process.cwd(), "src", "lib", "api.ts"), "utf8");
+  assert.equal(ventas.includes("committedQuantityFromInput"), true);
+  assert.equal(ventas.includes("lookupElectronicDocumentBySale"), true);
+  assert.equal(api.includes("response.status === 202"), true);
+});
+
+test("la tirilla muestra tarifa nominal de IBUA e INCB", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "documentos", "[id]", "tirilla", "page.tsx"), "utf8");
+  assert.equal(source.includes("taxRateLabel"), true);
+  assert.equal(source.includes("/ 100 ml"), true);
+  assert.equal(source.includes("/ bolsa"), true);
+});
+
+test("la barra superior incluye campana de notificaciones para administradores", async () => {
+  const shell = await readFile(path.join(process.cwd(), "src", "components", "AppShell.tsx"), "utf8");
+  const bell = await readFile(path.join(process.cwd(), "src", "components", "NotificationBell.tsx"), "utf8");
+  assert.equal(shell.includes("NotificationBell"), true);
+  assert.equal(bell.includes("/api/notificaciones/internas"), true);
+  assert.equal(bell.includes("unreadCount"), true);
+});

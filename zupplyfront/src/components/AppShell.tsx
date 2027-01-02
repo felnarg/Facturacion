@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { KeyboardHelpModal } from "@/components/KeyboardHelpModal";
 import { Nav, type NavHandle } from "@/components/Nav";
+import { NotificationBell } from "@/components/NotificationBell";
 import { useAuth } from "@/components/AuthProvider";
 import {
   createAltTapState,
@@ -196,6 +197,8 @@ export function AppShell({ children }: AppShellProps) {
         <span className="user-badge" title={userLabel}>
           {userLabel}
         </span>
+
+        <NotificationBell />
 
         <button
           type="button"

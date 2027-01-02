@@ -1,7 +1,7 @@
 using Facturacion.Shared.Security;
 using Microsoft.EntityFrameworkCore;
 using Notificaciones.API.Workers;
-using Notificaciones.Application.EventHandlers;
+using Notificaciones.Application;
 using Notificaciones.Domain.Interfaces;
 using Notificaciones.Infrastructure.Data;
 using Notificaciones.Infrastructure.Email;
@@ -27,8 +27,9 @@ builder.Services.AddDbContext<NotificacionesDbContext>(options =>
         sql => sql.MigrationsAssembly(typeof(Program).Assembly.FullName)));
 
 builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
+builder.Services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
-builder.Services.AddScoped<FacturaTransmitidaDianHandler>();
+builder.Services.AddApplication();
 builder.Services.AddHostedService<EventConsumerWorker>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

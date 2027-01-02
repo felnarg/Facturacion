@@ -10,6 +10,7 @@ const TITLES: Record<string, string> = {
   "/kardex": "Kardex",
   "/documentos": "Documentos electrónicos",
   "/tickets": "Tickets de soporte",
+  "/notificaciones": "Notificaciones internas",
   "/usuarios": "Usuarios",
   "/manual": "Manual",
 };

@@ -45,3 +45,41 @@ export async function apiRequest<T>(
 
   return (await response.json()) as T;
 }
+
+export type ElectronicDocumentLookup<T> =
+  | { status: "ready"; document: T }
+  | { status: "generating" };
+
+export async function lookupElectronicDocumentBySale<T extends { id?: string }>(
+  saleId: string,
+  token?: string
+): Promise<ElectronicDocumentLookup<T>> {
+  const headers = new Headers();
+  headers.set("Content-Type", "application/json");
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(
+    `${getBaseUrl()}/api/documentoselectronicos/by-sale/${saleId}`,
+    { headers }
+  );
+
+  if (response.status === 202) {
+    return { status: "generating" };
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `API error (${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  const document = (await response.json()) as T & { status?: string };
+  if (!document.id || document.status === "Generating") {
+    return { status: "generating" };
+  }
+
+  return { status: "ready", document };
+}

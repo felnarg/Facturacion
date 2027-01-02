@@ -3,6 +3,7 @@ using Compras.Application.DTOs;
 using Compras.Domain.Entities;
 using Compras.Domain.Repositories;
 using Facturacion.Shared.Events;
+using FluentValidation;
 
 namespace Compras.Application.Services;
 
@@ -11,15 +12,18 @@ public sealed class PurchaseService : IPurchaseService
     private readonly IPurchaseRepository _repository;
     private readonly ISupplierRepository _supplierRepository;
     private readonly IEventBus _eventBus;
+    private readonly IValidator<CreatePurchaseRequest> _createValidator;
 
     public PurchaseService(
         IPurchaseRepository repository,
         ISupplierRepository supplierRepository,
-        IEventBus eventBus)
+        IEventBus eventBus,
+        IValidator<CreatePurchaseRequest> createValidator)
     {
         _repository = repository;
         _supplierRepository = supplierRepository;
         _eventBus = eventBus;
+        _createValidator = createValidator;
     }
 
     public async Task<IReadOnlyList<PurchaseDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -44,6 +48,12 @@ public sealed class PurchaseService : IPurchaseService
 
     public async Task<PurchaseDto> CreateAsync(CreatePurchaseRequest request, CancellationToken cancellationToken = default)
     {
+        var validation = await _createValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            throw new ValidationException(validation.Errors);
+        }
+
         var supplier = await _supplierRepository.GetByIdAsync(request.SupplierId, cancellationToken);
         if (supplier is null)
         {
@@ -57,7 +67,8 @@ public sealed class PurchaseService : IPurchaseService
             request.Quantity,
             supplier.Id,
             supplier.Name,
-            request.SupplierInvoiceNumber);
+            request.SupplierInvoiceNumber,
+            request.UnitCost);
         await _repository.AddAsync(purchase, cancellationToken);
 
         if (request.OriginalSalePercentage.HasValue &&
@@ -85,7 +96,10 @@ public sealed class PurchaseService : IPurchaseService
         purchase.MarkReceived();
         await _repository.UpdateAsync(purchase, cancellationToken);
 
-        var stockReceived = new StockReceived(purchase.Id, purchase.ProductId, purchase.Quantity);
+        var stockReceived = new StockReceived(purchase.Id, purchase.ProductId, purchase.Quantity)
+        {
+            UnitCost = purchase.UnitCost
+        };
         await _eventBus.PublishAsync(stockReceived, "stock.received", cancellationToken);
 
         return Map(purchase);
@@ -100,6 +114,7 @@ public sealed class PurchaseService : IPurchaseService
             purchase.ProductName,
             purchase.SupplierId,
             purchase.Quantity,
+            purchase.UnitCost,
             purchase.SupplierName,
             purchase.SupplierInvoiceNumber,
             purchase.Status,

@@ -2,16 +2,19 @@ using Inventario.Application.Abstractions;
 using Inventario.Application.DTOs;
 using Inventario.Domain.Entities;
 using Inventario.Domain.Repositories;
+using Facturacion.Shared.Events;
 
 namespace Inventario.Application.Services;
 
 public sealed class StockService : IStockService
 {
     private readonly IStockRepository _repository;
+    private readonly IEventBus _eventBus;
 
-    public StockService(IStockRepository repository)
+    public StockService(IStockRepository repository, IEventBus eventBus)
     {
         _repository = repository;
+        _eventBus = eventBus;
     }
 
     public async Task<StockDto?> GetByProductIdAsync(Guid productId, CancellationToken cancellationToken = default)
@@ -50,7 +53,12 @@ public sealed class StockService : IStockService
         return Map(stock);
     }
 
-    public async Task<StockDto?> IncreaseAsync(Guid productId, int quantity, Guid? referenceId, CancellationToken cancellationToken = default)
+    public async Task<StockDto?> IncreaseAsync(
+        Guid productId,
+        int quantity,
+        Guid? referenceId,
+        decimal unitCost = 0m,
+        CancellationToken cancellationToken = default)
     {
         var stock = await _repository.GetByProductIdAsync(productId, cancellationToken);
         if (stock is null)
@@ -66,7 +74,7 @@ public sealed class StockService : IStockService
             isPurchase ? "Purchase" : "Adjustment",
             referenceId,
             quantity,
-            0m,
+            isPurchase ? unitCost : 0m,
             stock.Quantity,
             isPurchase ? "Entrada por compra recibida" : "Ajuste de aumento");
 
@@ -74,14 +82,26 @@ public sealed class StockService : IStockService
         return Map(stock);
     }
 
-    public async Task<StockDto?> DecreaseAsync(Guid productId, int quantity, Guid? referenceId, CancellationToken cancellationToken = default)
+    public async Task<StockDto?> DecreaseAsync(
+        Guid productId,
+        int quantity,
+        Guid? referenceId,
+        string? productName = null,
+        string? productCode = null,
+        CancellationToken cancellationToken = default)
     {
         var stock = await _repository.GetByProductIdAsync(productId, cancellationToken);
         if (stock is null)
         {
-            return null;
+            await CreateForProductAsync(productId, cancellationToken);
+            stock = await _repository.GetByProductIdAsync(productId, cancellationToken);
+            if (stock is null)
+            {
+                return null;
+            }
         }
 
+        var previousQuantity = stock.Quantity;
         stock.Decrease(quantity);
         var isSale = referenceId is { } saleId && saleId != Guid.Empty;
         var movement = new StockMovement(
@@ -95,6 +115,20 @@ public sealed class StockService : IStockService
             isSale ? "Salida por venta" : "Ajuste de disminución");
 
         await _repository.UpdateStockWithMovementAsync(stock, movement, cancellationToken);
+
+        if (isSale && stock.Quantity < 0 && referenceId is { } completedSaleId)
+        {
+            var warning = new NegativeStockDetected(
+                completedSaleId,
+                productId,
+                productName?.Trim() ?? string.Empty,
+                productCode?.Trim() ?? string.Empty,
+                previousQuantity,
+                quantity,
+                stock.Quantity);
+            await _eventBus.PublishAsync(warning, "inventory.negative-stock", cancellationToken);
+        }
+
         return Map(stock);
     }
 

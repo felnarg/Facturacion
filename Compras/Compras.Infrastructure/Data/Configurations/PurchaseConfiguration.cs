@@ -46,6 +46,10 @@ public sealed class PurchaseConfiguration : IEntityTypeConfiguration<Purchase>
         builder.Property(purchase => purchase.Quantity)
             .IsRequired();
 
+        builder.Property(purchase => purchase.UnitCost)
+            .HasColumnType("decimal(18,2)")
+            .IsRequired();
+
         builder.Property(purchase => purchase.Status)
             .HasMaxLength(50)
             .IsRequired();

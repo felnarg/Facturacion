@@ -9,6 +9,8 @@ public class NotificacionesDbContext : DbContext
     private readonly ITenantContext _tenantContext;
 
     public DbSet<Notificacion> Notificaciones { get; set; } = null!;
+    public DbSet<InternalNotification> InternalNotifications { get; set; } = null!;
+    public DbSet<InternalNotificationRead> InternalNotificationReads { get; set; } = null!;
 
     public NotificacionesDbContext(DbContextOptions<NotificacionesDbContext> options)
         : this(options, DefaultTenantContext.Instance)
@@ -48,6 +50,38 @@ public class NotificacionesDbContext : DbContext
             entity.HasIndex(e => e.Destinatario);
             entity.HasIndex(e => e.Estado);
             entity.HasIndex(e => e.TenantId);
+        });
+
+        modelBuilder.Entity<InternalNotification>(entity =>
+        {
+            entity.ToTable("InternalNotifications");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+            entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
+            entity.Property(e => e.Type).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Severity).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.TargetRole).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Message).HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.ProductName).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.ProductCode).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.CreatedAtUtc).IsRequired();
+            entity.Property(e => e.OccurredAtColombia).IsRequired();
+            entity.HasIndex(e => e.TenantId);
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc });
+            entity.HasIndex(e => e.SaleId);
+        });
+
+        modelBuilder.Entity<InternalNotificationRead>(entity =>
+        {
+            entity.ToTable("InternalNotificationReads");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.TenantId).HasMaxLength(20).IsRequired();
+            entity.HasQueryFilter(e => e.TenantId == CurrentTenantId);
+            entity.Property(e => e.NotificationId).IsRequired();
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.ReadAtUtc).IsRequired();
+            entity.HasIndex(e => new { e.TenantId, e.UserId, e.NotificationId }).IsUnique();
         });
 
         base.OnModelCreating(modelBuilder);

@@ -53,11 +53,7 @@ public class Stock : ISucursalEntity
             throw new ArgumentOutOfRangeException(nameof(amount), "La cantidad debe ser mayor a cero.");
         }
 
-        if (Quantity - amount < 0)
-        {
-            throw new InvalidOperationException("No hay stock suficiente para la operación.");
-        }
-
+        // Las ventas pueden dejar el saldo negativo (código equivocado / descuadre).
         Quantity -= amount;
         UpdatedAt = DateTime.UtcNow;
     }
