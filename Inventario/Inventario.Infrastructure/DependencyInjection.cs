@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IStockRepository, StockRepository>();
 
         services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMQ"));
+        services.AddSingleton<IEventBus, RabbitMqEventBus>();
         services.AddHostedService<InventoryEventsConsumer>();
 
         return services;

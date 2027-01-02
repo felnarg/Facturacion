@@ -254,7 +254,16 @@ public class DocumentoElectronicoController : ControllerBase
             return Unauthorized("El token no contiene tenant_id.");
 
         var documento = await _documentoRepository.GetBySaleIdAsync(saleId);
-        if (documento is null) return NotFound();
+        if (documento is null)
+        {
+            return Accepted(new
+            {
+                status = "Generating",
+                saleId,
+                message = "El documento electrónico se está generando."
+            });
+        }
+
         return Ok(MapToDto(documento));
     }
 

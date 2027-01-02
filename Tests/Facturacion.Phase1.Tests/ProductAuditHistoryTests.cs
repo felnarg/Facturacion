@@ -43,6 +43,7 @@ public sealed class ProductAuditHistoryTests
         await service.UpdateAsync(created.Id, new UpdateProductRequest
         {
             Name = "Arroz premium",
+            Description = "Grano largo",
             Price = 2500,
             SupplierProductCode = 11,
             InternalProductCode = 22,
@@ -58,16 +59,77 @@ public sealed class ProductAuditHistoryTests
         otherTenant.Set("8007654321", "001");
         await using var otherContext = new CatalogoDbContext(options, otherTenant);
         var leaked = await otherContext.ProductAuditLogs.ToListAsync();
+        var updated = history![0];
 
         Assert.Multiple(() =>
         {
             Assert.That(history, Is.Not.Null);
             Assert.That(history, Has.Count.EqualTo(2));
-            Assert.That(history![0].Action, Is.EqualTo("Updated"));
-            Assert.That(history[0].Changes.Any(change => change.Field == "Name" && change.NewValue == "Arroz premium"), Is.True);
+            Assert.That(updated.Action, Is.EqualTo("Updated"));
+            Assert.That(updated.Changes.Any(change => change.Field == "Name" && change.NewValue == "Arroz premium"), Is.True);
+            Assert.That(updated.Changes.Any(change => change.Field == "Description" && change.NewValue == "Grano largo"), Is.True);
+            Assert.That(updated.Changes.Any(change => change.Field == "CostPrice"), Is.True);
+            Assert.That(updated.Changes.Any(change => change.Field == "RetailPrice"), Is.True);
+            Assert.That(updated.Changes.Any(change => change.OldValue == change.NewValue), Is.False);
+            Assert.That(updated.Changes.Any(change => change.Field == "Iva" || change.Field == "VatRate" && change.OldValue == change.NewValue), Is.False);
             Assert.That(history[1].Action, Is.EqualTo("Created"));
-            Assert.That(history[0].ChangedBy, Is.EqualTo("sistema"));
+            Assert.That(updated.ChangedBy, Is.EqualTo("sistema"));
             Assert.That(leaked, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task DescriptionOnlyUpdate_RecordsDescriptionAndSkipsUnchangedFields()
+    {
+        var tenantContext = new TenantContext();
+        tenantContext.Set(TenantDefaults.DefaultTenantId, "001");
+        var options = new DbContextOptionsBuilder<CatalogoDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var context = new CatalogoDbContext(options, tenantContext);
+        context.Categories.Add(CreateSeedCategory());
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+        var created = await service.CreateAsync(new CreateProductRequest
+        {
+            Name = "Cafe",
+            Description = "Molido",
+            Price = 3000,
+            SupplierProductCode = 31,
+            InternalProductCode = 32,
+            SalePercentage = 20,
+            WholesaleSalePercentage = 15,
+            SpecialSalePercentage = 10,
+            Iva = 19,
+            CategoryId = CategoryConfiguration.DefaultCategoryId
+        });
+
+        await service.UpdateAsync(created.Id, new UpdateProductRequest
+        {
+            Name = "Cafe",
+            Description = "Molido premium",
+            Price = 3000,
+            SupplierProductCode = 31,
+            InternalProductCode = 32,
+            SalePercentage = 20,
+            WholesaleSalePercentage = 15,
+            SpecialSalePercentage = 10,
+            Iva = 19,
+            CategoryId = CategoryConfiguration.DefaultCategoryId
+        });
+
+        var history = await service.GetHistoryAsync(created.Id);
+        var updated = history![0];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(history, Has.Count.EqualTo(2));
+            Assert.That(updated.Action, Is.EqualTo("Updated"));
+            Assert.That(updated.Changes, Has.Count.EqualTo(1));
+            Assert.That(updated.Changes[0].Field, Is.EqualTo("Description"));
+            Assert.That(updated.Changes[0].OldValue, Is.EqualTo("Molido"));
+            Assert.That(updated.Changes[0].NewValue, Is.EqualTo("Molido premium"));
         });
     }
 

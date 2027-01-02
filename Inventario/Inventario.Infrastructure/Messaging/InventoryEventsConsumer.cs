@@ -105,7 +105,12 @@ public sealed class InventoryEventsConsumer : BackgroundService
                 if (message is not null)
                 {
                     message.ApplyTo(tenantContext);
-                    await stockService.IncreaseAsync(message.ProductId, message.Quantity, message.PurchaseId, cancellationToken);
+                    await stockService.IncreaseAsync(
+                        message.ProductId,
+                        message.Quantity,
+                        message.PurchaseId,
+                        message.UnitCost,
+                        cancellationToken);
                 }
 
                 break;
@@ -118,7 +123,13 @@ public sealed class InventoryEventsConsumer : BackgroundService
                     message.ApplyTo(tenantContext);
                     foreach (var item in message.Items ?? [])
                     {
-                        await stockService.DecreaseAsync(item.ProductId, item.Quantity, message.SaleId, cancellationToken);
+                        await stockService.DecreaseAsync(
+                            item.ProductId,
+                            item.Quantity,
+                            message.SaleId,
+                            item.ProductName,
+                            item.ProductCode,
+                            cancellationToken);
                     }
                 }
 

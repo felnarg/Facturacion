@@ -8,7 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Notificaciones.Application\Notificaciones.Application.csproj" />
     <ProjectReference Include="..\Notificaciones.Domain\Notificaciones.Domain.csproj" />
-    <ProjectReference Include="..\..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
+    <ProjectReference Include="..\..\Shared\Facturacion.Shared\Facturacion.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

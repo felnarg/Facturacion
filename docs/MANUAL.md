@@ -63,6 +63,7 @@ La barra fija muestra:
 - Marca Zupply.
 - Título de la sección actual.
 - Insignia de usuario y empresa.
+- Campana de notificaciones internas, visible para Super Administrador y Administrador de Tienda, con el número de avisos sin leer.
 - Botón **?** de ayuda de atajos.
 - **Salir** o **Entrar**.
 
@@ -115,6 +116,7 @@ La opción resaltada tiene un borde de alto contraste.
 - `/documentos` Documentos electrónicos
 - `/documentos/[id]/tirilla` Tirilla térmica
 - `/tickets` Bandeja de soporte
+- `/notificaciones` Notificaciones internas de administración
 - `/usuarios` Usuarios, roles y permisos
 - `/manual` Este manual
 
@@ -183,9 +185,10 @@ Registra **NIT o CC** (obligatorio), nombre, contacto, teléfono, correo y direc
 
 1. Elige o busca el proveedor.
 2. Indica el número de factura del proveedor.
-3. Agrega productos, cantidades y costos.
-4. Guarda la compra. Queda en estado **pendiente**.
-5. Cuando llega la mercancía, confirma la recepción.
+3. Agrega productos, cantidades y costos. El costo unitario queda guardado en la compra.
+4. En **Código interno**, Enter carga el producto. Si exactamente un producto tiene ese código, se selecciona de inmediato. Si dos o más productos comparten el mismo código interno, se abre un selector: flechas para moverte, Enter para elegir y Esc para cerrar.
+5. Guarda la compra. Queda en estado **pendiente**.
+6. Cuando llega la mercancía, confirma la recepción. El Kardex registra la entrada con el costo unitario de esa compra.
 
 ### 4.3 Pendiente frente a recibido
 
@@ -206,6 +209,8 @@ Consulta existencias por producto. El stock debe coincidir con:
 
 Si un producto queda en cero o en un nivel bajo, reponer con una compra o un ajuste justificado. Un desfase entre compras, ventas e inventario es un incidente operativo: repórtalo con la burbuja de tickets.
 
+Las ventas **sí se permiten** cuando el stock es cero o insuficiente. En supermercado es habitual escanear un código equivocado y descuadrar existencias. Inventario descuenta la cantidad vendida aunque el saldo quede negativo, deja el movimiento `SaleOut` en el Kardex y, si el saldo final es menor que cero, genera una notificación interna de advertencia para el administrador de esa empresa.
+
 Los ajustes piden producto y **Stock físico**. Junto al campo se muestra el **Stock en sistema**. Al ingresar el conteo (`0` o más), Zupply calcula al instante si hay aumento, disminución o si no hay cambio:
 
 - Si el stock físico es mayor, aparece `+Δ (Aumento)`.
@@ -216,7 +221,7 @@ Al confirmar, el sistema aplica el delta exacto para que la existencia coincida 
 
 ### 5.1 Movimientos de inventario (Kardex)
 
-La misma pantalla muestra **Movimientos de inventario (Kardex)**. Cada compra recibida, venta o ajuste deja una fila inmutable en `StockMovements` con tipo (`PurchaseIn`, `SaleOut`, `Adjustment`), delta, saldo posterior y fecha en hora de Colombia. Esos movimientos no se editan ni se borran. Puedes filtrar por producto y rango de fechas. El endpoint de consulta es `GET /api/inventory/movements`.
+La misma pantalla muestra **Movimientos de inventario (Kardex)**. Cada compra recibida, venta o ajuste deja una fila inmutable en `StockMovements` con tipo (`PurchaseIn`, `SaleOut`, `Adjustment`), delta, costo unitario, saldo posterior y fecha en hora de Colombia. El saldo posterior puede ser negativo después de una venta. Esos movimientos no se editan ni se borran. Puedes filtrar por producto y rango de fechas. El endpoint de consulta es `GET /api/inventory/movements`. Siempre se cumple `stock_inicial + comprado - vendido = stock_final`, incluso con saldos negativos.
 
 ## 6. Clientes y kardex / cuentas de crédito
 
@@ -376,6 +381,7 @@ Solo un administrador ve la bandeja. Puede filtrar por estado (abierto, en revis
 - No fíes sin cupo ni identificación.
 - Recibe compras el mismo día en que entra la mercancía.
 - No ajustes inventario para “cuadrar” una venta mal registrada: corrige con el flujo correspondiente y deja rastro.
+- Si una venta deja stock negativo, revisa la campana de notificaciones: suele indicar un código equivocado o un descuadre de inventario.
 
 ### 11.3 Cierre
 
@@ -392,7 +398,22 @@ Conserva XML, representación gráfica, notas crédito/débito y soportes de com
 
 Las tarifas, anexos técnicos y resoluciones DIAN pueden cambiar. El repositorio incluye una revisión programada que consulta las fuentes oficiales y avisa si el texto de referencia cambió. Cuando eso ocurra, actualiza este manual y el comportamiento fiscal antes de seguir facturando.
 
-## 12. Manual dentro de la aplicación
+## 12. Notificaciones internas
+
+El microservicio de notificaciones guarda avisos internos por empresa. Cuando una venta deja el stock de un producto en negativo, Inventario publica el evento y Notificaciones crea una advertencia para los administradores de ese tenant (`superadmin` y `store_manager`).
+
+La campana de la barra superior muestra el número de avisos sin leer. Al abrirla puedes leer el producto, los códigos, la venta, el stock previo, la cantidad vendida, el saldo negativo y la hora de Colombia. Puedes marcar una notificación o todas como leídas. La bandeja completa está en `/notificaciones`.
+
+Un cajero u otro rol no administrador no ve estas advertencias. Una empresa no ve las notificaciones de otra.
+
+Los endpoints, protegidos con JWT, son:
+
+- `GET /api/notificaciones/internas`
+- `GET /api/notificaciones/internas/unread-count`
+- `PUT /api/notificaciones/internas/{id}/read`
+- `PUT /api/notificaciones/internas/read-all`
+
+## 13. Manual dentro de la aplicación
 
 La opción **Manual** del menú abre `/manual`. Ahí puedes:
 

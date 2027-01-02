@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   applyDefaultQuantityKeystrokes,
   applyDraftQuantity,
+  committedQuantityFromInput,
   beginSaleItemEdit,
   cancelSaleItemEdit,
   moveSaleItemsSelection,
@@ -72,6 +73,8 @@ test("Alt+V recorre la lista, entra a edición y cancela o aplica cantidad", () 
   assert.deepEqual(applyDraftQuantity("0"), { action: "remove" });
   assert.deepEqual(applyDraftQuantity("6"), { action: "update", quantity: 6 });
   assert.deepEqual(applyDraftQuantity(""), { action: "invalid" });
+  assert.equal(committedQuantityFromInput("2", "1"), "2");
+  assert.equal(committedQuantityFromInput("", "1"), "1");
   assert.equal(rescaleSaleItemTotal({ quantity: 2, total: 100 }, 4), 200);
   assert.equal(saleTypeLabel("mayor"), "Mayor");
   assert.equal(saleTypeLabel("detal"), "Detal");

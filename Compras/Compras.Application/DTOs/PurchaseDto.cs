@@ -7,6 +7,7 @@ public sealed record PurchaseDto(
     string ProductName,
     Guid SupplierId,
     int Quantity,
+    decimal UnitCost,
     string SupplierName,
     string SupplierInvoiceNumber,
     string Status,

@@ -11,6 +11,7 @@ public class Purchase : ISucursalEntity
     public int InternalProductCode { get; private set; }
     public string ProductName { get; private set; } = string.Empty;
     public int Quantity { get; private set; }
+    public decimal UnitCost { get; private set; }
     public Guid SupplierId { get; private set; }
     public string SupplierName { get; private set; } = string.Empty;
     public string SupplierInvoiceNumber { get; private set; } = string.Empty;
@@ -29,7 +30,8 @@ public class Purchase : ISucursalEntity
         int quantity,
         Guid supplierId,
         string supplierName,
-        string supplierInvoiceNumber)
+        string supplierInvoiceNumber,
+        decimal unitCost = 0m)
     {
         if (quantity <= 0)
         {
@@ -56,11 +58,17 @@ public class Purchase : ISucursalEntity
             throw new ArgumentException("El número de factura es obligatorio.", nameof(supplierInvoiceNumber));
         }
 
+        if (unitCost < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(unitCost), "El costo unitario no puede ser negativo.");
+        }
+
         Id = Guid.NewGuid();
         ProductId = productId;
         InternalProductCode = internalProductCode;
         ProductName = productName.Trim();
         Quantity = quantity;
+        UnitCost = unitCost;
         SupplierId = supplierId;
         SupplierName = supplierName.Trim();
         SupplierInvoiceNumber = supplierInvoiceNumber.Trim();

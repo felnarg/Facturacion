@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, lookupElectronicDocumentBySale } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
@@ -45,6 +45,7 @@ import {
   beginSaleItemEdit,
   cancelSaleItemEdit,
   clampSaleItemsSelection,
+  committedQuantityFromInput,
   createSaleItemsListState,
   moveSaleItemsSelection,
   newestFirstItems,
@@ -215,6 +216,7 @@ export default function VentasPage() {
   const saleType: SaleType = saleTypeFromCustomerTier(selectedCustomer?.priceTier);
 
   const quantityInputRef = useRef<HTMLInputElement>(null);
+  const quantityLiveRef = useRef(quantity);
   const saleConfirmationRef = useRef<HTMLDivElement>(null);
   const productInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -236,6 +238,7 @@ export default function VentasPage() {
   const closeSaleItemsModalRef = useRef<() => void>(() => {});
   saleItemsListRef.current = saleItemsList;
   itemsRef.current = items;
+  quantityLiveRef.current = quantity;
 
   useModalKeyboard({
     isOpen: isProductModalOpen,
@@ -550,20 +553,33 @@ export default function VentasPage() {
     setProducts(await attachStock(data));
   };
 
-  const addItem = () => {
-    if (!selectedProduct || !quantity || Number(quantity) <= 0) {
+  const addItem = (quantityOverride?: string) => {
+    const committedQuantity = committedQuantityFromInput(
+      quantityOverride ?? quantityLiveRef.current ?? quantityInputRef.current?.value,
+      quantity
+    );
+    if (!selectedProduct || !committedQuantity || Number(committedQuantity) <= 0) {
       return;
     }
+
+    const calculation = calculateLine(
+      selectedProduct,
+      Number(committedQuantity),
+      saleType,
+      0,
+      ibuaLowRate,
+      ibuaHighRate
+    );
 
     setItems((prev) => [
       ...prev,
       {
         productId: selectedProduct.id,
         productName: selectedProduct.name,
-        quantity: Number(quantity),
-        unitValue: unitValue,
+        quantity: Number(committedQuantity),
+        unitValue: calculation.unitPrice,
         discount: 0,
-        total: total,
+        total: calculation.total,
       },
     ]);
 
@@ -580,6 +596,7 @@ export default function VentasPage() {
     const overwritten = replaceDefaultQuantityOnDigit(isDefaultQuantity, e.key);
     if (overwritten !== null) {
       e.preventDefault();
+      quantityLiveRef.current = overwritten;
       setQuantity(overwritten);
       setIsDefaultQuantity(false);
       requestAnimationFrame(() => {
@@ -595,7 +612,7 @@ export default function VentasPage() {
 
     if ((e.key === "Enter" || e.key === "Tab") && !e.altKey) {
       e.preventDefault();
-      addItem();
+      addItem(quantityLiveRef.current || e.currentTarget.value);
     }
   };
 
@@ -672,18 +689,44 @@ export default function VentasPage() {
     return payload;
   }, [items, smallBag, largeBag, smallQty, largeQty]);
 
+  const currentGrandTotal = () => {
+    const liveItems = itemsRef.current;
+    const liveItemsTotal = liveItems.reduce((sum, item) => sum + item.total, 0);
+    return liveItemsTotal + bagsTotal;
+  };
+
   const handleCreateSale = () => {
-    if (items.length === 0) return;
+    if (itemsRef.current.length === 0) return;
+    const liveTotal = currentGrandTotal();
     setError("");
     setLastPaymentOverridden(false);
-    setPaymentLines([{ id: "pay-1", method: "efectivo", amount: grandTotal.toFixed(2) }]);
+    setPaymentLines([{ id: "pay-1", method: "efectivo", amount: liveTotal.toFixed(2) }]);
     setIsCheckoutModalOpen(true);
   };
   handleCreateSaleRef.current = handleCreateSale;
 
   const confirmSale = async () => {
-    if (!canConfirmPayments(grandTotal, paymentLines, identificationNumber)) {
-      if (paymentLines.some((line) => line.method === "credito")) {
+    const liveItems = itemsRef.current;
+    const liveGrandTotal = liveItems.reduce((sum, item) => sum + item.total, 0) + bagsTotal;
+    const livePayload = liveItems.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      discount: item.discount,
+      isPackagingBag: false,
+    }));
+    if (smallBag && smallQty > 0) {
+      livePayload.push({ productId: smallBag.id, quantity: smallQty, discount: 0, isPackagingBag: true });
+    }
+    if (largeBag && largeQty > 0) {
+      livePayload.push({ productId: largeBag.id, quantity: largeQty, discount: 0, isPackagingBag: true });
+    }
+    const livePayments =
+      paymentLines.length === 1
+        ? [{ ...paymentLines[0], amount: liveGrandTotal.toFixed(2) }]
+        : fillLastPaymentRemainder(paymentLines, liveGrandTotal, lastPaymentOverridden);
+
+    if (!canConfirmPayments(liveGrandTotal, livePayments, identificationNumber)) {
+      if (livePayments.some((line) => line.method === "credito")) {
         setError("Debes ingresar la identificación (CC/NIT) para venta a crédito.");
       }
       return;
@@ -695,12 +738,12 @@ export default function VentasPage() {
         {
           method: "POST",
           body: JSON.stringify({
-            items: saleItemsPayload,
-            paymentMethod: paymentLines[0]?.method === "datafono" ? "tarjeta_debito" : paymentLines[0]?.method ?? "efectivo",
-            paymentMeans: paymentLines[0]?.method === "datafono" ? "tarjeta_debito" : paymentLines[0]?.method ?? "efectivo",
-            paymentForm: paymentLines.some((line) => line.method === "credito") ? "2" : "1",
-            payments: toSalePayments(paymentLines),
-            totalAmount: grandTotal,
+            items: livePayload,
+            paymentMethod: livePayments[0]?.method === "datafono" ? "tarjeta_debito" : livePayments[0]?.method ?? "efectivo",
+            paymentMeans: livePayments[0]?.method === "datafono" ? "tarjeta_debito" : livePayments[0]?.method ?? "efectivo",
+            paymentForm: livePayments.some((line) => line.method === "credito") ? "2" : "1",
+            payments: toSalePayments(livePayments),
+            totalAmount: liveGrandTotal,
             requestedDocumentType: REQUESTED_DOCUMENT_TYPE,
             saleType,
             plasticBagCount: bagCount,
@@ -713,15 +756,15 @@ export default function VentasPage() {
         },
         user.token
       );
-      const paidAmount = coveredAmount(paymentLines);
-      const changeDue = changeAmount(grandTotal, paymentLines);
+      const paidAmount = coveredAmount(livePayments);
+      const changeDue = changeAmount(liveGrandTotal, livePayments);
       setLastSaleId(sale.id);
       setElectronicDocument(null);
       const document = await pollElectronicDocument(sale.id);
       setSaleConfirmation(
         buildSaleConfirmationSummary({
           saleId: sale.id,
-          grandTotal,
+          grandTotal: liveGrandTotal,
           paidAmount,
           changeAmount: changeDue,
           documentId: document?.id ?? null,
@@ -747,18 +790,17 @@ export default function VentasPage() {
   };
 
   const pollElectronicDocument = async (saleId: string) => {
-    for (let attempt = 0; attempt < 8; attempt += 1) {
+    for (let attempt = 0; attempt < 16; attempt += 1) {
       try {
-        const document = await apiRequest<ElectronicDocument>(
-          `/api/documentoselectronicos/by-sale/${saleId}`,
-          undefined,
-          user.token
-        );
-        setElectronicDocument(document);
-        return document;
+        const lookup = await lookupElectronicDocumentBySale<ElectronicDocument>(saleId, user.token);
+        if (lookup.status === "ready") {
+          setElectronicDocument(lookup.document);
+          return lookup.document;
+        }
       } catch {
-        await new Promise((resolve) => setTimeout(resolve, 750));
+        // Un fallo transitorio no debe cortar la espera del documento.
       }
+      await new Promise((resolve) => setTimeout(resolve, 750));
     }
     return null;
   };
@@ -843,6 +885,11 @@ export default function VentasPage() {
     }
 
     updateCartItemQuantity(selected.originalIndex, result.quantity);
+    itemsRef.current = currentItems.map((item, index) =>
+      index === selected.originalIndex
+        ? { ...item, quantity: result.quantity, total: rescaleSaleItemTotal(item, result.quantity) }
+        : item
+    );
     setSaleItemsList(cancelSaleItemEdit(listState));
   };
 
@@ -1133,6 +1180,7 @@ export default function VentasPage() {
                       value={quantity}
                       onChange={(e) => {
                         setIsDefaultQuantity(false);
+                        quantityLiveRef.current = e.target.value;
                         setQuantity(e.target.value);
                       }}
                       onFocus={(e) => e.currentTarget.select()}
@@ -1745,6 +1793,11 @@ export default function VentasPage() {
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
                                 e.preventDefault();
+                                const liveDraft = e.currentTarget.value;
+                                saleItemsListRef.current = {
+                                  ...saleItemsListRef.current,
+                                  draftQuantity: liveDraft,
+                                };
                                 commitSaleItemEdit();
                                 setTimeout(() => saleItemsModalRef.current?.focus(), 0);
                               } else if (e.key === "Delete") {

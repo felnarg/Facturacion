@@ -7,6 +7,11 @@ import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { ResizableInputGroup } from "@/components/ResizableInputGroup";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import {
+  exactProductCodeMatches,
+  resolveExactCodeLookup,
+  uniqueProductsById,
+} from "@/lib/productCodes";
 
 type Purchase = {
   id: string;
@@ -15,6 +20,7 @@ type Purchase = {
   productName: string;
   supplierId: string;
   quantity: number;
+  unitCost?: number;
   supplierName: string;
   supplierInvoiceNumber: string;
   status: string;
@@ -39,6 +45,7 @@ type Product = {
   stock?: number;
   supplierProductCode: number;
   internalProductCode: number;
+  barcode?: string;
   salePercentage: number;
   consumptionTaxPercentage: number;
   wholesaleSalePercentage: number;
@@ -90,12 +97,16 @@ export default function ComprasPage() {
   const [updating, setUpdating] = useState<string | null>(null);
   const [selectedSupplierIndex, setSelectedSupplierIndex] = useState(-1);
   const [selectedProductIndex, setSelectedProductIndex] = useState(-1);
+  const [codeMatches, setCodeMatches] = useState<Product[]>([]);
+  const [selectedCodeMatchIndex, setSelectedCodeMatchIndex] = useState(0);
+  const [codeMatchModalOpen, setCodeMatchModalOpen] = useState(false);
 
   // Refs for focus management
   const supplierInputRef = useRef<HTMLInputElement>(null);
   const productNameInputRef = useRef<HTMLInputElement>(null);
   const internalCodeInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
+  const codeMatchModalRef = useRef<HTMLDivElement>(null);
 
   // Keyboard handling for supplier modal
   useModalKeyboard({
@@ -117,6 +128,16 @@ export default function ComprasPage() {
       setSelectedProductIndex(-1);
     },
     returnFocusRef: productNameInputRef,
+  });
+
+  useModalKeyboard({
+    isOpen: codeMatchModalOpen,
+    onClose: () => {
+      setCodeMatchModalOpen(false);
+      setCodeMatches([]);
+      setSelectedCodeMatchIndex(0);
+    },
+    returnFocusRef: internalCodeInputRef,
   });
 
   const loadPurchases = async () => {
@@ -225,6 +246,7 @@ export default function ComprasPage() {
               internalProductCode: item.internalProductCode,
               productName: item.productName,
               quantity: item.quantity,
+              unitCost: item.cost,
               supplierId: form.supplierId,
               supplierInvoiceNumber: form.supplierInvoiceNumber,
               salePercentage: item.salePercent,
@@ -527,17 +549,52 @@ export default function ComprasPage() {
                           loadProducts().catch(() => { });
                           return;
                         }
-                        const result = await loadProducts(term);
-                        const exact = result.find(
-                          (product) => String(product.internalProductCode) === term
-                        );
-                        if (exact) {
-                          await fillProductForm(exact);
-                        } else {
-                          setProductSearch(term);
-                          setProductModalOpen(true);
-                          loadProducts(term).catch(() => { });
+
+                        try {
+                          const matches = await apiRequest<Product[]>(
+                            `/api/catalog/products/by-code?code=${encodeURIComponent(term)}`,
+                            undefined,
+                            user.token
+                          );
+                          const exactMatches = uniqueProductsById(
+                            exactProductCodeMatches(matches, term)
+                          );
+                          const action = resolveExactCodeLookup(exactMatches);
+                          if (action === "select") {
+                            await fillProductForm(exactMatches[0]);
+                            return;
+                          }
+                          if (action === "choose") {
+                            setProductModalOpen(false);
+                            setCodeMatches(exactMatches);
+                            setSelectedCodeMatchIndex(0);
+                            setCodeMatchModalOpen(true);
+                            return;
+                          }
+                        } catch {
+                          // Si la búsqueda exacta falla, se usa el listado.
                         }
+
+                        const result = await loadProducts(term);
+                        const exactFromSearch = uniqueProductsById(
+                          exactProductCodeMatches(result, term)
+                        );
+                        const fallbackAction = resolveExactCodeLookup(exactFromSearch);
+                        if (fallbackAction === "select") {
+                          await fillProductForm(exactFromSearch[0]);
+                          return;
+                        }
+                        if (fallbackAction === "choose") {
+                          setProductModalOpen(false);
+                          setCodeMatches(exactFromSearch);
+                          setSelectedCodeMatchIndex(0);
+                          setCodeMatchModalOpen(true);
+                          return;
+                        }
+
+                        setProductSearch(term);
+                        setProductModalOpen(true);
+                        loadProducts(term).catch(() => { });
                       }
                     }}
                   />
@@ -1051,6 +1108,70 @@ export default function ComprasPage() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        )}
+
+        {codeMatchModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-4 pt-[10vh] backdrop-blur-sm">
+            <div
+              ref={codeMatchModalRef}
+              className="w-full max-w-2xl rounded-xl bg-white p-4 shadow-xl ring-1 ring-zinc-900/5"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="compras-code-match-title"
+              tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" || (event.key === "Tab" && !event.shiftKey)) {
+                  event.preventDefault();
+                  setSelectedCodeMatchIndex((prev) =>
+                    prev < codeMatches.length - 1 ? prev + 1 : 0
+                  );
+                } else if (event.key === "ArrowUp" || (event.key === "Tab" && event.shiftKey)) {
+                  event.preventDefault();
+                  setSelectedCodeMatchIndex((prev) =>
+                    prev > 0 ? prev - 1 : codeMatches.length - 1
+                  );
+                } else if (event.key === "Enter") {
+                  event.preventDefault();
+                  const product = codeMatches[selectedCodeMatchIndex];
+                  if (product) {
+                    fillProductForm(product).catch(() => { });
+                    setCodeMatchModalOpen(false);
+                    setCodeMatches([]);
+                    setTimeout(() => quantityInputRef.current?.focus(), 0);
+                  }
+                }
+              }}
+            >
+              <h3 id="compras-code-match-title" className="text-sm font-semibold text-zinc-900">
+                Varios productos con el mismo código
+              </h3>
+              <p className="mt-1 text-sm text-zinc-600">
+                Usa flechas para moverte, Enter para elegir y Esc para cerrar.
+              </p>
+              <ul className="mt-3 max-h-[360px] divide-y divide-zinc-100 overflow-y-auto">
+                {codeMatches.map((product, index) => (
+                  <li
+                    key={product.id}
+                    className={`cursor-pointer px-3 py-2 ${index === selectedCodeMatchIndex ? "bg-zinc-100" : "hover:bg-zinc-50"}`}
+                    onClick={() => {
+                      fillProductForm(product).catch(() => { });
+                      setCodeMatchModalOpen(false);
+                      setCodeMatches([]);
+                      setTimeout(() => quantityInputRef.current?.focus(), 0);
+                    }}
+                  >
+                    <div className="font-medium text-zinc-900">{product.name}</div>
+                    <div className="text-xs text-zinc-600">
+                      Código interno: {product.internalProductCode} · Código de barras: {product.barcode || "—"}
+                    </div>
+                    <div className="text-xs text-zinc-600">
+                      Costo base: ${Number(product.price ?? 0).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         )}

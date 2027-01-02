@@ -62,4 +62,9 @@ public sealed class ThermalReceiptTaxDto
     public string Nombre { get; init; } = string.Empty;
     public decimal Porcentaje { get; init; }
     public decimal Valor { get; init; }
+    public decimal PerUnitAmount { get; init; }
+    public decimal BaseUnitMeasure { get; init; }
+    public string UnitCode { get; init; } = string.Empty;
+    public bool EsTarifaNominal { get; init; }
+    public string RateLabel { get; init; } = string.Empty;
 }

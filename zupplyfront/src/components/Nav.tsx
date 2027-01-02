@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import { ROLE_LABELS, type Role } from "@/lib/permissions";
 import { canReviewTickets } from "@/lib/supportTickets";
+import { canViewInternalNotifications } from "@/lib/internalNotifications";
 import { isMenuActivateKey, nextMenuIndex } from "@/lib/keyboardNav";
 
 export type NavItem = {
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Clientes", href: "/clientes", module: "clientes" },
   { label: "Usuarios", href: "/usuarios", module: "usuarios" },
   { label: "Tickets", href: "/tickets" },
+  { label: "Notificaciones", href: "/notificaciones" },
   { label: "Manual", href: "/manual" },
 ];
 
@@ -60,6 +62,9 @@ export const Nav = forwardRef<NavHandle, NavProps>(function Nav(
       NAV_ITEMS.filter((item) => {
         if (item.href === "/tickets") {
           return isAuthenticated && canReviewTickets(user.roles);
+        }
+        if (item.href === "/notificaciones") {
+          return isAuthenticated && canViewInternalNotifications(user.roles);
         }
         if (item.href === "/manual") {
           return true;

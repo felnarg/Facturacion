@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddScoped<IValidator<CreateSupplierRequest>, CreateSupplierRequestValidator>();
         services.AddScoped<IValidator<UpdateSupplierRequest>, UpdateSupplierRequestValidator>();
+        services.AddScoped<IValidator<CreatePurchaseRequest>, CreatePurchaseRequestValidator>();
         return services;
     }
 }
