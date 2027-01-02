@@ -41,7 +41,7 @@ namespace Compras.API.Migrations
                 value: "900333444");
 
             migrationBuilder.Sql(
-                "UPDATE Suppliers SET TaxId = CONCAT('MIGRADO-', REPLACE(CONVERT(varchar(36), Id), '-', '')) WHERE TaxId = '' OR TaxId IS NULL");
+                "UPDATE Suppliers SET TaxId = LEFT('MIG-' + REPLACE(CONVERT(varchar(36), Id), '-', ''), 24) WHERE TaxId = '' OR TaxId IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Suppliers_TenantId_TaxId",
