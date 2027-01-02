@@ -14,6 +14,7 @@ type Product = {
   price: number;
   supplierProductCode: number;
   internalProductCode: number;
+  barcode?: string;
   salePercentage: number;
   consumptionTaxPercentage: number;
   wholesaleSalePercentage: number;
@@ -34,6 +35,7 @@ const emptyForm = {
   price: "",
   supplierProductCode: "",
   internalProductCode: "",
+  barcode: "",
   salePercentage: "",
   consumptionTaxPercentage: "",
   wholesaleSalePercentage: "",
@@ -137,6 +139,7 @@ export default function CatalogoPage() {
       price: safeNumber(form.price),
       supplierProductCode: parseInt(String(form.supplierProductCode || 0), 10), // Ensure integer
       internalProductCode: parseInt(String(form.internalProductCode || 0), 10), // Ensure integer
+      barcode: form.barcode.trim(),
       salePercentage: safeNumber(form.salePercentage),
       consumptionTaxPercentage: safeNumber(form.consumptionTaxPercentage),
       wholesaleSalePercentage: safeNumber(form.wholesaleSalePercentage),
@@ -187,6 +190,7 @@ export default function CatalogoPage() {
       price: String(product.price),
       supplierProductCode: String(product.supplierProductCode),
       internalProductCode: String(product.internalProductCode),
+      barcode: product.barcode ?? "",
       salePercentage: String(product.salePercentage),
       consumptionTaxPercentage: String(product.consumptionTaxPercentage),
       wholesaleSalePercentage: String(product.wholesaleSalePercentage),
@@ -269,9 +273,24 @@ export default function CatalogoPage() {
             />
           </div>
 
-          {/* 3. Codigo producto */}
+          {/* 3. Codigo de barras */}
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Código producto</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Código de barras</label>
+            <input
+              className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+              value={form.barcode}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  barcode: event.target.value,
+                }))
+              }
+            />
+          </div>
+
+          {/* 4. Codigo producto */}
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Código de proveedor</label>
             <input
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               type="number"
@@ -508,7 +527,7 @@ export default function CatalogoPage() {
               <div className="mt-3">
                 <input
                   className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
-                  placeholder="Busca por nombre, códigos o descripción"
+                  placeholder="Busca por nombre, código interno, código de barras o descripción"
                   value={searchTerm}
                   autoFocus
                   onChange={(event) => {
@@ -548,6 +567,7 @@ export default function CatalogoPage() {
                           isIncbExempt: Boolean(product.isIncbExempt),
                           supplierProductCode: String(product.supplierProductCode),
                           internalProductCode: String(product.internalProductCode),
+                          barcode: product.barcode ?? "",
                         });
                         setEditing(product);
                         setSearchModalOpen(false);
@@ -582,6 +602,7 @@ export default function CatalogoPage() {
                         isIncbExempt: Boolean(product.isIncbExempt),
                         supplierProductCode: String(product.supplierProductCode),
                         internalProductCode: String(product.internalProductCode),
+                        barcode: product.barcode ?? "",
                       });
                       setEditing(product);
                       setSearchModalOpen(false);
@@ -596,8 +617,8 @@ export default function CatalogoPage() {
                       {product.name}
                     </span>
                     <span className="text-xs text-zinc-500">
-                      Prod: {product.supplierProductCode} · Interno:{" "}
-                      {product.internalProductCode}
+                      Interno: {product.internalProductCode} · Barras: {product.barcode || "—"} · Proveedor:{" "}
+                      {product.supplierProductCode}
                     </span>
                     <span className="text-xs text-zinc-400">
                       {product.description}

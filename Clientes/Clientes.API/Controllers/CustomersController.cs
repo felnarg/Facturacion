@@ -32,6 +32,11 @@ public sealed class CustomersController : ControllerBase
         [FromQuery] string number,
         CancellationToken cancellationToken)
     {
+        if (number is not { Length: > 0 })
+        {
+            return NotFound();
+        }
+
         var customer = await _customerService.GetByIdentificationAsync(number, cancellationToken);
         if (customer is null)
         {

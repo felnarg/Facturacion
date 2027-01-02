@@ -66,6 +66,10 @@ internal sealed class ProductRequestRules<T> : AbstractValidator<T>
         RuleFor(request => GetCategoryId(request))
             .Must(categoryId => categoryId is null || categoryId != Guid.Empty)
             .WithMessage("El CategoryId no es válido.");
+
+        RuleFor(request => GetBarcode(request))
+            .Must(barcode => barcode is null || barcode.Trim().Length <= 40)
+            .WithMessage("El código de barras no puede superar 40 caracteres.");
     }
 
     private static string GetName(T request) => request switch
@@ -163,6 +167,13 @@ internal sealed class ProductRequestRules<T> : AbstractValidator<T>
     {
         CreateProductRequest create => create.CategoryId,
         UpdateProductRequest update => update.CategoryId,
+        _ => null
+    };
+
+    private static string? GetBarcode(T request) => request switch
+    {
+        CreateProductRequest create => create.Barcode,
+        UpdateProductRequest update => update.Barcode,
         _ => null
     };
 }

@@ -152,8 +152,7 @@ namespace Catalogo.API.Migrations
                         .IsUnique()
                         .HasFilter("[Barcode] <> ''");
 
-                    b.HasIndex("TenantId", "InternalProductCode")
-                        .IsUnique();
+                    b.HasIndex("TenantId", "InternalProductCode");
 
                     b.ToTable("Products", (string)null);
 

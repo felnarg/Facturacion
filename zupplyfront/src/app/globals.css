@@ -665,6 +665,35 @@ main .overflow-x-auto,
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #18181b;
+  pointer-events: none;
+  cursor: default;
+  user-select: none;
+}
+
+.customer-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid #a1a1aa;
+  background: #f4f4f5;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #18181b;
+}
+
+.customer-tier-badge-mayor {
+  border-color: #c2410c;
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+.customer-tier-badge-especial {
+  border-color: #be123c;
+  background: #ffe4e6;
+  color: #881337;
 }
 
 .sales-type-badge-mayor {
