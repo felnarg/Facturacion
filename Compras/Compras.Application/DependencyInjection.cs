@@ -1,5 +1,8 @@
 using Compras.Application.Abstractions;
+using Compras.Application.DTOs;
 using Compras.Application.Services;
+using Compras.Application.Validation;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Compras.Application;
@@ -10,6 +13,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IPurchaseService, PurchaseService>();
         services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IValidator<CreateSupplierRequest>, CreateSupplierRequestValidator>();
+        services.AddScoped<IValidator<UpdateSupplierRequest>, UpdateSupplierRequestValidator>();
         return services;
     }
 }

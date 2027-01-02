@@ -44,12 +44,7 @@ public sealed class CatalogProductValidationTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         await using var context = new CatalogoDbContext(options, tenantContext);
-        var service = new ProductService(
-            new ProductRepository(context),
-            new CategoryRepository(context),
-            new NoOpEventBus(),
-            new CreateProductRequestValidator(),
-            new UpdateProductRequestValidator());
+        var service = CreateService(context);
 
         var exception = Assert.ThrowsAsync<ValidationException>(async () =>
             await service.CreateAsync(new CreateProductRequest
@@ -76,12 +71,7 @@ public sealed class CatalogProductValidationTests
         context.Categories.Add(CreateSeedCategory());
         await context.SaveChangesAsync();
 
-        var service = new ProductService(
-            new ProductRepository(context),
-            new CategoryRepository(context),
-            new NoOpEventBus(),
-            new CreateProductRequestValidator(),
-            new UpdateProductRequestValidator());
+        var service = CreateService(context);
 
         var created = await service.CreateAsync(new CreateProductRequest
         {
@@ -100,6 +90,18 @@ public sealed class CatalogProductValidationTests
             Assert.That(created.SugarGramsPer100Ml, Is.EqualTo(10m));
             Assert.That(created.CategoryId, Is.EqualTo(Catalogo.Infrastructure.Data.Configurations.CategoryConfiguration.DefaultCategoryId));
         });
+    }
+
+    private static ProductService CreateService(CatalogoDbContext context)
+    {
+        return new ProductService(
+            new ProductRepository(context),
+            new CategoryRepository(context),
+            new NoOpEventBus(),
+            new CreateProductRequestValidator(),
+            new UpdateProductRequestValidator(),
+            new ProductAuditLogRepository(context),
+            new SystemCurrentUserAccessor());
     }
 
     private static Category CreateSeedCategory()

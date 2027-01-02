@@ -7,6 +7,7 @@ import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { formatColombiaDateTime } from "@/lib/colombiaDate";
+import { computePhysicalStockAdjustment } from "@/lib/inventoryAdjust";
 
 type Stock = {
   productId: string;
@@ -54,8 +55,7 @@ export default function InventarioPage() {
   const [productId, setProductId] = useState("");
   const [productName, setProductName] = useState("");
   const [currentStock, setCurrentStock] = useState<number | null>(null);
-  const [quantity, setQuantity] = useState("");
-  const [action, setAction] = useState<"increase" | "decrease">("increase");
+  const [physicalStock, setPhysicalStock] = useState("");
   const [error, setError] = useState("");
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [productSearch, setProductSearch] = useState("");
@@ -149,23 +149,33 @@ export default function InventarioPage() {
     }
   }, [productModalOpen]);
 
+  const parsedPhysicalStock = physicalStock.trim() === "" ? Number.NaN : Number(physicalStock);
+  const adjustmentPreview =
+    currentStock !== null
+      ? computePhysicalStockAdjustment(currentStock, parsedPhysicalStock)
+      : null;
+
   const handleAdjust = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
 
+    if (!adjustmentPreview?.action) {
+      return;
+    }
+
     try {
       await apiRequest<Stock>(
-        `/api/inventory/stocks/${productId}/${action}`,
+        `/api/inventory/stocks/${productId}/${adjustmentPreview.action}`,
         {
           method: "PUT",
-          body: JSON.stringify({ quantity: Number(quantity) }),
+          body: JSON.stringify({ quantity: adjustmentPreview.quantity }),
         },
         user.token
       );
       setProductId("");
       setProductName("");
       setCurrentStock(null);
-      setQuantity("");
+      setPhysicalStock("");
       await loadStocks();
       await loadMovements();
     } catch (err) {
@@ -200,7 +210,7 @@ export default function InventarioPage() {
         <header className="page-header">
           <h2 className="text-xl font-semibold text-slate-900">Inventario</h2>
           <p className="text-sm text-slate-600">
-            Consulta stocks y ajusta cantidades.
+            Consulta existencias y registra el stock físico contado.
           </p>
         </header>
 
@@ -246,7 +256,7 @@ export default function InventarioPage() {
 
           <div className="flex flex-col gap-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">
-              Stock Actual
+              Stock en sistema
             </label>
             <input
               className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-500 cursor-not-allowed"
@@ -259,36 +269,44 @@ export default function InventarioPage() {
 
           <div className="flex flex-col gap-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">
-              Cantidad
+              Stock físico
             </label>
             <input
               className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               placeholder="0"
               type="number"
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
+              min="0"
+              value={physicalStock}
+              onChange={(event) => setPhysicalStock(event.target.value)}
               required
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 ml-1">
-              Acción
+              Ajuste calculado
             </label>
-            <select
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-              value={action}
-              onChange={(event) =>
-                setAction(event.target.value as "increase" | "decrease")
-              }
-            >
-              <option value="increase">Aumentar</option>
-              <option value="decrease">Disminuir</option>
-            </select>
+            <div className="flex min-h-[2.5rem] items-center">
+              {adjustmentPreview ? (
+                <span
+                  className={`inventory-adjust-badge ${
+                    adjustmentPreview.action === "increase"
+                      ? "inventory-adjust-badge-up"
+                      : adjustmentPreview.action === "decrease"
+                        ? "inventory-adjust-badge-down"
+                        : "inventory-adjust-badge-same"
+                  }`}
+                >
+                  {adjustmentPreview.label}
+                </span>
+              ) : (
+                <span className="text-sm text-zinc-500">Ingresa el conteo físico</span>
+              )}
+            </div>
           </div>
 
           <div className="md:col-span-4">
-            <button className="btn-primary">
+            <button className="btn-primary" disabled={!adjustmentPreview?.action}>
               Aplicar ajuste
             </button>
           </div>

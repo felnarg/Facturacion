@@ -23,12 +23,14 @@ public sealed class CatalogoDbContext : DbContext
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ProductAuditLog> ProductAuditLogs => Set<ProductAuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogoDbContext).Assembly);
         modelBuilder.Entity<Product>().HasQueryFilter(product => product.TenantId == CurrentTenantId);
         modelBuilder.Entity<Category>().HasQueryFilter(category => category.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductAuditLog>().HasQueryFilter(log => log.TenantId == CurrentTenantId);
         base.OnModelCreating(modelBuilder);
     }
 

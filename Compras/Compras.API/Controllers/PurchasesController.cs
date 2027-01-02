@@ -16,9 +16,26 @@ public sealed class PurchasesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<PurchaseDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<PurchaseDto>>> GetAll(
+        [FromQuery] Guid? supplierId,
+        CancellationToken cancellationToken)
     {
+        if (supplierId is { } id && id != Guid.Empty)
+        {
+            var filtered = await _purchaseService.GetBySupplierIdAsync(id, cancellationToken);
+            return Ok(filtered);
+        }
+
         var purchases = await _purchaseService.GetAllAsync(cancellationToken);
+        return Ok(purchases);
+    }
+
+    [HttpGet("by-supplier/{supplierId:guid}")]
+    public async Task<ActionResult<IReadOnlyList<PurchaseDto>>> GetBySupplier(
+        Guid supplierId,
+        CancellationToken cancellationToken)
+    {
+        var purchases = await _purchaseService.GetBySupplierIdAsync(supplierId, cancellationToken);
         return Ok(purchases);
     }
 

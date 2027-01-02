@@ -40,6 +40,29 @@ export function replaceDefaultQuantityOnDigit(
   return key;
 }
 
+export function applyDefaultQuantityKeystrokes(
+  initialQuantity: string,
+  keys: readonly string[]
+): string {
+  let quantity = initialQuantity;
+  let isDefaultQuantity = initialQuantity === "1";
+
+  for (const key of keys) {
+    const overwritten = replaceDefaultQuantityOnDigit(isDefaultQuantity, key);
+    if (overwritten !== null) {
+      quantity = overwritten;
+      isDefaultQuantity = false;
+      continue;
+    }
+
+    if (isDigitKey(key)) {
+      quantity = `${quantity}${key}`;
+    }
+  }
+
+  return quantity;
+}
+
 export function newestFirstItems<T>(items: readonly T[]): NewestFirstEntry<T>[] {
   return items
     .map((item, originalIndex) => ({ item, originalIndex }))

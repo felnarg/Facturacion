@@ -5,6 +5,8 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
+import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 
 type Supplier = {
   id: string;
@@ -13,6 +15,17 @@ type Supplier = {
   phone: string;
   email: string;
   address: string;
+  taxId: string;
+};
+
+type SupplierPurchase = {
+  id: string;
+  productName: string;
+  quantity: number;
+  supplierInvoiceNumber: string;
+  status: string;
+  createdAt: string;
+  receivedAt?: string | null;
 };
 
 const emptyForm = {
@@ -21,6 +34,7 @@ const emptyForm = {
   phone: "",
   email: "",
   address: "",
+  taxId: "",
 };
 
 export default function ProveedoresPage() {
@@ -30,6 +44,9 @@ export default function ProveedoresPage() {
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [historySupplier, setHistorySupplier] = useState<Supplier | null>(null);
+  const [historyPurchases, setHistoryPurchases] = useState<SupplierPurchase[]>([]);
+  const [historyError, setHistoryError] = useState("");
 
   const loadSuppliers = async (term?: string) => {
     const query = term ? `?search=${encodeURIComponent(term)}` : "";
@@ -61,9 +78,39 @@ export default function ProveedoresPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
+  useModalKeyboard({
+    isOpen: Boolean(historySupplier),
+    onClose: () => {
+      setHistorySupplier(null);
+      setHistoryPurchases([]);
+      setHistoryError("");
+    },
+  });
+
+  const openPurchaseHistory = async (supplier: Supplier) => {
+    setHistorySupplier(supplier);
+    setHistoryError("");
+    setHistoryPurchases([]);
+    try {
+      const purchases = await apiRequest<SupplierPurchase[]>(
+        `/api/purchases?supplierId=${encodeURIComponent(supplier.id)}`,
+        undefined,
+        user.token
+      );
+      setHistoryPurchases(purchases);
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : "Error cargando compras del proveedor");
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
+
+    if (!form.taxId.trim()) {
+      setError("El NIT o CC del proveedor es obligatorio.");
+      return;
+    }
 
     const payload = {
       name: form.name,
@@ -71,6 +118,7 @@ export default function ProveedoresPage() {
       phone: form.phone,
       email: form.email,
       address: form.address,
+      taxId: form.taxId.trim(),
     };
 
     try {
@@ -110,6 +158,7 @@ export default function ProveedoresPage() {
       phone: supplier.phone,
       email: supplier.email,
       address: supplier.address,
+      taxId: supplier.taxId ?? "",
     });
   };
 
@@ -141,7 +190,7 @@ export default function ProveedoresPage() {
           <input
             data-page-search
             className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
-            placeholder="Buscar por nombre, email, contacto o teléfono"
+            placeholder="Buscar por nombre, NIT o CC, email, contacto o teléfono"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -152,6 +201,15 @@ export default function ProveedoresPage() {
           className="dev-block-container grid gap-3 rounded-xl bg-white p-4 shadow-sm md:grid-cols-2"
         >
           <DevBlockHeader label="cobre" />
+          <input
+            className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+            placeholder="NIT o CC"
+            value={form.taxId}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, taxId: event.target.value }))
+            }
+            required
+          />
           <input
             className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
             placeholder="Nombre"
@@ -221,6 +279,7 @@ export default function ProveedoresPage() {
             <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
               <tr>
                 <th className="px-4 py-3">Nombre</th>
+                <th className="px-4 py-3">NIT o CC</th>
                 <th className="px-4 py-3">Contacto</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Teléfono</th>
@@ -231,10 +290,19 @@ export default function ProveedoresPage() {
               {suppliers.map((supplier) => (
                 <tr key={supplier.id} className="border-t border-zinc-100">
                   <td className="px-4 py-3">{supplier.name}</td>
+                  <td className="px-4 py-3">{supplier.taxId || "—"}</td>
                   <td className="px-4 py-3">{supplier.contactName}</td>
                   <td className="px-4 py-3">{supplier.email}</td>
                   <td className="px-4 py-3">{supplier.phone}</td>
                   <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={() => {
+                        void openPurchaseHistory(supplier);
+                      }}
+                      className="mr-2 text-xs text-blue-600"
+                    >
+                      Ver compras
+                    </button>
                     <button
                       onClick={() => handleEdit(supplier)}
                       className="mr-2 text-xs text-blue-600"
@@ -253,7 +321,7 @@ export default function ProveedoresPage() {
               {suppliers.length === 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-4 py-6 text-center text-sm text-zinc-500"
                   >
                     No hay proveedores registrados.
@@ -263,6 +331,56 @@ export default function ProveedoresPage() {
             </tbody>
           </table>
         </div>
+        {historySupplier && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="dev-block-container w-full max-w-3xl rounded-xl bg-white p-4 shadow-lg">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-800">
+                    Compras de {historySupplier.name}
+                  </h3>
+                  <p className="text-xs text-zinc-600">
+                    NIT o CC {historySupplier.taxId || "—"} · hora de Colombia
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => {
+                    setHistorySupplier(null);
+                    setHistoryPurchases([]);
+                    setHistoryError("");
+                  }}
+                >
+                  Cerrar
+                </button>
+              </div>
+              {historyError && <p className="mt-3 text-sm text-rose-600">{historyError}</p>}
+              <div className="mt-4 max-h-80 overflow-auto rounded-md border border-zinc-100">
+                {historyPurchases.map((purchase) => (
+                  <div key={purchase.id} className="border-b border-zinc-100 px-3 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-zinc-900">
+                        {formatColombiaDateTime(purchase.createdAt)}
+                      </span>
+                      <span className="text-xs font-semibold uppercase text-zinc-700">
+                        {purchase.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-600">
+                      Factura {purchase.supplierInvoiceNumber} · {purchase.productName} × {purchase.quantity}
+                    </p>
+                  </div>
+                ))}
+                {historyPurchases.length === 0 && !historyError && (
+                  <div className="px-3 py-6 text-center text-xs text-zinc-500">
+                    Este proveedor no tiene compras registradas.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Protected>
   );

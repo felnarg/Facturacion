@@ -3,7 +3,6 @@ using Compras.Application.DTOs;
 using Compras.Domain.Entities;
 using Compras.Domain.Repositories;
 using Facturacion.Shared.Events;
-using Facturacion.Shared.Events;
 
 namespace Compras.Application.Services;
 
@@ -26,6 +25,14 @@ public sealed class PurchaseService : IPurchaseService
     public async Task<IReadOnlyList<PurchaseDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var purchases = await _repository.GetAllAsync(cancellationToken);
+        return purchases.Select(Map).ToList();
+    }
+
+    public async Task<IReadOnlyList<PurchaseDto>> GetBySupplierIdAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default)
+    {
+        var purchases = await _repository.GetBySupplierIdAsync(supplierId, cancellationToken);
         return purchases.Select(Map).ToList();
     }
 

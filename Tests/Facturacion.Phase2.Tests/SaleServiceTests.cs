@@ -378,6 +378,20 @@ public sealed class SaleServiceTests
         public Task<IReadOnlyList<Sale>> GetAllAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<Sale>>(_sales);
 
+        public Task<IReadOnlyList<Sale>> GetByCustomerAsync(
+            Guid? customerId,
+            string? identification,
+            CancellationToken cancellationToken = default)
+        {
+            var matches = _sales.Where(sale =>
+                (customerId is { } id && id != Guid.Empty && sale.ClienteId == id) ||
+                (!string.IsNullOrWhiteSpace(identification) &&
+                 sale.CustomerIdentification == identification.Trim()))
+                .OrderByDescending(sale => sale.CreatedAt)
+                .ToList();
+            return Task.FromResult<IReadOnlyList<Sale>>(matches);
+        }
+
         public Task<Sale?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
             => Task.FromResult(_sales.FirstOrDefault(sale => sale.Id == id));
     }

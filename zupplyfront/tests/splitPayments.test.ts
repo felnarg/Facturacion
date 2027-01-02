@@ -4,6 +4,8 @@ import {
   canConfirmPayments,
   changeAmount,
   coveredAmount,
+  fillLastPaymentRemainder,
+  lastPaymentRemainder,
   nextPaymentLine,
   remainingAmount,
   toSalePayments,
@@ -27,4 +29,14 @@ test("crédito mixto exige cliente identificado y el payload normaliza datáfono
   assert.deepEqual(toSalePayments([{ id: "3", method: "datafono", amount: "2000" }]), [
     { method: "tarjeta_debito", amount: 2000 },
   ]);
+});
+
+test("con dos o más pagos el último completa el faltante salvo override manual", () => {
+  const lines = [
+    { id: "1", method: "efectivo" as const, amount: "4000" },
+    { id: "2", method: "nequi" as const, amount: "0" },
+  ];
+  assert.equal(lastPaymentRemainder(15000, lines), 11000);
+  assert.equal(fillLastPaymentRemainder(lines, 15000, false)[1]?.amount, "11000.00");
+  assert.equal(fillLastPaymentRemainder(lines, 15000, true)[1]?.amount, "0");
 });

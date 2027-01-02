@@ -5,4 +5,5 @@ public sealed record CreateSupplierRequest(
     string ContactName,
     string Phone,
     string Email,
-    string Address);
+    string Address,
+    string TaxId);

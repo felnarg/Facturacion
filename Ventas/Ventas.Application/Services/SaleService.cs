@@ -43,6 +43,15 @@ public sealed class SaleService : ISaleService
         return sales.Select(Map).ToList();
     }
 
+    public async Task<IReadOnlyList<SaleDto>> GetByCustomerAsync(
+        Guid? customerId,
+        string? identification,
+        CancellationToken cancellationToken = default)
+    {
+        var sales = await _repository.GetByCustomerAsync(customerId, identification, cancellationToken);
+        return sales.Select(Map).ToList();
+    }
+
     public async Task<SaleDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var sale = await _repository.GetByIdAsync(id, cancellationToken);

@@ -26,6 +26,16 @@ public sealed class PurchaseRepository : IPurchaseRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Purchase>> GetBySupplierIdAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Purchases.AsNoTracking()
+            .Where(purchase => purchase.SupplierId == supplierId)
+            .OrderByDescending(purchase => purchase.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Purchase purchase, CancellationToken cancellationToken = default)
     {
         _dbContext.Purchases.Add(purchase);

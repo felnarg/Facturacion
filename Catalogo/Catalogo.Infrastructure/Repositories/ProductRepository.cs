@@ -16,7 +16,7 @@ public sealed class ProductRepository : IProductRepository
 
     public async Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Products.AsNoTracking()
+        return await _dbContext.Products
             .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
     }
 

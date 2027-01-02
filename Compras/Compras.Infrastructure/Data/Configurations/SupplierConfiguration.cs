@@ -34,6 +34,13 @@ public sealed class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
         builder.Property(supplier => supplier.Address)
             .HasMaxLength(300);
 
+        builder.Property(supplier => supplier.TaxId)
+            .HasMaxLength(30)
+            .IsRequired();
+
+        builder.HasIndex(supplier => new { supplier.TenantId, supplier.TaxId })
+            .IsUnique();
+
         builder.Property(supplier => supplier.CreatedAt)
             .IsRequired();
 

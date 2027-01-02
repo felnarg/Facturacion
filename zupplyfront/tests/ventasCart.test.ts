@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  applyDefaultQuantityKeystrokes,
   applyDraftQuantity,
   beginSaleItemEdit,
   cancelSaleItemEdit,
@@ -14,12 +15,19 @@ import {
 } from "../src/lib/ventasCart.ts";
 
 test("el primer dígito reemplaza la cantidad por defecto 1 y Enter conserva 1", () => {
+  assert.equal(replaceDefaultQuantityOnDigit(true, "1"), "1");
   assert.equal(replaceDefaultQuantityOnDigit(true, "2"), "2");
   assert.equal(replaceDefaultQuantityOnDigit(true, "3"), "3");
   assert.equal(replaceDefaultQuantityOnDigit(true, "0"), "0");
   assert.equal(replaceDefaultQuantityOnDigit(true, "Enter"), null);
   assert.equal(replaceDefaultQuantityOnDigit(false, "5"), null);
   assert.equal(replaceDefaultQuantityOnDigit(true, "Backspace"), null);
+});
+
+test("tras seleccionar producto, tipear 1 y luego 2 produce 12 al primer intento", () => {
+  assert.equal(applyDefaultQuantityKeystrokes("1", ["1", "2"]), "12");
+  assert.equal(applyDefaultQuantityKeystrokes("1", ["1", "0"]), "10");
+  assert.equal(applyDefaultQuantityKeystrokes("1", ["2"]), "2");
 });
 
 test("la lista de la venta se ordena del más reciente al más antiguo", () => {

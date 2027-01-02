@@ -78,6 +78,29 @@ public class Product : ITenantEntity
         TenantId = tenantId;
     }
 
+    public Product CloneSnapshot()
+    {
+        return new Product(
+            Name,
+            Description,
+            Price,
+            SupplierProductCode,
+            InternalProductCode,
+            SalePercentage,
+            ConsumptionTaxPercentage,
+            WholesaleSalePercentage,
+            SpecialSalePercentage,
+            Iva,
+            IbuaPercentage,
+            IcuiPercentage,
+            VolumeMl,
+            SugarGramsPer100Ml,
+            CategoryId,
+            Barcode,
+            Guid.NewGuid(),
+            IsIncbExempt);
+    }
+
     public void Update(
         string name,
         string description,

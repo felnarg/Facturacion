@@ -26,7 +26,8 @@ public sealed class SupplierRepository : ISupplierRepository
                 supplier.ContactName.ToLower().Contains(term) ||
                 supplier.Email.ToLower().Contains(term) ||
                 supplier.Phone.ToLower().Contains(term) ||
-                supplier.Address.ToLower().Contains(term));
+                supplier.Address.ToLower().Contains(term) ||
+                supplier.TaxId.ToLower().Contains(term));
         }
 
         return await query.OrderBy(supplier => supplier.Name).ToListAsync(cancellationToken);
@@ -34,7 +35,7 @@ public sealed class SupplierRepository : ISupplierRepository
 
     public async Task<Supplier?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Suppliers.AsNoTracking()
+        return await _dbContext.Suppliers
             .FirstOrDefaultAsync(supplier => supplier.Id == id, cancellationToken);
     }
 

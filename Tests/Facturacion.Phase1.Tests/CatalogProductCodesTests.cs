@@ -102,7 +102,9 @@ public sealed class CatalogProductCodesTests
             new CategoryRepository(context),
             new NoOpEventBus(),
             new CreateProductRequestValidator(),
-            new UpdateProductRequestValidator());
+            new UpdateProductRequestValidator(),
+            new ProductAuditLogRepository(context),
+            new SystemCurrentUserAccessor());
     }
 
     private static CreateProductRequest BuildRequest(string name, int internalCode, string barcode)

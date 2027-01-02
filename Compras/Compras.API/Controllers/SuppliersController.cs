@@ -1,5 +1,6 @@
 using Compras.Application.Abstractions;
 using Compras.Application.DTOs;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Compras.API.Controllers;
@@ -41,8 +42,19 @@ public sealed class SuppliersController : ControllerBase
         CreateSupplierRequest request,
         CancellationToken cancellationToken)
     {
-        var supplier = await _supplierService.CreateAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = supplier.Id }, supplier);
+        try
+        {
+            var supplier = await _supplierService.CreateAsync(request, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { id = supplier.Id }, supplier);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Errors.FirstOrDefault()?.ErrorMessage ?? "El NIT o CC del proveedor es obligatorio." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpPut("{id:guid}")]
@@ -51,13 +63,24 @@ public sealed class SuppliersController : ControllerBase
         UpdateSupplierRequest request,
         CancellationToken cancellationToken)
     {
-        var supplier = await _supplierService.UpdateAsync(id, request, cancellationToken);
-        if (supplier is null)
+        try
         {
-            return NotFound();
-        }
+            var supplier = await _supplierService.UpdateAsync(id, request, cancellationToken);
+            if (supplier is null)
+            {
+                return NotFound();
+            }
 
-        return Ok(supplier);
+            return Ok(supplier);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Errors.FirstOrDefault()?.ErrorMessage ?? "El NIT o CC del proveedor es obligatorio." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpDelete("{id:guid}")]

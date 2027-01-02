@@ -20,6 +20,7 @@ public static class SeedSuppliers
                 Phone = "+57 300 111 2233",
                 Email = "maria@distribuidoracentral.com",
                 Address = "Calle 10 # 15-20",
+                TaxId = "900111222",
                 CreatedAt = createdAt
             },
             new
@@ -31,6 +32,7 @@ public static class SeedSuppliers
                 Phone = "+57 300 222 3344",
                 Email = "juan@proveedoresnorte.com",
                 Address = "Carrera 45 # 22-10",
+                TaxId = "900333444",
                 CreatedAt = createdAt
             },
             new
@@ -42,6 +44,7 @@ public static class SeedSuppliers
                 Phone = "+57 300 333 4455",
                 Email = "luisa@alimentos-premium.com",
                 Address = "Av. 80 # 40-30",
+                TaxId = "900555666",
                 CreatedAt = createdAt
             }
         };
