@@ -15,6 +15,12 @@ test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
   assert.equal(source.includes("Tipo de venta"), true);
   assert.equal(source.includes("sales-type-badge"), true);
   assert.equal(source.includes("setSaleType"), false);
+  assert.equal(source.includes("<span"), true);
+  assert.equal(/<button[^>]*>\s*\{saleTypeLabel/.test(source), false);
+  assert.equal(source.includes('aria-readonly="true"'), true);
+  assert.equal(source.includes("/api/customers/by-identification?number="), true);
+  assert.equal(source.includes("/api/catalog/products/by-code?code="), true);
+  assert.equal(source.includes("isCodeMatchModalOpen"), true);
   assert.equal(
     source.includes(
       "Enter en Identificación busca coincidencia exacta por CC o NIT, sin dígito de verificación."
@@ -36,6 +42,18 @@ test("catalogo captura volumen y azucar para IBUA 2027", async () => {
   assert.equal(source.includes("sugarGramsPer100Ml"), true);
   assert.equal(source.includes("productores e importadores"), true);
   assert.equal(source.includes("Exenta de INCB Art. 512-16 ET"), true);
+  assert.equal(source.includes("Código de barras"), true);
+  assert.equal(source.includes("Código interno"), true);
+});
+
+test("clientes permite elegir tarifa Detal Mayor o Especial y la muestra en el listado", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "app", "clientes", "page.tsx"), "utf8");
+  assert.equal(source.includes("Tipo de cliente / Tarifa"), true);
+  assert.equal(source.includes('option value="Detal"'), true);
+  assert.equal(source.includes('option value="Mayor"'), true);
+  assert.equal(source.includes('option value="Especial"'), true);
+  assert.equal(source.includes("priceTier:"), true);
+  assert.equal(source.includes("customer-tier-badge"), true);
 });
 
 test("inventario muestra el kardex inmutable", async () => {

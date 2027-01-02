@@ -30,6 +30,15 @@ public sealed class CustomerRepository : ICustomerRepository
             return null;
         }
 
+        var exact = await _dbContext.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(
+                customer => customer.IdentificationNumber == normalized,
+                cancellationToken);
+        if (exact is { IdentificationNumber: { Length: > 0 } })
+        {
+            return exact;
+        }
+
         var customers = await _dbContext.Customers.AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -46,18 +55,25 @@ public sealed class CustomerRepository : ICustomerRepository
 
     public async Task<IReadOnlyList<Customer>> SearchAsync(string search, CancellationToken cancellationToken = default)
     {
-        var normalized = search.Trim().ToLowerInvariant();
-
-        return await _dbContext.Customers.AsNoTracking()
-            .Where(customer =>
-                customer.Name.ToLower().Contains(normalized) ||
-                customer.Email.ToLower().Contains(normalized) ||
-                customer.City.ToLower().Contains(normalized) ||
-                customer.Address.ToLower().Contains(normalized) ||
-                customer.Phone.ToLower().Contains(normalized) ||
-                customer.IdentificationNumber.ToLower().Contains(normalized))
+        var term = search.Trim();
+        var lowered = term.ToLowerInvariant();
+        var normalizedIdentification = IdentificationNormalizer.Normalize(term);
+        var customers = await _dbContext.Customers.AsNoTracking()
             .OrderBy(customer => customer.Name)
             .ToListAsync(cancellationToken);
+
+        return customers
+            .Where(customer =>
+                customer.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                customer.Email.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                customer.City.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                customer.Address.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                customer.Phone.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                customer.IdentificationNumber.Contains(lowered, StringComparison.OrdinalIgnoreCase) ||
+                (normalizedIdentification.Length > 0 &&
+                 IdentificationNormalizer.Normalize(customer.IdentificationNumber)
+                     .Contains(normalizedIdentification, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
     }
 
     public async Task AddAsync(Customer customer, CancellationToken cancellationToken = default)

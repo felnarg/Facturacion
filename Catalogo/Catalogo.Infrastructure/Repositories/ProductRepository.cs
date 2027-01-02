@@ -41,6 +41,53 @@ public sealed class ProductRepository : IProductRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Product>> FindByCodeAsync(
+        string code,
+        CancellationToken cancellationToken = default)
+    {
+        if (code is not { Length: > 0 })
+        {
+            return [];
+        }
+
+        var term = code.Trim();
+        if (term.Length == 0)
+        {
+            return [];
+        }
+
+        var barcode = term.ToUpperInvariant();
+        var products = await _dbContext.Products.AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return products
+            .Where(product =>
+                (product.Barcode is { Length: > 0 } &&
+                 string.Equals(product.Barcode, barcode, StringComparison.OrdinalIgnoreCase)) ||
+                string.Equals(product.InternalProductCode.ToString(), term, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(product => product.Name)
+            .ToList();
+    }
+
+    public async Task<Product?> FindByBarcodeAsync(
+        string barcode,
+        CancellationToken cancellationToken = default)
+    {
+        if (barcode is not { Length: > 0 })
+        {
+            return null;
+        }
+
+        var normalized = barcode.Trim().ToUpperInvariant();
+        if (normalized.Length == 0)
+        {
+            return null;
+        }
+
+        return await _dbContext.Products.AsNoTracking()
+            .FirstOrDefaultAsync(product => product.Barcode == normalized, cancellationToken);
+    }
+
     public async Task AddAsync(Product product, CancellationToken cancellationToken = default)
     {
         _dbContext.Products.Add(product);

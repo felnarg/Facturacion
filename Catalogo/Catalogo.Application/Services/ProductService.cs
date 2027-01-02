@@ -49,6 +49,14 @@ public sealed class ProductService : IProductService
         return products.Select(Map).ToList();
     }
 
+    public async Task<IReadOnlyList<ProductDto>> FindByCodeAsync(
+        string code,
+        CancellationToken cancellationToken = default)
+    {
+        var products = await _repository.FindByCodeAsync(code, cancellationToken);
+        return products.Select(Map).ToList();
+    }
+
     public async Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken = default)
     {
         if (request is null)
@@ -58,6 +66,7 @@ public sealed class ProductService : IProductService
 
         await ValidateAsync(_createValidator, request, cancellationToken);
         await EnsureCategoryAsync(request.CategoryId, cancellationToken);
+        await EnsureBarcodeAvailableAsync(request.Barcode, null, cancellationToken);
 
         var product = new Product(
             request.Name,
@@ -98,6 +107,7 @@ public sealed class ProductService : IProductService
 
         await ValidateAsync(_updateValidator, request, cancellationToken);
         await EnsureCategoryAsync(request.CategoryId, cancellationToken);
+        await EnsureBarcodeAvailableAsync(request.Barcode, id, cancellationToken);
 
         var product = await _repository.GetByIdAsync(id, cancellationToken);
         if (product is null)
@@ -149,6 +159,23 @@ public sealed class ProductService : IProductService
         await _eventBus.PublishAsync(deletedEvent, "product.deleted", cancellationToken);
 
         return true;
+    }
+
+    private async Task EnsureBarcodeAvailableAsync(
+        string? barcode,
+        Guid? currentProductId,
+        CancellationToken cancellationToken)
+    {
+        if (barcode is not { Length: > 0 })
+        {
+            return;
+        }
+
+        var existing = await _repository.FindByBarcodeAsync(barcode, cancellationToken);
+        if (existing is { Id: var existingId } && existingId != currentProductId)
+        {
+            throw new ValidationException("Ya existe un producto con ese código de barras.");
+        }
     }
 
     private async Task EnsureCategoryAsync(Guid? categoryId, CancellationToken cancellationToken)

@@ -29,6 +29,7 @@ type Customer = {
 export default function ClientesPage() {
   const { user } = useAuth();
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [registeredCustomers, setRegisteredCustomers] = useState<Customer[]>([]);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [selectedCustomerIndex, setSelectedCustomerIndex] = useState(-1);
@@ -50,6 +51,12 @@ export default function ClientesPage() {
   const [error, setError] = useState("");
   const nameInputRef = useRef<HTMLInputElement>(null);
 
+  const tierBadgeClass = (tier: Customer["priceTier"] | undefined) => {
+    if (tier === "Mayor") return "customer-tier-badge customer-tier-badge-mayor";
+    if (tier === "Especial") return "customer-tier-badge customer-tier-badge-especial";
+    return "customer-tier-badge";
+  };
+
   const loadCustomers = async (term: string) => {
     const query = term.trim()
       ? `?search=${encodeURIComponent(term.trim())}`
@@ -60,7 +67,23 @@ export default function ClientesPage() {
       user.token
     );
     setCustomers(data);
+    return data;
   };
+
+  const loadRegisteredCustomers = async () => {
+    const data = await apiRequest<Customer[]>(
+      "/api/customers",
+      undefined,
+      user.token
+    );
+    setRegisteredCustomers(data);
+  };
+
+  useEffect(() => {
+    loadRegisteredCustomers().catch((err) =>
+      setError(err instanceof Error ? err.message : "Error cargando clientes")
+    );
+  }, [user.token]);
 
   useEffect(() => {
     if (!customerModalOpen) return;
@@ -119,6 +142,7 @@ export default function ClientesPage() {
     try {
       const payload = {
         ...form,
+        priceTier: form.priceTier === "Mayor" || form.priceTier === "Especial" ? form.priceTier : "Detal",
         approvedCreditLimit: form.isCreditApproved
           ? Number(form.approvedCreditLimit || 0)
           : 0,
@@ -148,6 +172,7 @@ export default function ClientesPage() {
       }
       resetForm();
       await loadCustomers(customerSearch);
+      await loadRegisteredCustomers();
     } catch (err) {
       setError(
         err instanceof Error
@@ -194,6 +219,7 @@ export default function ClientesPage() {
         resetForm();
       }
       await loadCustomers(customerSearch);
+      await loadRegisteredCustomers();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error eliminando cliente");
     }
@@ -358,7 +384,7 @@ export default function ClientesPage() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-zinc-500" htmlFor="customer-price-tier">
-              Tarifa de venta
+              Tipo de cliente / Tarifa
             </label>
             <select
               id="customer-price-tier"
@@ -478,6 +504,46 @@ export default function ClientesPage() {
             <p className="md:col-span-3 text-sm text-rose-600">{error}</p>
           )}
         </form>
+        <div className="dev-block-container rounded-xl bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-semibold text-zinc-800">Clientes registrados</h3>
+          <div className="mt-3 overflow-hidden rounded-md border border-zinc-200">
+            <table className="w-full text-sm">
+              <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-600">
+                <tr>
+                  <th className="px-3 py-2">Nombre</th>
+                  <th className="px-3 py-2">Identificación</th>
+                  <th className="px-3 py-2">Tipo de cliente / Tarifa</th>
+                  <th className="px-3 py-2">Ciudad</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {registeredCustomers.map((customer) => (
+                  <tr key={customer.id}>
+                    <td className="px-3 py-2 font-medium text-zinc-900">{customer.name}</td>
+                    <td className="px-3 py-2 text-zinc-700">
+                      {customer.identificationType} {customer.identificationNumber}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span className={tierBadgeClass(customer.priceTier)}>
+                        {customer.priceTier === "Mayor" || customer.priceTier === "Especial"
+                          ? customer.priceTier
+                          : "Detal"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-zinc-700">{customer.city}</td>
+                  </tr>
+                ))}
+                {registeredCustomers.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-4 text-center text-zinc-500">
+                      No hay clientes registrados.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
         {customerModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="dev-block-container w-full max-w-3xl rounded-xl bg-white p-4 shadow-lg">
@@ -556,6 +622,11 @@ export default function ClientesPage() {
                     <span className="text-xs text-zinc-500">
                       {customer.identificationType} {customer.identificationNumber} ·{" "}
                       {customer.city} · {customer.phone}
+                    </span>
+                    <span className={tierBadgeClass(customer.priceTier)}>
+                      {customer.priceTier === "Mayor" || customer.priceTier === "Especial"
+                        ? customer.priceTier
+                        : "Detal"}
                     </span>
                     <span className="text-xs text-zinc-400">
                       {customer.email} · {customer.address}

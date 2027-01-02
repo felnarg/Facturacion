@@ -19,8 +19,15 @@ public sealed class ProductsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetAll(
         [FromQuery] string? search,
+        [FromQuery] string? code,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            var matches = await _productService.FindByCodeAsync(code, cancellationToken);
+            return Ok(matches);
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var filtered = await _productService.SearchAsync(search, cancellationToken);
@@ -29,6 +36,15 @@ public sealed class ProductsController : ControllerBase
 
         var products = await _productService.GetAllAsync(cancellationToken);
         return Ok(products);
+    }
+
+    [HttpGet("by-code")]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetByCode(
+        [FromQuery] string code,
+        CancellationToken cancellationToken)
+    {
+        var matches = await _productService.FindByCodeAsync(code ?? string.Empty, cancellationToken);
+        return Ok(matches);
     }
 
     [HttpGet("{id:guid}")]

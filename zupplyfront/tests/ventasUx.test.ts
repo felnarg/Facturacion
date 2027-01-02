@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { identificationsMatch, normalizeIdentification } from "../src/lib/identification.ts";
+import { exactProductCodeMatches, productMatchesCode } from "../src/lib/productCodes.ts";
 import { bagLineTotal, isPlasticBagProduct, packagingBagBreakdown } from "../src/lib/plasticBags.ts";
 import {
   isSupervisedSale,
@@ -13,6 +14,21 @@ test("normaliza NIT sin dígito de verificación y compara exacto", () => {
   assert.equal(normalizeIdentification(" 1234567890 "), "1234567890");
   assert.equal(identificationsMatch("901632266-2", "901632266"), true);
   assert.equal(identificationsMatch("901632266", "90163226"), false);
+  assert.equal(normalizeIdentification("1112967119"), "1112967119");
+  assert.equal(identificationsMatch("901632266-2", "901.632.266"), true);
+});
+
+test("el código de barras o interno exacto encuentra uno o varios productos", () => {
+  const products = [
+    { id: "1", barcode: "770111", internalProductCode: 70001 },
+    { id: "2", barcode: "770222", internalProductCode: 70001 },
+    { id: "3", barcode: "770333", internalProductCode: 70002 },
+  ];
+
+  assert.equal(productMatchesCode(products[0], "770111"), true);
+  assert.equal(exactProductCodeMatches(products, "70001").length, 2);
+  assert.equal(exactProductCodeMatches(products, "770333").length, 1);
+  assert.equal(exactProductCodeMatches(products, "gaseosa").length, 0);
 });
 
 test("la tarifa del cliente cae a Detal salvo Mayor o Especial", () => {

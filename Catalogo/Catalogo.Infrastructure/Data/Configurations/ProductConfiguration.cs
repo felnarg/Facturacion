@@ -17,8 +17,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasMaxLength(20)
             .IsRequired();
 
-        builder.HasIndex(product => new { product.TenantId, product.InternalProductCode })
-            .IsUnique();
+        builder.HasIndex(product => new { product.TenantId, product.InternalProductCode });
 
         builder.Property(product => product.Name)
             .HasMaxLength(200)
