@@ -71,7 +71,7 @@ export function reduceAltTap(
       return { state: { pending: true, chorded: false }, toggleMenu: false };
     }
 
-    if (state.pending) {
+    if (state.pending || event.altKey) {
       return { state: { pending: true, chorded: true }, toggleMenu: false };
     }
 

@@ -117,6 +117,11 @@ namespace Compras.API.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("TaxId")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -125,6 +130,9 @@ namespace Compras.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "TaxId")
+                        .IsUnique();
 
                     b.ToTable("Suppliers", (string)null);
 
@@ -138,6 +146,7 @@ namespace Compras.API.Migrations
                             Email = "maria@distribuidoracentral.com",
                             Name = "Distribuidora Central",
                             Phone = "+57 300 111 2233",
+                            TaxId = "900111222",
                             TenantId = "901632266"
                         },
                         new
@@ -149,6 +158,7 @@ namespace Compras.API.Migrations
                             Email = "juan@proveedoresnorte.com",
                             Name = "Proveedores del Norte",
                             Phone = "+57 300 222 3344",
+                            TaxId = "900333444",
                             TenantId = "901632266"
                         },
                         new
@@ -160,6 +170,7 @@ namespace Compras.API.Migrations
                             Email = "luisa@alimentos-premium.com",
                             Name = "Alimentos Premium",
                             Phone = "+57 300 333 4455",
+                            TaxId = "900555666",
                             TenantId = "901632266"
                         });
                 });

@@ -1,4 +1,6 @@
+using Catalogo.API.Security;
 using Catalogo.Application;
+using Catalogo.Application.Abstractions;
 using Catalogo.Infrastructure;
 using Catalogo.Infrastructure.Data.Seed;
 using Facturacion.Shared.Security;
@@ -14,8 +16,10 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddFacturacionTenantContext();
 builder.Services.AddFacturacionJwtAuthentication(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<ICurrentUserAccessor, HttpCurrentUserAccessor>();
 
 var app = builder.Build();
 

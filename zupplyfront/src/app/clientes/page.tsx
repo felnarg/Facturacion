@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 
 type Customer = {
   id: string;
@@ -24,6 +25,17 @@ type Customer = {
   points: number;
   createdAt: string;
   updatedAt: string;
+};
+
+type CustomerSale = {
+  id: string;
+  createdAt: string;
+  soldAt?: string;
+  requestedDocumentType: string;
+  grandTotal: number;
+  paymentMeans: string;
+  payments?: { method: string; amount: number }[];
+  customerIdentification: string;
 };
 
 export default function ClientesPage() {
@@ -49,6 +61,10 @@ export default function ClientesPage() {
     approvedPaymentTermDays: "",
   });
   const [error, setError] = useState("");
+  const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
+  const [historySales, setHistorySales] = useState<CustomerSale[]>([]);
+  const [historyError, setHistoryError] = useState("");
+  const [listSearch, setListSearch] = useState("");
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const tierBadgeClass = (tier: Customer["priceTier"] | undefined) => {
@@ -115,6 +131,61 @@ export default function ClientesPage() {
       setSelectedCustomerIndex(-1);
     },
     returnFocusRef: nameInputRef,
+  });
+
+  useModalKeyboard({
+    isOpen: Boolean(historyCustomer),
+    onClose: () => {
+      setHistoryCustomer(null);
+      setHistorySales([]);
+      setHistoryError("");
+    },
+    returnFocusRef: nameInputRef,
+  });
+
+  const openSalesHistory = async (customer: Customer) => {
+    setHistoryCustomer(customer);
+    setHistoryError("");
+    setHistorySales([]);
+    try {
+      const params = new URLSearchParams();
+      params.set("customerId", customer.id);
+      params.set("identification", customer.identificationNumber);
+      const sales = await apiRequest<CustomerSale[]>(
+        `/api/sales/by-customer?${params.toString()}`,
+        undefined,
+        user.token
+      );
+      setHistorySales(sales);
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : "Error cargando ventas del cliente");
+    }
+  };
+
+  const openSaleTirilla = async (saleId: string) => {
+    try {
+      const document = await apiRequest<{ id: string }>(
+        `/api/documentoselectronicos/by-sale/${saleId}`,
+        undefined,
+        user.token
+      );
+      window.open(`/documentos/${document.id}/tirilla`, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : "No se encontró la tirilla de esa venta");
+    }
+  };
+
+  const visibleCustomers = registeredCustomers.filter((customer) => {
+    const term = listSearch.trim().toLowerCase();
+    if (!term) {
+      return true;
+    }
+    return (
+      customer.name.toLowerCase().includes(term) ||
+      customer.identificationNumber.toLowerCase().includes(term) ||
+      customer.city.toLowerCase().includes(term) ||
+      customer.email.toLowerCase().includes(term)
+    );
   });
 
   const resetForm = () => {
@@ -237,18 +308,18 @@ export default function ClientesPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="dev-block-container grid gap-3 rounded-xl bg-white p-4 shadow-sm md:grid-cols-3"
+          className="dev-block-container customer-form-grid grid grid-cols-1 gap-4 rounded-xl bg-white p-4 shadow-sm md:grid-cols-2 lg:grid-cols-3"
         >
           <DevBlockHeader label="perla" />
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-name">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-name">
               Nombre
             </label>
             <input
               id="customer-name"
               ref={nameInputRef}
               data-page-search
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Nombre del cliente"
               value={form.name}
               onChange={(event) =>
@@ -265,13 +336,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-email">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-email">
               Correo
             </label>
             <input
               id="customer-email"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Correo"
               value={form.email}
               onChange={(event) =>
@@ -280,13 +351,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-city">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-city">
               Ciudad
             </label>
             <input
               id="customer-city"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Ciudad"
               value={form.city}
               onChange={(event) =>
@@ -295,13 +366,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-phone">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-phone">
               Teléfono
             </label>
             <input
               id="customer-phone"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Teléfono"
               value={form.phone}
               onChange={(event) =>
@@ -310,13 +381,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1 md:col-span-2">
-            <label className="text-xs text-zinc-500" htmlFor="customer-address">
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-address">
               Dirección
             </label>
             <input
               id="customer-address"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Dirección"
               value={form.address}
               onChange={(event) =>
@@ -325,13 +396,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-type">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-type">
               Tipo de cliente
             </label>
             <select
               id="customer-type"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               value={form.type}
               onChange={(event) =>
                 setForm((prev) => ({
@@ -344,13 +415,13 @@ export default function ClientesPage() {
               <option value="Juridica">Persona jurídica</option>
             </select>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-id-type">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-id-type">
               Tipo de identificación
             </label>
             <select
               id="customer-id-type"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               value={form.identificationType}
               onChange={(event) =>
                 setForm((prev) => ({
@@ -364,13 +435,13 @@ export default function ClientesPage() {
               <option value="NIT">NIT</option>
             </select>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-id">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-id">
               Número de identificación
             </label>
             <input
               id="customer-id"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               placeholder="Número de identificación"
               value={form.identificationNumber}
               onChange={(event) =>
@@ -382,13 +453,13 @@ export default function ClientesPage() {
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-price-tier">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-price-tier">
               Tipo de cliente / Tarifa
             </label>
             <select
               id="customer-price-tier"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               value={form.priceTier}
               onChange={(event) =>
                 setForm((prev) => ({
@@ -402,13 +473,13 @@ export default function ClientesPage() {
               <option value="Especial">Especial</option>
             </select>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-500" htmlFor="customer-credit">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-600" htmlFor="customer-credit">
               Crédito aprobado
             </label>
             <select
               id="customer-credit"
-              className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
               value={form.isCreditApproved ? "true" : "false"}
               onChange={(event) =>
                 setForm((prev) => ({
@@ -429,16 +500,16 @@ export default function ClientesPage() {
           </div>
           {form.isCreditApproved && (
             <>
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <label
-                  className="text-xs text-zinc-500"
+                  className="text-xs font-medium text-zinc-600"
                   htmlFor="customer-credit-limit"
                 >
                   Cupo aprobado
                 </label>
                 <input
                   id="customer-credit-limit"
-                  className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
                   placeholder="Cupo aprobado"
                   type="number"
                   min="0"
@@ -452,16 +523,16 @@ export default function ClientesPage() {
                   required
                 />
               </div>
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <label
-                  className="text-xs text-zinc-500"
+                  className="text-xs font-medium text-zinc-600"
                   htmlFor="customer-credit-days"
                 >
                   Días permitidos
                 </label>
                 <input
                   id="customer-credit-days"
-                  className="rounded-md border border-zinc-200 px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
                   placeholder="Días permitidos"
                   type="number"
                   min="1"
@@ -477,7 +548,7 @@ export default function ClientesPage() {
               </div>
             </>
           )}
-          <div className="flex flex-wrap gap-2 md:col-span-3">
+          <div className="flex flex-wrap items-end gap-2 md:col-span-2 lg:col-span-3">
             <button className="btn-primary">
               {editingId ? "Guardar cambios" : "Crear cliente"}
             </button>
@@ -501,23 +572,32 @@ export default function ClientesPage() {
             )}
           </div>
           {error && (
-            <p className="md:col-span-3 text-sm text-rose-600">{error}</p>
+            <p className="md:col-span-2 lg:col-span-3 text-sm text-rose-600">{error}</p>
           )}
         </form>
         <div className="dev-block-container rounded-xl bg-white p-4 shadow-sm">
-          <h3 className="text-sm font-semibold text-zinc-800">Clientes registrados</h3>
-          <div className="mt-3 overflow-hidden rounded-md border border-zinc-200">
-            <table className="w-full text-sm">
+          <div className="customer-list-toolbar flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <h3 className="text-sm font-semibold text-zinc-800">Clientes registrados</h3>
+            <input
+              className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm md:max-w-sm"
+              placeholder="Filtrar por nombre, CC/NIT, ciudad o correo"
+              value={listSearch}
+              onChange={(event) => setListSearch(event.target.value)}
+            />
+          </div>
+          <div className="mt-3 overflow-x-auto rounded-md border border-zinc-200">
+            <table className="w-full min-w-[720px] table-fixed text-sm">
               <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-600">
                 <tr>
-                  <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2">Identificación</th>
-                  <th className="px-3 py-2">Tipo de cliente / Tarifa</th>
-                  <th className="px-3 py-2">Ciudad</th>
+                  <th className="w-[24%] px-3 py-2">Nombre</th>
+                  <th className="w-[20%] px-3 py-2">Identificación</th>
+                  <th className="w-[16%] px-3 py-2">Tipo de cliente / Tarifa</th>
+                  <th className="w-[14%] px-3 py-2">Ciudad</th>
+                  <th className="w-[26%] px-3 py-2 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {registeredCustomers.map((customer) => (
+                {visibleCustomers.map((customer) => (
                   <tr key={customer.id}>
                     <td className="px-3 py-2 font-medium text-zinc-900">{customer.name}</td>
                     <td className="px-3 py-2 text-zinc-700">
@@ -531,11 +611,31 @@ export default function ClientesPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2 text-zinc-700">{customer.city}</td>
+                    <td className="px-3 py-2">
+                      <div className="customer-row-actions">
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs"
+                          onClick={() => {
+                            void openSalesHistory(customer);
+                          }}
+                        >
+                          Ver ventas
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs"
+                          onClick={() => handleEdit(customer)}
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
-                {registeredCustomers.length === 0 && (
+                {visibleCustomers.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-3 py-4 text-center text-zinc-500">
+                    <td colSpan={5} className="px-3 py-4 text-center text-zinc-500">
                       No hay clientes registrados.
                     </td>
                   </tr>
@@ -631,11 +731,88 @@ export default function ClientesPage() {
                     <span className="text-xs text-zinc-400">
                       {customer.email} · {customer.address}
                     </span>
+                    <span className="customer-row-actions mt-2">
+                      <span
+                        className="btn-secondary text-xs"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setCustomerModalOpen(false);
+                          void openSalesHistory(customer);
+                        }}
+                      >
+                        Ver ventas
+                      </span>
+                    </span>
                   </button>
                 ))}
                 {customers.length === 0 && (
                   <div className="px-3 py-6 text-center text-xs text-zinc-500">
                     No hay resultados.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {historyCustomer && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="dev-block-container w-full max-w-3xl rounded-xl bg-white p-4 shadow-lg">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-800">
+                    Ventas de {historyCustomer.name}
+                  </h3>
+                  <p className="text-xs text-zinc-600">
+                    {historyCustomer.identificationType} {historyCustomer.identificationNumber} · hora de Colombia
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryCustomer(null);
+                    setHistorySales([]);
+                    setHistoryError("");
+                  }}
+                  className="btn-secondary text-xs"
+                >
+                  Cerrar
+                </button>
+              </div>
+              {historyError && <p className="mt-3 text-sm text-rose-600">{historyError}</p>}
+              <div className="mt-4 max-h-80 overflow-auto rounded-md border border-zinc-100">
+                {historySales.map((sale) => (
+                  <div key={sale.id} className="border-b border-zinc-100 px-3 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-zinc-900">
+                        {formatColombiaDateTime(sale.soldAt || sale.createdAt)}
+                      </span>
+                      <span className="font-semibold text-zinc-900">
+                        ${sale.grandTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-600">
+                      {sale.requestedDocumentType} · {sale.id}
+                    </p>
+                    <p className="text-xs text-zinc-600">
+                      Pagos:{" "}
+                      {(sale.payments && sale.payments.length > 0
+                        ? sale.payments.map((payment) => `${payment.method} $${payment.amount.toFixed(2)}`).join(" · ")
+                        : sale.paymentMeans) || "—"}
+                    </p>
+                    <button
+                      type="button"
+                      className="mt-2 text-xs text-blue-700 underline"
+                      onClick={() => {
+                        void openSaleTirilla(sale.id);
+                      }}
+                    >
+                      Ver tirilla
+                    </button>
+                  </div>
+                ))}
+                {historySales.length === 0 && !historyError && (
+                  <div className="px-3 py-6 text-center text-xs text-zinc-500">
+                    Este cliente no tiene ventas registradas.
                   </div>
                 )}
               </div>

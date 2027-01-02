@@ -32,12 +32,14 @@ import {
   canConfirmPayments,
   changeAmount,
   coveredAmount,
+  fillLastPaymentRemainder,
   nextPaymentLine,
   remainingAmount,
   toSalePayments,
   type PaymentLine,
   type PaymentMethod,
 } from "@/lib/splitPayments";
+import { buildSaleConfirmationSummary, type SaleConfirmationSummary } from "@/lib/saleConfirmation";
 import {
   applyDraftQuantity,
   beginSaleItemEdit,
@@ -175,6 +177,8 @@ export default function VentasPage() {
   const [paymentLines, setPaymentLines] = useState<PaymentLine[]>([
     { id: "pay-1", method: "efectivo", amount: "" },
   ]);
+  const [lastPaymentOverridden, setLastPaymentOverridden] = useState(false);
+  const [saleConfirmation, setSaleConfirmation] = useState<SaleConfirmationSummary | null>(null);
   const [incbRate, setIncbRate] = useState(DEFAULT_INCB_RATE);
   const [ibuaLowRate, setIbuaLowRate] = useState(DEFAULT_IBUA_LOW);
   const [ibuaHighRate, setIbuaHighRate] = useState(DEFAULT_IBUA_HIGH);
@@ -211,6 +215,7 @@ export default function VentasPage() {
   const saleType: SaleType = saleTypeFromCustomerTier(selectedCustomer?.priceTier);
 
   const quantityInputRef = useRef<HTMLInputElement>(null);
+  const saleConfirmationRef = useRef<HTMLDivElement>(null);
   const productInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const identificationInputRef = useRef<HTMLInputElement>(null);
@@ -264,6 +269,12 @@ export default function VentasPage() {
   useModalKeyboard({
     isOpen: isCheckoutModalOpen,
     onClose: () => setIsCheckoutModalOpen(false),
+    returnFocusRef: productInputRef,
+  });
+
+  useModalKeyboard({
+    isOpen: Boolean(saleConfirmation),
+    onClose: () => startNextSale(),
     returnFocusRef: productInputRef,
   });
 
@@ -482,10 +493,20 @@ export default function VentasPage() {
     if (!isCheckoutModalOpen) {
       return;
     }
+    setLastPaymentOverridden(false);
     setPaymentLines((prev) =>
-      prev.length === 1 ? [{ ...prev[0], amount: grandTotal.toFixed(2) }] : prev
+      prev.length === 1
+        ? [{ ...prev[0], amount: grandTotal.toFixed(2) }]
+        : fillLastPaymentRemainder(prev, grandTotal, false)
     );
   }, [grandTotal, isCheckoutModalOpen]);
+
+  useEffect(() => {
+    if (!isCheckoutModalOpen || paymentLines.length < 2) {
+      return;
+    }
+    setPaymentLines((prev) => fillLastPaymentRemainder(prev, grandTotal, lastPaymentOverridden));
+  }, [grandTotal, isCheckoutModalOpen, lastPaymentOverridden, paymentLines.length]);
   const moduleClass = saleType === "mayor"
     ? "sales-module sales-module-mayor"
     : saleType === "especial"
@@ -561,6 +582,14 @@ export default function VentasPage() {
       e.preventDefault();
       setQuantity(overwritten);
       setIsDefaultQuantity(false);
+      requestAnimationFrame(() => {
+        const input = quantityInputRef.current;
+        if (!input) {
+          return;
+        }
+        const caret = overwritten.length;
+        input.setSelectionRange(caret, caret);
+      });
       return;
     }
 
@@ -646,6 +675,7 @@ export default function VentasPage() {
   const handleCreateSale = () => {
     if (items.length === 0) return;
     setError("");
+    setLastPaymentOverridden(false);
     setPaymentLines([{ id: "pay-1", method: "efectivo", amount: grandTotal.toFixed(2) }]);
     setIsCheckoutModalOpen(true);
   };
@@ -683,11 +713,23 @@ export default function VentasPage() {
         },
         user.token
       );
+      const paidAmount = coveredAmount(paymentLines);
+      const changeDue = changeAmount(grandTotal, paymentLines);
       setLastSaleId(sale.id);
       setElectronicDocument(null);
-      await pollElectronicDocument(sale.id);
+      const document = await pollElectronicDocument(sale.id);
+      setSaleConfirmation(
+        buildSaleConfirmationSummary({
+          saleId: sale.id,
+          grandTotal,
+          paidAmount,
+          changeAmount: changeDue,
+          documentId: document?.id ?? null,
+        })
+      );
       setItems([]);
       setIsCheckoutModalOpen(false);
+      setLastPaymentOverridden(false);
       setPaymentLines([{ id: "pay-1", method: "efectivo", amount: "" }]);
       setIdentificationNumber("");
       setCustomerName("");
@@ -713,11 +755,20 @@ export default function VentasPage() {
           user.token
         );
         setElectronicDocument(document);
-        return;
+        return document;
       } catch {
         await new Promise((resolve) => setTimeout(resolve, 750));
       }
     }
+    return null;
+  };
+
+  const startNextSale = () => {
+    setSaleConfirmation(null);
+    setLastSaleId(null);
+    setElectronicDocument(null);
+    setError("");
+    focusProductField();
   };
 
   const searchCustomers = async (term: string) => {
@@ -732,7 +783,7 @@ export default function VentasPage() {
 
   const displayedItems = newestFirstItems(items);
   const anyBlockingModalOpen =
-    isProductModalOpen || isCustomerModalOpen || isCheckoutModalOpen || isCodeMatchModalOpen;
+    isProductModalOpen || isCustomerModalOpen || isCheckoutModalOpen || isCodeMatchModalOpen || Boolean(saleConfirmation);
 
   const closeSaleItemsModal = () => {
     setIsSaleItemsModalOpen(false);
@@ -804,6 +855,7 @@ export default function VentasPage() {
         (event.key.toLowerCase() === "v" || event.code === "KeyV")
       ) {
         event.preventDefault();
+        event.stopPropagation();
         if (isSaleItemsModalOpen) {
           return;
         }
@@ -811,8 +863,8 @@ export default function VentasPage() {
       }
     }
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [isSaleItemsModalOpen]);
 
   useEffect(() => {
@@ -833,6 +885,25 @@ export default function VentasPage() {
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, []);
+
+  useEffect(() => {
+    if (!saleConfirmation) {
+      return;
+    }
+
+    setTimeout(() => saleConfirmationRef.current?.focus(), 0);
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Enter" || event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        startNextSale();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [saleConfirmation]);
 
   useEffect(() => {
     if (!isSaleItemsModalOpen) {
@@ -1057,8 +1128,8 @@ export default function VentasPage() {
                       ref={quantityInputRef}
                       className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                       placeholder="0"
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="decimal"
                       value={quantity}
                       onChange={(e) => {
                         setIsDefaultQuantity(false);
@@ -1099,7 +1170,18 @@ export default function VentasPage() {
             />
           </div>
 
-          <div className="mt-4 border rounded-md border-zinc-200 overflow-hidden">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-slate-800">Lista de productos</h4>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-md border border-teal-200 bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-900"
+              onClick={openSaleItemsModal}
+            >
+              Ver / editar lista
+              <kbd className="kbd-badge">Alt + V</kbd>
+            </button>
+          </div>
+          <div className="mt-2 border rounded-md border-zinc-200 overflow-hidden">
             <table className="w-full text-sm">
               <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
                 <tr>
@@ -1135,6 +1217,7 @@ export default function VentasPage() {
             disabled={items.length === 0}
           >
             Registrar venta
+            <kbd className="kbd-badge">Alt + Enter</kbd>
           </button>
           {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
           {lastSaleId && (
@@ -1435,18 +1518,38 @@ export default function VentasPage() {
                         min="0"
                         step="0.01"
                         value={line.amount}
-                        onChange={(e) =>
-                          setPaymentLines((prev) =>
-                            prev.map((item) => (item.id === line.id ? { ...item, amount: e.target.value } : item))
-                          )
-                        }
+                        onChange={(e) => {
+                          const nextAmount = e.target.value;
+                          const isLastRow = index === paymentLines.length - 1;
+                          if (paymentLines.length >= 2 && isLastRow) {
+                            setLastPaymentOverridden(true);
+                            setPaymentLines((prev) =>
+                              prev.map((item) => (item.id === line.id ? { ...item, amount: nextAmount } : item))
+                            );
+                            return;
+                          }
+
+                          setLastPaymentOverridden(false);
+                          setPaymentLines((prev) => {
+                            const updated = prev.map((item) =>
+                              item.id === line.id ? { ...item, amount: nextAmount } : item
+                            );
+                            return fillLastPaymentRemainder(updated, grandTotal, false);
+                          });
+                        }}
                       />
                       {index > 0 ? (
                         <button
                           type="button"
                           className="btn-secondary"
                           aria-label="Quitar método de pago"
-                          onClick={() => setPaymentLines((prev) => prev.filter((item) => item.id !== line.id))}
+                          onClick={() => {
+                            setLastPaymentOverridden(false);
+                            setPaymentLines((prev) => {
+                              const next = prev.filter((item) => item.id !== line.id);
+                              return next.length >= 2 ? fillLastPaymentRemainder(next, grandTotal, false) : next;
+                            });
+                          }}
                         >
                           ×
                         </button>
@@ -1460,7 +1563,12 @@ export default function VentasPage() {
                   type="button"
                   className="btn-secondary mt-2"
                   aria-label="Agregar método de pago"
-                  onClick={() => setPaymentLines((prev) => [...prev, nextPaymentLine(grandTotal, prev)])}
+                  onClick={() => {
+                    setLastPaymentOverridden(false);
+                    setPaymentLines((prev) =>
+                      fillLastPaymentRemainder([...prev, nextPaymentLine(grandTotal, prev)], grandTotal, false)
+                    );
+                  }}
                 >
                   +
                 </button>
@@ -1512,6 +1620,66 @@ export default function VentasPage() {
                 >
                   Confirmar
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {saleConfirmation && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+            <div
+              ref={saleConfirmationRef}
+              className="sale-confirmation-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sale-confirmation-title"
+              tabIndex={-1}
+            >
+              <h3 id="sale-confirmation-title" className="text-xl font-bold text-slate-900">
+                Venta registrada
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Entrega el cambio al cliente. Pulsa Enter o Esc para iniciar una nueva venta.
+              </p>
+              <div className="mt-6 grid gap-4">
+                <div className="sale-confirmation-metric">
+                  <span>Total de la venta</span>
+                  <strong>
+                    ${saleConfirmation.grandTotal.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                </div>
+                <div className="sale-confirmation-metric">
+                  <span>Valor pagado</span>
+                  <strong>
+                    ${saleConfirmation.paidAmount.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                </div>
+                <div className="sale-confirmation-metric sale-confirmation-change">
+                  <span>Cambio a devolver</span>
+                  <strong>
+                    ${saleConfirmation.changeAmount.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                </div>
+              </div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button type="button" className="btn-primary w-full" onClick={startNextSale}>
+                  Nueva venta
+                  <kbd className="kbd-badge">Enter / Esc</kbd>
+                </button>
+                {saleConfirmation.documentId ? (
+                  <a
+                    className="btn-secondary w-full"
+                    href={`/documentos/${saleConfirmation.documentId}/tirilla`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Tirilla 80 mm
+                  </a>
+                ) : (
+                  <button type="button" className="btn-secondary w-full" disabled>
+                    Generando tirilla...
+                  </button>
+                )}
               </div>
             </div>
           </div>

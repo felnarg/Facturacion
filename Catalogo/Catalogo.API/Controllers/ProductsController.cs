@@ -47,6 +47,18 @@ public sealed class ProductsController : ControllerBase
         return Ok(matches);
     }
 
+    [HttpGet("{id:guid}/history")]
+    public async Task<ActionResult<IReadOnlyList<ProductHistoryDto>>> GetHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var history = await _productService.GetHistoryAsync(id, cancellationToken);
+        if (history is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(history);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ProductDto>> GetById(Guid id, CancellationToken cancellationToken)
     {

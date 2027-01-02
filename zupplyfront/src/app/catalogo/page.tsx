@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Protected } from "@/components/Protected";
 import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { formatColombiaDateTime } from "@/lib/colombiaDate";
 
 type Product = {
   id: string;
@@ -27,6 +28,20 @@ type Product = {
   isIncbExempt?: boolean;
   createdAt: string;
   updatedAt: string;
+};
+
+type ProductHistoryChange = {
+  field: string;
+  oldValue: string;
+  newValue: string;
+};
+
+type ProductHistoryEntry = {
+  id: string;
+  action: string;
+  changedBy: string;
+  changedAtUtc: string;
+  changes: ProductHistoryChange[];
 };
 
 const emptyForm = {
@@ -65,6 +80,9 @@ export default function CatalogoPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<Product[]>([]);
   const [selectedResultIndex, setSelectedResultIndex] = useState(-1);
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<ProductHistoryEntry[]>([]);
+  const [historyError, setHistoryError] = useState("");
 
   // Refs for focus management
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -76,6 +94,16 @@ export default function CatalogoPage() {
       setSearchModalOpen(false);
       setSearchTerm("");
       setSelectedResultIndex(-1);
+    },
+    returnFocusRef: nameInputRef,
+  });
+
+  useModalKeyboard({
+    isOpen: Boolean(historyProduct),
+    onClose: () => {
+      setHistoryProduct(null);
+      setHistoryEntries([]);
+      setHistoryError("");
     },
     returnFocusRef: nameInputRef,
   });
@@ -103,11 +131,33 @@ export default function CatalogoPage() {
     setSearchResults(data);
   };
 
+  useEffect(() => {
+    loadProducts().catch((err) =>
+      setError(err instanceof Error ? err.message : "Error cargando productos")
+    );
+  }, [user.token]);
+
+  const openHistory = async (product: Product) => {
+    setHistoryProduct(product);
+    setHistoryError("");
+    setHistoryEntries([]);
+    try {
+      const entries = await apiRequest<ProductHistoryEntry[]>(
+        `/api/catalog/products/${product.id}/history`,
+        undefined,
+        user.token
+      );
+      setHistoryEntries(entries);
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : "Error cargando historial");
+    }
+  };
+
   // Global Enter listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // If modal is open, let it behave normally (or handle search there)
-      if (searchModalOpen) return;
+      if (searchModalOpen || historyProduct) return;
 
       // Check if the key is Enter
       if (e.key === "Enter") {
@@ -125,7 +175,7 @@ export default function CatalogoPage() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchModalOpen]);
+  }, [searchModalOpen, historyProduct]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -506,6 +556,55 @@ export default function CatalogoPage() {
           )}
         </form>
 
+        <div className="dev-block-container overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
+              <tr>
+                <th className="px-4 py-3">Producto</th>
+                <th className="px-4 py-3">Código interno</th>
+                <th className="px-4 py-3">Código de barras</th>
+                <th className="px-4 py-3">Precio</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((product) => (
+                <tr key={product.id} className="border-t border-zinc-100">
+                  <td className="px-4 py-3 font-medium text-zinc-900">{product.name}</td>
+                  <td className="px-4 py-3">{product.internalProductCode}</td>
+                  <td className="px-4 py-3">{product.barcode || "—"}</td>
+                  <td className="px-4 py-3">{product.price.toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      className="mr-2 text-xs text-blue-600"
+                      onClick={() => handleEdit(product)}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="text-xs text-blue-600"
+                      onClick={() => {
+                        void openHistory(product);
+                      }}
+                    >
+                      Historial
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {products.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-6 text-center text-sm text-zinc-500">
+                    No hay productos registrados.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
 
 
         {searchModalOpen && (
@@ -628,6 +727,58 @@ export default function CatalogoPage() {
                 {searchResults.length === 0 && (
                   <div className="px-3 py-6 text-center text-xs text-zinc-500">
                     No hay resultados.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {historyProduct && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="dev-block-container w-full max-w-3xl rounded-xl bg-white p-4 shadow-lg">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-800">
+                    Historial de {historyProduct.name}
+                  </h3>
+                  <p className="text-xs text-zinc-600">Cambios inmutables en hora de Colombia</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => {
+                    setHistoryProduct(null);
+                    setHistoryEntries([]);
+                    setHistoryError("");
+                  }}
+                >
+                  Cerrar
+                </button>
+              </div>
+              {historyError && <p className="mt-3 text-sm text-rose-600">{historyError}</p>}
+              <div className="mt-4 max-h-80 overflow-auto rounded-md border border-zinc-100">
+                {historyEntries.map((entry) => (
+                  <div key={entry.id} className="border-b border-zinc-100 px-3 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-zinc-900">{entry.action}</span>
+                      <span className="text-xs text-zinc-600">
+                        {formatColombiaDateTime(entry.changedAtUtc)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-600">Por {entry.changedBy || "sistema"}</p>
+                    <ul className="mt-2 space-y-1 text-xs text-zinc-700">
+                      {entry.changes.map((change, index) => (
+                        <li key={`${entry.id}-${change.field}-${index}`}>
+                          {change.field}: {change.oldValue || "—"} → {change.newValue || "—"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {historyEntries.length === 0 && !historyError && (
+                  <div className="px-3 py-6 text-center text-xs text-zinc-500">
+                    No hay modificaciones registradas.
                   </div>
                 )}
               </div>

@@ -65,6 +65,53 @@ test("Alt+Enter no dispara el menú hamburguesa de un toque de Alt", () => {
   assert.equal(afterAltUp.toggleMenu, false);
 });
 
+test("Alt+Enter con stopPropagation igual marca el acorde y no abre el menú", () => {
+  const state = createAltTapState();
+  const afterAlt = reduceAltTap(state, altDown);
+  const enterEvent = {
+    type: "keydown" as const,
+    key: "Enter",
+    altKey: true,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    stopPropagation() {
+      this.stopped = true;
+    },
+    stopped: false,
+  };
+  enterEvent.stopPropagation();
+  const afterEnter = reduceAltTap(afterAlt.state, enterEvent);
+  const afterAltUp = reduceAltTap(afterEnter.state, altUp);
+
+  assert.equal(enterEvent.stopped, true);
+  assert.equal(afterEnter.state.chorded, true);
+  assert.equal(afterAltUp.toggleMenu, false);
+});
+
+test("Alt+V con stopPropagation igual marca el acorde y no abre el menú", () => {
+  const afterAlt = reduceAltTap(createAltTapState(), altDown);
+  const vEvent = {
+    type: "keydown" as const,
+    key: "v",
+    altKey: true,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    stopPropagation() {
+      this.stopped = true;
+    },
+    stopped: false,
+  };
+  vEvent.stopPropagation();
+  const afterV = reduceAltTap(afterAlt.state, vEvent);
+  const afterAltUp = reduceAltTap(afterV.state, altUp);
+
+  assert.equal(vEvent.stopped, true);
+  assert.equal(afterV.state.chorded, true);
+  assert.equal(afterAltUp.toggleMenu, false);
+});
+
 test("Alt+V no dispara el menú hamburguesa de un toque de Alt", () => {
   const afterAlt = reduceAltTap(createAltTapState(), altDown);
   const afterV = reduceAltTap(afterAlt.state, {

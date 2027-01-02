@@ -79,6 +79,35 @@ export function nextPaymentLine(grandTotal: number, lines: readonly PaymentLine[
   };
 }
 
+export function earlierPaymentsTotal(lines: readonly PaymentLine[]): number {
+  if (lines.length <= 1) {
+    return 0;
+  }
+
+  return roundMoney(
+    lines.slice(0, -1).reduce((sum, line) => sum + paymentAmount(line), 0)
+  );
+}
+
+export function lastPaymentRemainder(grandTotal: number, lines: readonly PaymentLine[]): number {
+  return roundMoney(Math.max(0, grandTotal - earlierPaymentsTotal(lines)));
+}
+
+export function fillLastPaymentRemainder(
+  lines: readonly PaymentLine[],
+  grandTotal: number,
+  lastRowManuallyOverridden: boolean
+): PaymentLine[] {
+  if (lines.length < 2 || lastRowManuallyOverridden) {
+    return [...lines];
+  }
+
+  const remainder = lastPaymentRemainder(grandTotal, lines).toFixed(2);
+  return lines.map((line, index) =>
+    index === lines.length - 1 ? { ...line, amount: remainder } : line
+  );
+}
+
 export function toSalePayments(lines: readonly PaymentLine[]) {
   return lines.map((line) => ({
     method: line.method === "datafono" ? "tarjeta_debito" : line.method,

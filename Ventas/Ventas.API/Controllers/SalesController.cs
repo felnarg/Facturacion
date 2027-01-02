@@ -23,9 +23,38 @@ public sealed class SalesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<SaleDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<SaleDto>>> GetAll(
+        [FromQuery] Guid? customerId,
+        [FromQuery] string? customerIdentification,
+        [FromQuery] string? identification,
+        CancellationToken cancellationToken)
     {
+        if (customerId is { } id && id != Guid.Empty
+            || customerIdentification is { Length: > 0 }
+            || identification is { Length: > 0 })
+        {
+            var filtered = await _saleService.GetByCustomerAsync(
+                customerId,
+                customerIdentification ?? identification,
+                cancellationToken);
+            return Ok(filtered);
+        }
+
         var sales = await _saleService.GetAllAsync(cancellationToken);
+        return Ok(sales);
+    }
+
+    [HttpGet("by-customer")]
+    public async Task<ActionResult<IReadOnlyList<SaleDto>>> GetByCustomer(
+        [FromQuery] Guid? customerId,
+        [FromQuery] string? identification,
+        [FromQuery] string? customerIdentification,
+        CancellationToken cancellationToken)
+    {
+        var sales = await _saleService.GetByCustomerAsync(
+            customerId,
+            identification ?? customerIdentification,
+            cancellationToken);
         return Ok(sales);
     }
 
