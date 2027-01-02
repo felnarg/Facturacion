@@ -171,7 +171,7 @@ Un producto con IVA 0 % debe conservar esa tarifa; no se reemplaza por 19 % al v
 
 Pulsa `/` o Enter en el campo de nombre para abrir la búsqueda. En el modal, usa flechas para resaltar y Enter para elegir. El buscador encuentra por nombre, código interno, código de barras, código de proveedor o descripción.
 
-El listado de `/catalogo` muestra cada producto con **Editar** e **Historial**. **Historial** abre un modal inmutable con cada alta, cambio o baja: campo, valor anterior, valor nuevo, usuario y fecha en hora de Colombia (`America/Bogota`). El endpoint es `GET /api/catalog/products/{id}/history`.
+El listado de `/catalogo` muestra cada producto con **Editar** e **Historial**. **Historial** abre un modal inmutable con cada alta, cambio o baja: campo, valor anterior, valor nuevo, usuario y fecha en hora de Colombia (`America/Bogota`). En un cambio, el historial registra solo los campos que realmente cambiaron, incluida la descripción (`Description`). El endpoint es `GET /api/catalog/products/{id}/history`.
 
 ## 4. Proveedores y compras
 
@@ -233,7 +233,7 @@ Al crear o editar un cliente hay un selector visible **Tipo de cliente / Tarifa*
 
 La tarifa del cliente es **Detal** por defecto. Solo se marca **Mayor** o **Especial** cuando el cliente tiene esa condición explícita. El NIT se guarda sin dígito de verificación.
 
-El listado de clientes incluye **Ver ventas** y **Editar**. **Ver ventas** abre el historial de ese cliente, de la más reciente a la más antigua, con fecha en hora de Colombia, documento, total y medios de pago.
+El listado de clientes incluye **Ver ventas** y **Editar**. **Ver ventas** abre el historial de ese cliente, de la más reciente a la más antigua, con fecha en hora de Colombia, documento, total y medios de pago. Cada venta tiene **Ver tirilla**. Esa acción consulta `GET /api/documentoselectronicos/by-sale/{saleId}`. Si el documento electrónico todavía se está generando, el endpoint responde 202 (`Generating`). Zupply reintenta unos segundos; si sigue sin estar listo, muestra "El documento electrónico todavía se está generando. Intenta de nuevo en unos segundos."
 
 El cliente **consumidor final** no necesita ficha previa: en caja, si no hay identificación, Zupply usa `222222222222` y el nombre `CONSUMIDOR FINAL`.
 
@@ -262,13 +262,13 @@ Ruta: `/ventas`.
 3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT. Puedes escribir el NIT con o sin dígito de verificación (`901632266` o `901632266-2`) y con puntos o espacios. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial) y el foco pasa al campo **Producto**. Si no existe, aparece un aviso y el carrito se conserva.
 4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**. Al elegir un cliente, el foco también pasa a **Producto**. El tipo de documento del cliente se toma de su ficha; consumidor final usa CC.
 5. **Tipo de venta** es un indicador de solo lectura, no un botón ni un selector. Lo dicta la ficha del cliente (`Mayor` o `Especial`) y, si no hay coincidencia o el cliente es consumidor final, queda en `Detal`.
-6. En **Producto**, escribe el código de barras o el código interno y pulsa Enter para cargarlo sin buscar por nombre. Si hay exactamente una coincidencia, **no** se abre ningún modal: el producto queda seleccionado y el foco pasa a **Cantidad**. El modal de coincidencias solo aparece cuando **dos o más** productos comparten el mismo código interno; muestra nombre, códigos, precio de la tarifa activa y stock, y se recorre con flechas, Enter y Esc. Si el texto no es un código exacto, Enter abre la búsqueda por nombre. La cantidad queda en `1` y el campo se enfoca; si escribes cualquier dígito, incluido `1`, reemplaza ese `1` por defecto. Así, `1` y luego `2` forma `12` al primer intento. Enter o Tab agrega la línea. La lista muestra primero el producto más reciente. Encima de la lista aparece **Ver / editar lista [Alt + V]**. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
+6. En **Producto**, escribe el código de barras o el código interno y pulsa Enter para cargarlo sin buscar por nombre. Si hay exactamente una coincidencia, **no** se abre ningún modal: el producto queda seleccionado y el foco pasa a **Cantidad**. El modal de coincidencias solo aparece cuando **dos o más** productos comparten el mismo código interno; muestra nombre, códigos, precio de la tarifa activa y stock, y se recorre con flechas, Enter y Esc. Si el texto no es un código exacto, Enter abre la búsqueda por nombre. La cantidad queda en `1` y el campo se enfoca; si escribes cualquier dígito, incluido `1`, reemplaza ese `1` por defecto. Así, `1` y luego `2` forma `12` al primer intento. Enter o Tab agrega la línea con la cantidad escrita en ese momento. Zupply toma ese valor vigente y recalcula precio unitario, total y, al cobrar, los pagos. La lista muestra primero el producto más reciente. Encima de la lista aparece **Ver / editar lista [Alt + V]**. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
 7. `Alt + V` o el botón **Ver / editar lista** abre el listado de la venta. Flechas, Inicio y Fin recorren las filas; Enter edita la cantidad; `0` o Supr quita el ítem; Esc cancela la edición y un segundo Esc cierra el modal.
 8. La tarifa de la venta es **Detal** por defecto. Si cargas un cliente Mayor o Especial, el módulo completo cambia de color y muestra un banner de supervisión.
 9. Pulsa **Registrar venta [Alt + Enter]** o `Alt + Enter` desde cualquier campo de `/ventas`. `Alt + Enter` no abre el menú hamburguesa: el menú solo responde a un toque aislado de Alt. Se abre un solo modal de cobro con cliente, tarifa, ítems, subtotal, impuestos, bolsas, total, métodos de pago, valor cubierto y faltante o cambio. Al abrirse, el foco queda en **Bolsa plástica pequeña** con la cantidad seleccionada.
 10. Las bolsas de ese modal siempre se entregan para empacar y generan INCB, salvo exención. Las bolsas del carrito siguen como mercancía. Tab recorre **Bolsa plástica pequeña**, **Bolsa plástica grande**, método y valor de pago, **+** y **Confirmar**.
 11. Con **+** puedes partir el pago en varios métodos. Cada fila extra nace con el faltante y se puede quitar con **×**. Si hay dos o más métodos, el último se autocompleta con el valor restante de la venta cuando cambian las filas anteriores, se agrega o quita un método, o las bolsas modifican el total. El cajero puede escribir un valor mayor en la última fila para calcular cambio; ese override se reinicia si cambian las filas anteriores o el total. Si hay cualquier línea a crédito, el cliente debe estar identificado. Kardex solo carga la porción a crédito.
-12. Confirma con Enter (salvo que el foco esté en **+**, **×** o **Cancelar**) o con **Confirmar**. Zupply registra la venta, genera la FEV y muestra un popup grande con **Total de la venta**, **Valor pagado** y **Cambio a devolver**. Enter o Esc inicia una nueva venta. Desde el popup también puedes abrir la **Tirilla 80 mm**.
+12. Confirma con Enter (salvo que el foco esté en **+**, **×** o **Cancelar**) o con **Confirmar**. Zupply registra la venta, genera la FEV y muestra un popup grande con **Total de la venta**, **Valor pagado** y **Cambio a devolver**. Enter o Esc inicia una nueva venta. Tras confirmar, Zupply consulta `GET /api/documentoselectronicos/by-sale/{saleId}`. Si el documento todavía se está generando, el endpoint responde 202 (`Generating`) y la caja reintenta unos segundos. Mientras tanto el botón muestra **Generando tirilla...**. Cuando el documento está listo, desde el popup puedes abrir la **Tirilla 80 mm**.
 
 ### 7.2 Contado, crédito y pago mixto
 
@@ -338,6 +338,8 @@ Si la DIAN no responde, el documento puede quedar en contingencia. Hay fecha lí
 ### 8.5 Tirilla 80 mm
 
 La ruta `/documentos/[id]/tirilla` muestra la representación gráfica para impresora térmica. Puedes elegir 58 mm u 80 mm e imprimir. La tirilla incluye emisor, NIT, tipo, número, fecha en hora de Colombia (`America/Bogota`), cliente, resolución, líneas, impuestos, total, CUFE/CUDE y código QR.
+
+En cada línea, los impuestos muestran la tarifa así: IBUA como `$<valor> / 100 ml`, INCB como `$<valor> / bolsa` y los demás impuestos como porcentaje (`19 %`).
 
 Al imprimir se ocultan menú, barra y burbuja de tickets.
 
