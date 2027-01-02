@@ -74,7 +74,7 @@ La burbuja de tickets permanece abajo a la derecha, salvo al imprimir la tirilla
 2. El menú hamburguesa se abre o se cierra.
 3. El foco pasa a la opción de la ruta actual, o a la primera opción.
 
-`Alt+Tab`, `Alt+Flecha izquierda`, `Alt+V` y otros atajos del sistema **no** abren el menú. Solo cuenta el toque aislado de Alt: se detecta al soltar la tecla si no hubo otra tecla durante la pulsación.
+`Alt+Tab`, `Alt+Flecha izquierda`, `Alt+V`, `Alt+Enter` y otros atajos del sistema **no** abren el menú. Solo cuenta el toque aislado de Alt: se detecta al soltar la tecla si no hubo otra tecla durante la pulsación.
 
 ### 2.3 Moverse dentro del menú
 
@@ -96,6 +96,7 @@ La opción resaltada tiene un borde de alto contraste.
 | `?` | Abre el modal **Atajos de teclado**, si no estás escribiendo en un campo |
 | `/` | Enfoca el buscador principal de la pantalla, si existe |
 | `Alt + V` | En `/ventas`, abre la lista de productos de la venta actual |
+| `Alt + Enter` | En `/ventas`, abre **Registrar venta** si el carrito tiene productos. No abre el menú hamburguesa |
 | Tab / Mayús+Tab | Recorre campos y botones |
 | Enter | Envía formularios y confirma búsquedas |
 | Esc | Cierra menú, modal, ayuda o panel de ticket |
@@ -244,13 +245,13 @@ Ruta: `/ventas`.
 3. En **Identificación**, Enter busca coincidencia exacta por cédula o NIT. Puedes escribir el NIT con o sin dígito de verificación (`901632266` o `901632266-2`) y con puntos o espacios. Si el cliente existe, se carga su ficha y su tarifa (`Detal` salvo Mayor o Especial) y el foco pasa al campo **Producto**. Si no existe, aparece un aviso y el carrito se conserva.
 4. En **Cliente**, Enter abre el buscador. Usa flechas, Enter y Esc. No hay botón **Buscar cliente**. Al elegir un cliente, el foco también pasa a **Producto**. El tipo de documento del cliente se toma de su ficha; consumidor final usa CC.
 5. **Tipo de venta** es un indicador de solo lectura, no un botón ni un selector. Lo dicta la ficha del cliente (`Mayor` o `Especial`) y, si no hay coincidencia o el cliente es consumidor final, queda en `Detal`.
-6. En **Producto**, escribe el código de barras o el código interno y pulsa Enter para cargarlo sin buscar por nombre. Si hay una sola coincidencia, el producto queda seleccionado y el foco pasa a **Cantidad**. Si varios productos comparten el mismo código interno, se abre un modal con nombre, códigos, precio de la tarifa activa y stock; usa flechas, Enter y Esc. Si el texto no es un código exacto, Enter abre la búsqueda por nombre. La cantidad queda en `1` y el campo se enfoca; si escribes un dígito, reemplaza ese `1` sin borrar. Enter o Tab agrega la línea. La lista muestra primero el producto más reciente. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
+6. En **Producto**, escribe el código de barras o el código interno y pulsa Enter para cargarlo sin buscar por nombre. Si hay exactamente una coincidencia, **no** se abre ningún modal: el producto queda seleccionado y el foco pasa a **Cantidad**. El modal de coincidencias solo aparece cuando **dos o más** productos comparten el mismo código interno; muestra nombre, códigos, precio de la tarifa activa y stock, y se recorre con flechas, Enter y Esc. Si el texto no es un código exacto, Enter abre la búsqueda por nombre. La cantidad queda en `1` y el campo se enfoca; si escribes un dígito, reemplaza ese `1` sin borrar. Enter o Tab agrega la línea. La lista muestra primero el producto más reciente. Las bolsas también pueden venderse aquí como mercancía, sin INCB.
 7. `Alt + V` abre el listado de la venta. Flechas, Inicio y Fin recorren las filas; Enter edita la cantidad; `0` o Supr quita el ítem; Esc cancela la edición y un segundo Esc cierra el modal.
 8. La tarifa de la venta es **Detal** por defecto. Si cargas un cliente Mayor o Especial, el módulo completo cambia de color y muestra un banner de supervisión.
-9. Pulsa **Registrar venta**. Se abre un solo modal de cobro con cliente, tarifa, ítems, subtotal, impuestos, bolsas, total, métodos de pago, valor cubierto y faltante o cambio.
-10. Las bolsas de ese modal siempre se entregan para empacar y generan INCB, salvo exención. Las bolsas del carrito siguen como mercancía.
+9. Pulsa **Registrar venta** o `Alt + Enter` desde cualquier campo de `/ventas`. Se abre un solo modal de cobro con cliente, tarifa, ítems, subtotal, impuestos, bolsas, total, métodos de pago, valor cubierto y faltante o cambio. Al abrirse, el foco queda en **Bolsa plástica pequeña** con la cantidad seleccionada.
+10. Las bolsas de ese modal siempre se entregan para empacar y generan INCB, salvo exención. Las bolsas del carrito siguen como mercancía. Tab recorre **Bolsa plástica pequeña**, **Bolsa plástica grande**, método y valor de pago, **+** y **Confirmar**.
 11. Con **+** puedes partir el pago en varios métodos. Cada fila extra nace con el faltante y se puede quitar con **×**. Si hay cualquier línea a crédito, el cliente debe estar identificado. Kardex solo carga la porción a crédito.
-12. Confirma con Enter o **Confirmar**. Zupply registra la venta, genera la FEV y la tirilla muestra el desglose de pagos.
+12. Confirma con Enter (salvo que el foco esté en **+**, **×** o **Cancelar**) o con **Confirmar**. Zupply registra la venta, genera la FEV y la tirilla muestra el desglose de pagos.
 
 ### 7.2 Contado, crédito y pago mixto
 

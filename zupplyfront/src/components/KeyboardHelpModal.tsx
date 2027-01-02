@@ -38,8 +38,9 @@ export function KeyboardHelpModal({ open, onClose }: KeyboardHelpModalProps) {
             <p className="mt-1 text-sm text-slate-600">
               Usa Zupply sin mouse. Toca Alt para abrir el menú y recórrelo con las flechas.
               En caja, Enter en Identificación busca CC o NIT exacto, Enter en Cliente abre el buscador
-              y Alt + V muestra los productos de la venta. El tipo de documento sale de la ficha del cliente;
-              consumidor final usa CC. Método de pago y bolsas se confirman al pulsar Registrar venta.
+              Alt + V muestra los productos de la venta y Alt + Enter abre Registrar venta.
+              El tipo de documento sale de la ficha del cliente; consumidor final usa CC.
+              En el modal de cobro, Tab recorre bolsas y pagos, y Enter confirma la venta.
             </p>
           </div>
           <button

@@ -24,3 +24,24 @@ export function exactProductCodeMatches<T extends ProductCodeFields>(
 ): T[] {
   return products.filter((product) => productMatchesCode(product, code));
 }
+
+export function uniqueProductsById<T extends { id: string }>(products: T[]): T[] {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    if (seen.has(product.id)) {
+      return false;
+    }
+    seen.add(product.id);
+    return true;
+  });
+}
+
+export function resolveExactCodeLookup<T>(matches: T[]): "select" | "choose" | "search" {
+  if (matches.length === 1) {
+    return "select";
+  }
+  if (matches.length > 1) {
+    return "choose";
+  }
+  return "search";
+}

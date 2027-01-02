@@ -34,6 +34,21 @@ test("ventas usa FEV por defecto y carga INCB desde el backend", async () => {
   assert.equal(source.includes("Agregar método de pago"), true);
   assert.equal(source.includes("payments: toSalePayments"), true);
   assert.equal(source.includes("clearMatchedCustomer"), true);
+  assert.equal(
+    source.includes(
+      "Caja rápida: siempre se emite Factura Electrónica de Venta (FEV). Si dejas el cliente en blanco, se emite a consumidor final 222222222222."
+    ),
+    false
+  );
+  assert.equal(source.includes("isRegisterSaleShortcut"), true);
+  assert.equal(source.includes("smallBagInputRef"), true);
+  assert.equal(source.includes("shouldConfirmCheckoutOnEnter"), true);
+  assert.equal(source.includes("resolveExactCodeLookup"), true);
+});
+
+test("la ayuda de atajos documenta Alt + Enter en caja", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "lib", "keyboardNav.ts"), "utf8");
+  assert.equal(source.includes("Alt + Enter"), true);
 });
 
 test("catalogo captura volumen y azucar para IBUA 2027", async () => {

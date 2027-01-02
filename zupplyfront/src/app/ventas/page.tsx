@@ -8,7 +8,15 @@ import { DevBlockHeader } from "@/components/DevBlockHeader";
 import { ResizableInputGroup } from "@/components/ResizableInputGroup";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { identificationsMatch, normalizeIdentification } from "@/lib/identification";
-import { exactProductCodeMatches } from "@/lib/productCodes";
+import {
+  exactProductCodeMatches,
+  resolveExactCodeLookup,
+  uniqueProductsById,
+} from "@/lib/productCodes";
+import {
+  isRegisterSaleShortcut,
+  shouldConfirmCheckoutOnEnter,
+} from "@/lib/checkoutKeyboard";
 import {
   isPlasticBagProduct,
   packagingBagBreakdown,
@@ -209,6 +217,10 @@ export default function VentasPage() {
   const customerInputRef = useRef<HTMLInputElement>(null);
   const customerSearchInputRef = useRef<HTMLInputElement>(null);
   const checkoutConfirmRef = useRef<HTMLButtonElement>(null);
+  const smallBagInputRef = useRef<HTMLInputElement>(null);
+  const handleCreateSaleRef = useRef<() => void>(() => {});
+  const confirmSaleRef = useRef<() => void>(() => {});
+  const isCheckoutModalOpenRef = useRef(false);
   const codeMatchModalRef = useRef<HTMLDivElement>(null);
   const saleItemsModalRef = useRef<HTMLDivElement>(null);
   const saleItemRowRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -271,9 +283,15 @@ export default function VentasPage() {
   }, [isCustomerModalOpen, customerSearch]);
 
   useEffect(() => {
-    if (isCheckoutModalOpen) {
-      setTimeout(() => checkoutConfirmRef.current?.focus(), 0);
+    isCheckoutModalOpenRef.current = isCheckoutModalOpen;
+    if (!isCheckoutModalOpen) {
+      return;
     }
+    setTimeout(() => {
+      const input = smallBagInputRef.current;
+      input?.focus();
+      input?.select();
+    }, 0);
   }, [isCheckoutModalOpen]);
 
   useEffect(() => {
@@ -321,7 +339,7 @@ export default function VentasPage() {
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "Enter") {
+    if (e.key !== "Enter" || e.altKey) {
       return;
     }
 
@@ -339,20 +357,46 @@ export default function VentasPage() {
           undefined,
           user.token
         );
-        const exactMatches = exactProductCodeMatches(matches, term);
+        const exactMatches = uniqueProductsById(exactProductCodeMatches(matches, term));
         const withStock = await attachStock(exactMatches);
-        if (withStock.length === 1) {
+        const action = resolveExactCodeLookup(withStock);
+        if (action === "select") {
           handleSelectProduct(withStock[0]);
           return;
         }
-        if (withStock.length > 1) {
+        if (action === "choose") {
+          setIsProductModalOpen(false);
           setCodeMatches(withStock);
           setSelectedCodeMatchIndex(0);
           setIsCodeMatchModalOpen(true);
           return;
         }
       } catch {
-        // Si la búsqueda exacta por código falla, se conserva la búsqueda por nombre.
+        // Si la búsqueda exacta por código falla, se intenta el listado y luego el nombre.
+      }
+
+      try {
+        const searched = await apiRequest<Product[]>(
+          `/api/catalog/products?search=${encodeURIComponent(term)}`,
+          undefined,
+          user.token
+        );
+        const exactFromSearch = uniqueProductsById(exactProductCodeMatches(searched, term));
+        const withStock = await attachStock(exactFromSearch);
+        const action = resolveExactCodeLookup(withStock);
+        if (action === "select") {
+          handleSelectProduct(withStock[0]);
+          return;
+        }
+        if (action === "choose") {
+          setIsProductModalOpen(false);
+          setCodeMatches(withStock);
+          setSelectedCodeMatchIndex(0);
+          setIsCodeMatchModalOpen(true);
+          return;
+        }
+      } catch {
+        // Conserva la búsqueda por nombre si tampoco hay coincidencia exacta.
       }
 
       openNameSearch(term);
@@ -520,7 +564,7 @@ export default function VentasPage() {
       return;
     }
 
-    if (e.key === "Enter" || e.key === "Tab") {
+    if ((e.key === "Enter" || e.key === "Tab") && !e.altKey) {
       e.preventDefault();
       addItem();
     }
@@ -605,6 +649,7 @@ export default function VentasPage() {
     setPaymentLines([{ id: "pay-1", method: "efectivo", amount: grandTotal.toFixed(2) }]);
     setIsCheckoutModalOpen(true);
   };
+  handleCreateSaleRef.current = handleCreateSale;
 
   const confirmSale = async () => {
     if (!canConfirmPayments(grandTotal, paymentLines, identificationNumber)) {
@@ -654,6 +699,9 @@ export default function VentasPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error creando venta");
     }
+  };
+  confirmSaleRef.current = () => {
+    void confirmSale();
   };
 
   const pollElectronicDocument = async (saleId: string) => {
@@ -768,6 +816,25 @@ export default function VentasPage() {
   }, [isSaleItemsModalOpen]);
 
   useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isRegisterSaleShortcut(event)) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (isCheckoutModalOpenRef.current) {
+        confirmSaleRef.current();
+        return;
+      }
+      handleCreateSaleRef.current();
+    }
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+
+  useEffect(() => {
     if (!isSaleItemsModalOpen) {
       return;
     }
@@ -877,9 +944,6 @@ export default function VentasPage() {
         )}
         <header className="page-header">
           <h2 className="text-xl font-semibold text-slate-900">Ventas</h2>
-          <p className="text-sm text-slate-600">
-            Caja rápida: siempre se emite Factura Electrónica de Venta (FEV). Si dejas el cliente en blanco, se emite a consumidor final 222222222222.
-          </p>
         </header>
 
         <div className="dev-block-container rounded-xl bg-white p-4 shadow-sm">
@@ -936,7 +1000,7 @@ export default function VentasPage() {
                     }
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !e.altKey) {
                       e.preventDefault();
                       void lookupCustomerByIdentification();
                     }
@@ -954,7 +1018,7 @@ export default function VentasPage() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !e.altKey) {
                       e.preventDefault();
                       openCustomerSearch();
                     }
@@ -1275,10 +1339,15 @@ export default function VentasPage() {
               aria-modal="true"
               aria-labelledby="checkout-title"
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void confirmSale();
+                if (e.key !== "Enter") {
+                  return;
                 }
+                const target = e.target as HTMLElement;
+                if (!shouldConfirmCheckoutOnEnter(target)) {
+                  return;
+                }
+                e.preventDefault();
+                void confirmSale();
               }}
             >
               <h3 id="checkout-title" className="mb-4 text-lg font-bold text-zinc-900">Registrar venta</h3>
@@ -1305,6 +1374,7 @@ export default function VentasPage() {
                   <div>
                     <label className="mb-1 block text-sm font-medium text-zinc-700">Bolsa plástica pequeña</label>
                     <input
+                      ref={smallBagInputRef}
                       className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm"
                       type="number"
                       min="0"
@@ -1334,16 +1404,8 @@ export default function VentasPage() {
               </div>
 
               <div className="mt-4">
-                <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="mb-2">
                   <label className="text-sm font-medium text-zinc-700">Método de pago</label>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    aria-label="Agregar método de pago"
-                    onClick={() => setPaymentLines((prev) => [...prev, nextPaymentLine(grandTotal, prev)])}
-                  >
-                    +
-                  </button>
                 </div>
                 <div className="space-y-2">
                   {paymentLines.map((line, index) => (
@@ -1394,6 +1456,14 @@ export default function VentasPage() {
                     </div>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  className="btn-secondary mt-2"
+                  aria-label="Agregar método de pago"
+                  onClick={() => setPaymentLines((prev) => [...prev, nextPaymentLine(grandTotal, prev)])}
+                >
+                  +
+                </button>
               </div>
 
               <div className="mt-4 space-y-1 border-t border-zinc-100 pt-3 text-sm text-zinc-800">
